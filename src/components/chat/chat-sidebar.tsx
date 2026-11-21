@@ -217,7 +217,7 @@ export function ChatSidebar({
   return (
     <aside
       data-testid="chat-sidebar"
-      className="flex h-full flex-col border-e border-border/70 bg-card/70"
+      className="flex h-full min-w-0 flex-col border-e border-border/70 bg-card/70"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
         <div className="min-w-0">

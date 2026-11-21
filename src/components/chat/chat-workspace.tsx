@@ -1228,23 +1228,23 @@ export function ChatWorkspace({
       }
       className={cn(
         styles.workspaceRoot,
-        "mx-auto flex w-full max-w-7xl flex-col px-0 pb-0 md:px-4 md:pb-4",
+        "mx-auto flex w-full min-w-0 max-w-7xl flex-col overflow-x-hidden px-0 pb-0 md:px-4 md:pb-4",
       )}
     >
       <div
         data-testid="chat-surface"
         className={cn(
           styles.chatSurface,
-          "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-none border-t border-border/80 shadow-layered md:rounded-3xl md:border",
+          "grid min-h-0 w-full min-w-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-none border-t border-border/80 shadow-layered md:rounded-3xl md:border",
           isPublicOnly
-            ? "grid-cols-1"
-            : "md:grid-cols-[330px_minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)]",
+            ? "grid-cols-[minmax(0,1fr)]"
+            : "grid-cols-[minmax(0,1fr)] md:grid-cols-[330px_minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)]",
         )}
       >
         {!isPublicOnly ? (
           <div
             className={cn(
-              "min-h-0 h-full",
+              "min-h-0 min-w-0 h-full",
               mobilePane === "thread" ? "hidden md:block" : "block",
             )}
           >
@@ -1269,7 +1269,7 @@ export function ChatWorkspace({
 
         <div
           className={cn(
-            "min-h-0 h-full",
+            "min-h-0 min-w-0 h-full",
             !isPublicOnly && mobilePane === "list" ? "hidden md:block" : "block",
           )}
         >

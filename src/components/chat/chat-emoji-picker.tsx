@@ -273,7 +273,7 @@ export function ChatEmojiPicker({
       <div
         role="tablist"
         aria-label={t("chat.emojiPickerLabel")}
-        className="flex items-center justify-between gap-0.5 overflow-x-auto border-b border-border/60 px-1.5 py-1"
+        className="grid grid-cols-8 gap-0.5 border-b border-border/60 px-1.5 py-1"
       >
         {CATEGORY_TABS.map((cat) => {
           const active = !isSearching && activeCategory === cat.id;
@@ -291,7 +291,7 @@ export function ChatEmojiPicker({
                 setActiveCategory(cat.id);
               }}
               className={cn(
-                "grid size-11 shrink-0 place-items-center rounded-xl text-base transition-colors md:size-9",
+                "grid h-11 w-full place-items-center rounded-xl text-base transition-colors md:h-9",
                 active
                   ? "bg-primary/15 text-primary ring-1 ring-primary/35"
                   : "text-muted-foreground hover:bg-muted/60",
@@ -303,13 +303,13 @@ export function ChatEmojiPicker({
         })}
       </div>
 
-      <div className="max-h-36 min-h-32 overflow-y-auto px-2 py-2 sm:max-h-56">
+      <div className="max-h-36 min-h-32 overflow-y-auto overflow-x-hidden px-1.5 py-2 sm:max-h-56 sm:px-2">
         {!catalog ? (
-          <div className="grid grid-cols-7 gap-1 py-2">
+          <div className="grid grid-cols-6 gap-1 py-2 sm:grid-cols-7">
             {Array.from({ length: 21 }).map((_, idx) => (
               <div
                 key={idx}
-                className="size-11 animate-pulse rounded-xl bg-muted/45 md:size-10"
+                className="h-11 w-full animate-pulse rounded-xl bg-muted/45 md:h-10"
               />
             ))}
           </div>
@@ -320,13 +320,13 @@ export function ChatEmojiPicker({
                 <p className="mb-1 px-1 text-[11px] font-semibold text-muted-foreground">
                   {t("chat.emojiRecent")}
                 </p>
-                <div className="grid grid-cols-7 gap-0.5">
+                <div className="grid grid-cols-6 gap-0.5 sm:grid-cols-7">
                   {recent.map((em) => (
                     <button
                       key={`recent-${em}`}
                       type="button"
                       onClick={() => handlePick(em)}
-                      className="grid size-11 place-items-center rounded-xl text-xl hover:bg-primary/15 md:size-10"
+                      className="grid h-11 w-full place-items-center rounded-xl text-xl hover:bg-primary/15 md:h-10"
                     >
                       {em}
                     </button>
@@ -346,7 +346,7 @@ export function ChatEmojiPicker({
                 {t("chat.emojiNoResults")}
               </p>
             ) : (
-              <div className="grid grid-cols-7 gap-0.5">
+              <div className="grid grid-cols-6 gap-0.5 sm:grid-cols-7">
                 {visibleItems.map((item) => {
                   const glyph = resolveDisplayEmoji(item);
                   const ariaLabel =
@@ -357,7 +357,7 @@ export function ChatEmojiPicker({
                       type="button"
                       aria-label={ariaLabel}
                       onClick={() => handlePick(glyph)}
-                      className="grid size-11 place-items-center rounded-xl text-xl hover:bg-primary/15 md:size-10"
+                      className="grid h-11 w-full place-items-center rounded-xl text-xl hover:bg-primary/15 md:h-10"
                     >
                       {glyph}
                     </button>
@@ -369,11 +369,11 @@ export function ChatEmojiPicker({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-border/60 bg-background/40 px-2.5 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border/60 bg-background/40 px-2 py-1.5 sm:px-2.5">
         <span className="text-[11px] text-muted-foreground">
           {t("chat.emojiSkinToneLabel")}
         </span>
-        <div className="flex items-center gap-0.5">
+        <div className="grid w-full grid-cols-6 gap-0.5 sm:flex sm:w-auto sm:items-center">
           {SKIN_TONE_SAMPLES.map((sample, idx) => (
             <button
               key={sample}
@@ -382,7 +382,7 @@ export function ChatEmojiPicker({
               aria-pressed={tone === idx}
               onClick={() => handleToneChange(idx)}
               className={cn(
-                "grid size-11 place-items-center rounded-xl text-base transition-colors md:size-8",
+                "grid h-11 w-full place-items-center rounded-xl text-base transition-colors sm:w-11 md:size-8",
                 tone === idx
                   ? "bg-primary/15 ring-1 ring-primary/40"
                   : "hover:bg-muted/60",

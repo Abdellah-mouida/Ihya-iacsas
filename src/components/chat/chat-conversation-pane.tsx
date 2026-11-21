@@ -631,7 +631,7 @@ export function ChatConversationPane({
   return (
     <section
       data-testid="chat-conversation-pane"
-      className="flex h-full min-h-0 flex-col bg-transparent"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-transparent"
     >
       {ConfirmDialogComponent}
       <div className="sr-only" aria-live="polite" data-testid="chat-copy-live">
@@ -908,7 +908,7 @@ export function ChatConversationPane({
           data-testid="chat-conv-search-bar"
           className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 bg-card/65 px-3 py-2 sm:px-4"
         >
-          <div className="relative min-w-44 flex-1">
+          <div className="relative min-w-0 flex-1 sm:min-w-44">
             <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               ref={searchInputRef}
@@ -995,12 +995,12 @@ export function ChatConversationPane({
         </div>
       ) : null}
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 min-w-0 flex-1">
         <div
           ref={listRef}
           onScroll={updateWindowFromScroll}
           data-testid="chat-messages-scroll"
-          className={cn(styles.chatScroll, "h-full overflow-y-auto px-2 py-2 sm:px-4 sm:py-3")}
+          className={cn(styles.chatScroll, "h-full min-w-0 overflow-y-auto px-2 py-2 sm:px-4 sm:py-3")}
         >
           {hasMore && !loadingOlder ? (
             <div className="pb-3 text-center">
@@ -1041,7 +1041,7 @@ export function ChatConversationPane({
               </p>
             </div>
           ) : (
-            <div className="flex flex-col">
+            <div className="flex min-w-0 flex-col">
               {topSpacer > 0 ? <div style={{ height: topSpacer }} aria-hidden="true" /> : null}
 
               {visibleMessages.map((msg, localIdx) => {
@@ -1247,7 +1247,7 @@ export function ChatConversationPane({
                 return (
                   <div
                     key={msg.id}
-                    className={styles.messageRow}
+                    className={cn(styles.messageRow, "min-w-0")}
                     ref={(node) => {
                       if (node) {
                         const h = node.getBoundingClientRect().height;
@@ -1352,7 +1352,7 @@ export function ChatConversationPane({
                         data-testid={`chat-message-${msg.id}`}
                         data-group-first={!sameGroup ? "true" : "false"}
                         className={cn(
-                          "group flex items-start",
+                          "group flex min-w-0 items-start",
                           !isDm ? "gap-2" : "",
                           own ? "justify-end pe-2" : isDm ? "justify-start ps-2" : "justify-start",
                           absIndex === 0 || showDay ? "mt-0" : sameGroup ? "mt-[2px]" : "mt-2",
@@ -1404,7 +1404,7 @@ export function ChatConversationPane({
 
                           <div
                             className={cn(
-                              "flex max-w-full items-center gap-1",
+                              "flex max-w-full min-w-0 items-center gap-1",
                               own ? "flex-row" : "flex-row",
                             )}
                           >
@@ -1480,7 +1480,7 @@ export function ChatConversationPane({
                               {msg.replyTo ? (
                                 <div
                                   className={cn(
-                                    "mb-1.5 rounded-xl border-s-2 px-2.5 py-1 text-xs",
+                                    "mb-1.5 min-w-0 max-w-full rounded-xl border-s-2 px-2.5 py-1 text-xs",
                                     own
                                       ? "border-primary-foreground/50 bg-primary-foreground/10 text-primary-foreground/90"
                                       : "border-primary bg-muted/60 text-muted-foreground",
@@ -1500,7 +1500,7 @@ export function ChatConversationPane({
                               ) : null}
 
                               {editingId === msg.id ? (
-                                <div className="min-w-48 space-y-2">
+                                <div className="min-w-0 w-full space-y-2 sm:min-w-48">
                                   <textarea
                                     dir="auto"
                                     value={editingDraft}
@@ -1756,10 +1756,10 @@ export function ChatConversationPane({
                   }
                 }}
                 placeholder={t("chat.composerPlaceholder")}
-                className="min-h-11 max-h-32 flex-1 resize-none rounded-2xl border border-border/80 bg-background/80 px-3.5 py-2.5 text-base text-foreground placeholder:text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring md:text-sm md:placeholder:text-sm"
+                className="min-h-11 max-h-32 min-w-0 flex-1 resize-none rounded-2xl border border-border/80 bg-background/80 px-3.5 py-2.5 text-base text-foreground placeholder:text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring md:text-sm md:placeholder:text-sm"
               />
 
-              <ClickSpark>
+              <ClickSpark className="shrink-0">
                 <Button
                   type="button"
                   size="icon"
