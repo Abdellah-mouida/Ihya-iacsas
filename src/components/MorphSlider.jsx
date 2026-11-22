@@ -10,6 +10,60 @@ import './MorphSlider.css';
 
 const TRANSITIONS = { melt: 0, ripple: 1, shear: 2, swirl: 3 };
 const IDLE_FRAME_MS = 1000 / 30;
+const PROBE_FRAME_BUDGET_MS = 24;
+
+const QUALITY_TIERS = {
+  full: {
+    dprCap: 1.5,
+    renderScale: 1,
+    antialias: true,
+    octaves: 5,
+    aberrationMult: 1,
+    allowDrift: true,
+    simpleShader: false,
+    pairOnly: false,
+    durationCap: Infinity
+  },
+  mid: {
+    dprCap: 1,
+    renderScale: 0.75,
+    antialias: false,
+    octaves: 3,
+    aberrationMult: 0,
+    allowDrift: true,
+    simpleShader: false,
+    pairOnly: false,
+    durationCap: Infinity
+  },
+  low: {
+    dprCap: 1,
+    renderScale: 0.5,
+    antialias: false,
+    octaves: 1,
+    aberrationMult: 0,
+    allowDrift: false,
+    simpleShader: true,
+    pairOnly: true,
+    durationCap: 0.45
+  }
+};
+
+function resolveInitialQualityTier(lowPower) {
+  if (lowPower) return 'low';
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-perf') === 'low') {
+    return 'low';
+  }
+  if (typeof navigator !== 'undefined') {
+    const nav = navigator;
+    if (
+      (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 6) ||
+      (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 6)
+    ) {
+      return 'mid';
+    }
+  }
+  return 'full';
+}
 
 const vertexShader = `
 attribute vec2 position;
@@ -38,6 +92,8 @@ uniform float uAberration;
 uniform float uDrift;
 uniform float uTime;
 uniform float uReduce;
+uniform float uOctaves;
+uniform float uSimple;
 uniform vec2 uPointer;
 uniform vec3 uOverlay;
 
@@ -73,6 +129,7 @@ float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
   for (int i = 0; i < 5; i++) {
+    if (float(i) >= uOctaves) break;
     v += a * noise(p);
     p *= 2.0;
     a *= 0.5;
@@ -113,7 +170,13 @@ void main() {
   float m = smoothstep(0.0, 1.0, p);
 
   if (uReduce < 0.5) {
-    if (uMode == 3) {
+    if (uSimple > 0.5) {
+      float n = noise(uv * uScale);
+      vec2 disp = vec2(n - 0.5, 0.0) * uIntensity * 0.25 * env;
+      uvC = uv + disp;
+      uvN = uv - disp;
+      m = smoothstep(n - 0.18, n + 0.18, p);
+    } else if (uMode == 3) {
       vec2 c = uv - 0.5;
       float r = length(c);
       float ang = env * uIntensity * 3.5 * (1.0 - r);
@@ -152,18 +215,25 @@ void main() {
   vec2 sC = coverUV(uvC, uResolution, uCurrentSize);
   vec2 sN = coverUV(uvN, uResolution, uNextSize);
 
-  float ca = uReduce < 0.5 ? uAberration * env * 0.03 : 0.0;
+  float ca = (uReduce < 0.5 && uSimple < 0.5) ? uAberration * env * 0.03 : 0.0;
 
-  vec3 colC = vec3(
-    texture2D(tCurrent, sC + vec2(ca, 0.0)).r,
-    texture2D(tCurrent, sC).g,
-    texture2D(tCurrent, sC - vec2(ca, 0.0)).b
-  );
-  vec3 colN = vec3(
-    texture2D(tNext, sN + vec2(ca, 0.0)).r,
-    texture2D(tNext, sN).g,
-    texture2D(tNext, sN - vec2(ca, 0.0)).b
-  );
+  vec3 colC;
+  vec3 colN;
+  if (ca <= 0.0001) {
+    colC = texture2D(tCurrent, sC).rgb;
+    colN = texture2D(tNext, sN).rgb;
+  } else {
+    colC = vec3(
+      texture2D(tCurrent, sC + vec2(ca, 0.0)).r,
+      texture2D(tCurrent, sC).g,
+      texture2D(tCurrent, sC - vec2(ca, 0.0)).b
+    );
+    colN = vec3(
+      texture2D(tNext, sN + vec2(ca, 0.0)).r,
+      texture2D(tNext, sN).g,
+      texture2D(tNext, sN - vec2(ca, 0.0)).b
+    );
+  }
 
   vec3 col = mix(colC, colN, m);
 
@@ -209,13 +279,13 @@ class MorphEngine {
       startIndex,
       reducedMotion,
       lowPower,
+      initialTier,
       getOptions,
       onIndexChange,
       onFirstFrame,
       onContextLost,
       onRenderStateChange,
-      dprCap,
-      antialias
+      onTierChange
     }
   ) {
     this.container = container;
@@ -225,8 +295,11 @@ class MorphEngine {
     this.onFirstFrame = onFirstFrame;
     this.onContextLostCallback = onContextLost;
     this.onRenderStateChange = onRenderStateChange;
+    this.onTierChange = onTierChange;
     this.reducedMotion = reducedMotion;
     this.lowPower = lowPower;
+    this.tier = initialTier || (lowPower ? 'low' : 'full');
+    this.tierCfg = QUALITY_TIERS[this.tier] || QUALITY_TIERS.full;
 
     this.current = startIndex;
     this.animating = false;
@@ -240,12 +313,17 @@ class MorphEngine {
     this.pageHidden = typeof document !== 'undefined' ? document.hidden : false;
     this.raf = null;
     this.lastIdleRender = 0;
+    this.probeDone = this.tier === 'low';
+    this.probeLastT = 0;
+    this.probeFrames = 0;
+    this.probeSlowFrames = 0;
+    this.probeTotalDt = 0;
     this.overlayRgb = resolveCssColorRgb('--background');
 
     this.renderer = new Renderer({
       alpha: false,
-      antialias,
-      dpr: Math.min(window.devicePixelRatio || 1, dprCap)
+      antialias: this.tierCfg.antialias,
+      dpr: Math.min(window.devicePixelRatio || 1, this.tierCfg.dprCap) * this.tierCfg.renderScale
     });
     this.gl = this.renderer.gl;
     this.gl.clearColor(this.overlayRgb[0], this.overlayRgb[1], this.overlayRgb[2], 1);
@@ -275,10 +353,12 @@ class MorphEngine {
         uMode: { value: TRANSITIONS[opts.transition] ?? 0 },
         uIntensity: { value: opts.intensity },
         uScale: { value: opts.scale },
-        uAberration: { value: opts.aberration },
-        uDrift: { value: this.lowPower || this.reducedMotion ? 0 : opts.drift },
+        uAberration: { value: opts.aberration * this.tierCfg.aberrationMult },
+        uDrift: { value: !this.tierCfg.allowDrift || this.reducedMotion ? 0 : opts.drift },
         uTime: { value: 0 },
         uReduce: { value: reducedMotion ? 1 : 0 },
+        uOctaves: { value: this.tierCfg.octaves },
+        uSimple: { value: this.tierCfg.simpleShader ? 1 : 0 },
         uPointer: { value: [0.5, 0.5] },
         uOverlay: { value: this.overlayRgb }
       }
@@ -320,7 +400,29 @@ class MorphEngine {
     if (this.destroyed || !this.inView || this.pageHidden) return false;
     if (this.animating || this.dragging) return true;
     const opts = this.getOptions();
-    return !this.reducedMotion && !this.lowPower && opts.drift > 0;
+    return !this.reducedMotion && this.tierCfg.allowDrift && opts.drift > 0;
+  }
+
+  stepDownTier() {
+    const nextTier = this.tier === 'full' ? 'mid' : this.tier === 'mid' ? 'low' : null;
+    if (!nextTier) {
+      this.probeDone = true;
+      return;
+    }
+    this.tier = nextTier;
+    this.tierCfg = QUALITY_TIERS[nextTier];
+    this.probeLastT = 0;
+    this.probeFrames = 0;
+    this.probeSlowFrames = 0;
+    this.probeTotalDt = 0;
+    if (nextTier === 'low') {
+      this.probeDone = true;
+    }
+    this.renderer.dpr =
+      Math.min(window.devicePixelRatio || 1, this.tierCfg.dprCap) * this.tierCfg.renderScale;
+    this.resize();
+    this.ensureWindowTextures();
+    this.onTierChange?.(nextTier);
   }
 
   scheduleLoop() {
@@ -352,7 +454,7 @@ class MorphEngine {
     const n = this.items.length;
     if (n === 0) return new Set();
     if (n === 1) return new Set([0]);
-    if (n === 2) return new Set([0, 1]);
+    if (n === 2 || this.tierCfg.pairOnly) return new Set([this.current, this.wrap(this.current + 1)]);
     return new Set([this.wrap(this.current - 1), this.current, this.wrap(this.current + 1)]);
   }
 
@@ -400,7 +502,7 @@ class MorphEngine {
       };
       img.onerror = () => {
         if (!this.destroyed && index === this.current && !this.firstFrameSent) {
-          this.onContextLost?.();
+          this.onContextLostCallback?.();
         }
       };
       img.src = item.image;
@@ -411,7 +513,11 @@ class MorphEngine {
     const rect = this.container.getBoundingClientRect();
     const w = Math.max(rect.width, 1);
     const h = Math.max(rect.height, 1);
+    this.renderer.dpr =
+      Math.min(window.devicePixelRatio || 1, this.tierCfg.dprCap) * this.tierCfg.renderScale;
     this.renderer.setSize(w, h);
+    this.canvas.style.width = '100%';
+    this.canvas.style.height = '100%';
     this.program.uniforms.uResolution.value = [this.gl.canvas.width, this.gl.canvas.height];
     this.renderNow();
   }
@@ -421,8 +527,11 @@ class MorphEngine {
     this.program.uniforms.uMode.value = TRANSITIONS[opts.transition] ?? 0;
     this.program.uniforms.uIntensity.value = opts.intensity;
     this.program.uniforms.uScale.value = opts.scale;
-    this.program.uniforms.uAberration.value = opts.aberration;
-    this.program.uniforms.uDrift.value = this.lowPower || this.reducedMotion ? 0 : opts.drift;
+    this.program.uniforms.uAberration.value = opts.aberration * this.tierCfg.aberrationMult;
+    this.program.uniforms.uDrift.value =
+      !this.tierCfg.allowDrift || this.reducedMotion ? 0 : opts.drift;
+    this.program.uniforms.uOctaves.value = this.tierCfg.octaves;
+    this.program.uniforms.uSimple.value = this.tierCfg.simpleShader ? 1 : 0;
     this.program.uniforms.uOverlay.value = this.overlayRgb;
   }
 
@@ -434,6 +543,23 @@ class MorphEngine {
     }
 
     if (this.animating || this.dragging) {
+      if (this.animating && !this.probeDone) {
+        if (this.probeLastT > 0) {
+          const dt = t - this.probeLastT;
+          if (dt > 0 && dt < 450) {
+            this.probeFrames += 1;
+            this.probeTotalDt += dt;
+            if (dt > PROBE_FRAME_BUDGET_MS) this.probeSlowFrames += 1;
+            if (
+              this.probeSlowFrames >= 3 ||
+              (this.probeFrames >= 6 && this.probeTotalDt / this.probeFrames > PROBE_FRAME_BUDGET_MS)
+            ) {
+              this.stepDownTier();
+            }
+          }
+        }
+        this.probeLastT = t;
+      }
       this.program.uniforms.uTime.value = t * 0.001;
       this.renderer.render({ scene: this.mesh });
     } else if (t - this.lastIdleRender >= IDLE_FRAME_MS) {
@@ -471,9 +597,12 @@ class MorphEngine {
     this.syncOptions();
     const target = this.prepareNext(dir);
     this.animating = true;
+    this.probeLastT = 0;
     this.scheduleLoop();
     this.announce(target);
-    const duration = this.reducedMotion || this.lowPower ? Math.min(opts.duration, 0.45) : opts.duration;
+    const duration = this.reducedMotion
+      ? Math.min(opts.duration, 0.45)
+      : Math.min(opts.duration, this.tierCfg.durationCap);
     this.tween = gsap.fromTo(
       this.program.uniforms.uProgress,
       { value: 0 },
@@ -498,10 +627,13 @@ class MorphEngine {
     this.program.uniforms.uNextSize.value = this.sizes[target];
     this.program.uniforms.uDir.value = dir;
     this.animating = true;
+    this.probeLastT = 0;
     this.scheduleLoop();
     this.announce(target);
     const opts = this.getOptions();
-    const duration = this.reducedMotion || this.lowPower ? Math.min(opts.duration, 0.45) : opts.duration;
+    const duration = this.reducedMotion
+      ? Math.min(opts.duration, 0.45)
+      : Math.min(opts.duration, this.tierCfg.durationCap);
     this.tween = gsap.fromTo(
       this.program.uniforms.uProgress,
       { value: 0 },
@@ -526,6 +658,7 @@ class MorphEngine {
     this.program.uniforms.uCurrentSize.value = this.sizes[target];
     this.program.uniforms.uProgress.value = 0;
     this.animating = false;
+    this.probeDone = true;
     this.tween = null;
     this.announce(target);
     this.ensureWindowTextures();
@@ -702,6 +835,7 @@ export default function MorphSlider({
   const [webglFailed, setWebglFailed] = useState(false);
   const [firstFrameReady, setFirstFrameReady] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
+  const [qualityTier, setQualityTier] = useState(() => resolveInitialQualityTier(lowPower));
   const inViewRef = useRef(true);
   const { zoomState, isOpen: isZoomOpen, openZoom, closeZoom, onTriggerPointerDown, onTriggerClick } = usePhotoZoom();
 
@@ -770,6 +904,8 @@ export default function MorphSlider({
     if (useCrossfadeFallback || !stageRef.current || items.length === 0) return undefined;
 
     const initialIndex = items.length > 0 ? ((safeIndexRef.current % items.length) + items.length) % items.length : 0;
+    const initialTier = resolveInitialQualityTier(lowPower);
+    setQualityTier(initialTier);
     let engine;
     try {
       engine = new MorphEngine(stageRef.current, {
@@ -777,13 +913,13 @@ export default function MorphSlider({
         startIndex: initialIndex,
         reducedMotion,
         lowPower,
-        dprCap: lowPower ? 1 : 1.5,
-        antialias: !lowPower,
+        initialTier,
         getOptions: () => optsRef.current,
         onIndexChange: setIndex,
         onFirstFrame: () => setFirstFrameReady(true),
         onContextLost: () => setWebglFailed(true),
-        onRenderStateChange: setIsRendering
+        onRenderStateChange: setIsRendering,
+        onTierChange: setQualityTier
       });
     } catch {
       queueMicrotask(() => setWebglFailed(true));
@@ -966,6 +1102,7 @@ export default function MorphSlider({
       ref={rootRef}
       data-rb="MorphSlider"
       data-morph-mode="webgl"
+      data-morph-tier={qualityTier}
       data-morph-rendering={String(isRendering)}
       className={`morph-slider ${className}`.trim()}
       style={{

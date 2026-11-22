@@ -20,11 +20,12 @@ type InitialGalleryPhoto = {
   createdAt: Date | string;
 };
 
-function toGalleryThumbUrl(src: string): string {
+function toGalleryThumbUrl(src: string, lowPower: boolean): string {
+  const maxWidth = lowPower ? 400 : 600;
   if (src.startsWith("https://res.cloudinary.com/") && src.includes("/image/upload/")) {
     const [, after] = src.split("/image/upload/");
     if (after && !after.startsWith("w_") && !after.includes(",w_")) {
-      return src.replace("/image/upload/", "/image/upload/f_auto,q_auto,c_limit,w_600/");
+      return src.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${maxWidth}/`);
     }
   }
   return src;
@@ -58,7 +59,7 @@ export function GalleryPageContent({
         return {
           id: photo.id,
           src: photo.imageUrl,
-          thumbSrc: toGalleryThumbUrl(photo.imageUrl),
+          thumbSrc: toGalleryThumbUrl(photo.imageUrl, lowPower),
           imageWidth: photo.imageWidth,
           imageHeight: photo.imageHeight,
           dateLabel,
@@ -73,12 +74,12 @@ export function GalleryPageContent({
     return GALLERY.slice(0, 60).map((item, index) => ({
       id: `static-${index}`,
       src: item.src,
-      thumbSrc: toGalleryThumbUrl(item.src),
+      thumbSrc: toGalleryThumbUrl(item.src, lowPower),
       caption: t(item.altKey),
       imageWidth: item.w,
       imageHeight: item.h,
     }));
-  }, [initialPhotos, locale, t]);
+  }, [initialPhotos, locale, lowPower, t]);
 
   return (
     <div className="relative isolate flex flex-1 flex-col pt-10 pb-8 sm:pt-14 sm:pb-12 overflow-x-clip">

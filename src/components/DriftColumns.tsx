@@ -107,23 +107,30 @@ export function DriftColumns({
   }, []);
 
   const hydrated = columnCount > 0;
-  const staticMode = !hydrated || lowPower || reducedMotion;
+  const effectiveColumnCount = lowPower ? Math.min(2, columnCount) : columnCount;
+  const staticMode = !hydrated || reducedMotion;
   const paused = staticMode || !inView || tabHidden;
 
-  const shuffledStaticPhotos = useMemo(
-    () => seededShuffle(photos, shuffleSeed),
-    [photos, shuffleSeed],
+  const effectivePhotos = useMemo(
+    () => (lowPower ? photos.slice(0, 24) : photos),
+    [lowPower, photos],
   );
 
-  const columns = useMemo(
-    () =>
-      staticMode
-        ? []
-        : distributeGalleryColumns(photos, columnCount, shuffleSeed, {
-            minRowsPerColumn: 6,
-          }),
-    [photos, columnCount, shuffleSeed, staticMode],
+  const shuffledStaticPhotos = useMemo(
+    () => seededShuffle(effectivePhotos, shuffleSeed),
+    [effectivePhotos, shuffleSeed],
   );
+
+  const columns = useMemo(() => {
+    if (staticMode) return [];
+    const distributed = distributeGalleryColumns(
+      effectivePhotos,
+      effectiveColumnCount,
+      shuffleSeed,
+      { minRowsPerColumn: lowPower ? 4 : 6 },
+    );
+    return lowPower ? distributed.map((col) => col.slice(0, 12)) : distributed;
+  }, [effectivePhotos, effectiveColumnCount, lowPower, shuffleSeed, staticMode]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     pointerDownRef.current = { x: e.clientX, y: e.clientY };
@@ -152,9 +159,9 @@ export function DriftColumns({
         width={photo.imageWidth}
         height={photo.imageHeight}
         loading="lazy"
-        sizes="(max-width: 639px) 48vw, (max-width: 1023px) 32vw, 22vw"
+        sizes={lowPower ? "400px" : "(max-width: 639px) 48vw, (max-width: 1023px) 32vw, 22vw"}
         className="object-cover"
-        revealImmediately={isDuplicate}
+        revealImmediately={isDuplicate || lowPower}
       />
     );
 
@@ -200,8 +207,13 @@ export function DriftColumns({
       data-rb="DriftColumns"
       data-paused={paused ? "true" : "false"}
       data-static={staticMode ? "true" : "false"}
+      data-low-power={lowPower ? "true" : "false"}
       aria-label={ariaLabel}
-      className={cn("drift-columns mx-auto w-full max-w-7xl px-3 sm:px-6", className)}
+      className={cn(
+        "drift-columns mx-auto w-full max-w-7xl px-3 sm:px-6",
+        lowPower && "drift-columns--low",
+        className,
+      )}
     >
       {staticMode ? (
         <div className="drift-columns__masonry" data-testid="gallery-static-masonry">
@@ -214,8 +226,8 @@ export function DriftColumns({
           <div
             className="drift-columns__grid"
             style={{
-              gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-              ["--dc-gap" as string]: columnCount <= 2 ? "0.75rem" : "1rem",
+              gridTemplateColumns: `repeat(${effectiveColumnCount}, minmax(0, 1fr))`,
+              ["--dc-gap" as string]: effectiveColumnCount <= 2 ? "0.75rem" : "1rem",
             }}
           >
             {columns.map((colItems, colIdx) => {

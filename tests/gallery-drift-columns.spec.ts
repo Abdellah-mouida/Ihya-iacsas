@@ -162,8 +162,8 @@ test.describe("15-T1: Gallery DriftColumns distribution & UI", () => {
       await reducedCtx.close();
     }
 
-    // Low power [data-perf="low"] -> static masonry grid
-    const lowPerfCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    // Low power [data-perf="low"] -> keeps drifting at 2 columns (only reducedMotion goes static)
+    const lowPerfCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     await lowPerfCtx.addInitScript(() => {
       Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, get: () => 2 });
       Object.defineProperty(navigator, "deviceMemory", { configurable: true, get: () => 2 });
@@ -171,10 +171,11 @@ test.describe("15-T1: Gallery DriftColumns distribution & UI", () => {
     try {
       const page = await lowPerfCtx.newPage();
       await page.goto("/gallery", { waitUntil: "domcontentloaded" });
-      await expect(page.locator('[data-testid="gallery-static-masonry"]')).toBeVisible({
+      await expect(page.locator('[data-testid="gallery-drifting-viewport"]')).toBeVisible({
         timeout: 15_000,
       });
-      await expect(page.locator('[data-testid="gallery-drifting-viewport"]')).toHaveCount(0);
+      await expect(page.locator('[data-rb="DriftColumns"]')).toHaveAttribute("data-static", "false");
+      await expect.poll(() => page.locator(".drift-columns__col").count()).toBe(2);
     } finally {
       await lowPerfCtx.close();
     }

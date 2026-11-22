@@ -13,7 +13,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { useLowPower } from "@/hooks/use-low-power";
 import { useLocale } from "@/i18n/locale-provider";
 
 export interface PhotoZoomItem {
@@ -137,13 +136,12 @@ function PhotoZoomModal({
   onClose: () => void;
 }) {
   const { t } = useLocale();
-  const lowPower = useLowPower();
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
     () => false,
   );
-  const simpleFade = reducedMotion || lowPower;
+  const simpleFade = reducedMotion;
 
   const [naturalAspect, setNaturalAspect] = useState<number | null>(null);
   const [closing, setClosing] = useState(false);
@@ -170,18 +168,11 @@ function PhotoZoomModal({
 
   useEffect(() => {
     const html = document.documentElement;
-    const scrollbarWidth = window.innerWidth - html.clientWidth;
     const prevOverflow = html.style.overflow;
-    const prevPaddingRight = html.style.paddingRight;
-
     html.style.overflow = "hidden";
-    if (scrollbarWidth > 0) {
-      html.style.paddingRight = `${scrollbarWidth}px`;
-    }
 
     return () => {
       html.style.overflow = prevOverflow;
-      html.style.paddingRight = prevPaddingRight;
     };
   }, []);
 
@@ -334,7 +325,7 @@ function PhotoZoomModal({
         e.stopPropagation();
         requestClose();
       }}
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center p-4"
+      className="fixed top-0 left-0 z-[100] flex h-dvh w-screen flex-col items-center justify-center p-4"
     >
       <div
         ref={backdropRef}
@@ -380,7 +371,7 @@ function PhotoZoomModal({
         {hasMeta ? (
           <figcaption
             style={{ opacity: closing ? 0 : 1, transition: "opacity 220ms ease-out" }}
-            className="mt-3 flex max-w-[min(90vw,42rem)] flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-border/60 bg-card/90 px-4 py-1.5 text-center text-sm text-card-foreground shadow-md"
+            className="absolute top-full left-1/2 mt-3 flex w-max max-w-[min(90vw,42rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-border/60 bg-card/90 px-4 py-1.5 text-center text-sm text-card-foreground shadow-md"
           >
             {item.caption ? <span className="font-medium">{item.caption}</span> : null}
             {item.date ? (
