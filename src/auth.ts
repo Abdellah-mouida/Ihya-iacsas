@@ -10,6 +10,7 @@ import {
   isVerifiedGoogleProfile,
   verifySessionRotationProof,
 } from "@/lib/session-sync";
+import { ensureGoogleUserVerified } from "@/lib/google-verification";
 
 export class UnverifiedEmailError extends CredentialsSignin {
   code = "unverified_email";
@@ -188,11 +189,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
       }
 
-      // Record login timestamp & activity for user
+      // Record login timestamp & activity for existing users (brand-new OAuth users do not exist yet here)
       if (user?.id) {
         try {
           const now = new Date();
-          await prisma.user.update({
+          await prisma.user.updateMany({
             where: { id: user.id },
             data: {
               lastLoginAt: now,
@@ -217,14 +218,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       return true;
     },
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, account, profile, trigger, session }) {
       // 1. Initial sign-in: populate from User object
       if (user) {
+        let verifiedAt = user.emailVerified ?? null;
+        if (!verifiedAt && account?.provider === "google" && user.id) {
+          verifiedAt = await ensureGoogleUserVerified(prisma, {
+            userId: user.id,
+            provider: account.provider,
+            profile,
+            userEmail: user.email,
+            existingEmailVerified: user.emailVerified ?? null,
+          });
+        }
         token.id = user.id;
         token.email = user.email;
         token.name = user.name;
         token.image = user.image;
-        token.emailVerified = user.emailVerified;
+        token.emailVerified = verifiedAt;
         token.onboardingComplete = Boolean(user.onboardingCompletedAt);
         token.mustChangePassword = Boolean(user.mustChangePassword);
         token.city = user.city;
@@ -333,6 +344,43 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         targetName: user.name,
         targetEmail: user.email,
       });
+    },
+    async linkAccount({ user, account, profile }) {
+      if (account.provider === "google" && user?.id) {
+        await ensureGoogleUserVerified(prisma, {
+          userId: user.id,
+          provider: account.provider,
+          profile,
+          userEmail: user.email,
+          existingEmailVerified:
+            "emailVerified" in user
+              ? ((user as { emailVerified?: Date | null }).emailVerified ?? null)
+              : null,
+        });
+      }
+    },
+    async signIn({ user, account, profile, isNewUser }) {
+      if (account?.provider === "google" && user?.id) {
+        await ensureGoogleUserVerified(prisma, {
+          userId: user.id,
+          provider: account.provider,
+          profile,
+          userEmail: user.email,
+          existingEmailVerified:
+            "emailVerified" in user
+              ? ((user as { emailVerified?: Date | null }).emailVerified ?? null)
+              : null,
+        });
+      }
+      if (isNewUser && user?.id) {
+        const now = new Date();
+        await prisma.user
+          .updateMany({
+            where: { id: user.id },
+            data: { lastLoginAt: now, lastActiveAt: now },
+          })
+          .catch(() => {});
+      }
     },
     async signOut(message) {
       const token = "token" in message

@@ -12,7 +12,8 @@
     "audit:cloudinary": "tsx --env-file=.env.local scripts/audit-cloudinary.ts",
     "postinstall": "prisma generate",
     "seed:branches": "node scripts/seed-branches.mjs",
-    "backfill:image-size": "node --env-file-if-exists=.env.local scripts/backfill-image-size.mjs"
+    "backfill:image-size": "node --env-file-if-exists=.env.local scripts/backfill-image-size.mjs",
+    "backfill:google-verified": "node --env-file-if-exists=.env.local scripts/backfill-google-verified.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
