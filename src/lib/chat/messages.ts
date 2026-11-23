@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, checkTokenBucket } from "@/lib/rate-limit";
 import {
   ChatEncryptionError,
   decryptMessage,
@@ -32,9 +32,9 @@ export const MAX_MESSAGE_LENGTH = 2000;
 export const DEFAULT_PAGE_SIZE = 30;
 export const MAX_PAGE_SIZE = 50;
 export const PUBLIC_SLOW_MODE_SECONDS = 12;
-export const MESSAGE_BURST_LIMIT = 8;
-export const MESSAGE_BURST_WINDOW_SECONDS = 10;
-export const MESSAGE_MINUTE_LIMIT = 45;
+export const MESSAGE_BUCKET_CAPACITY = 10;
+export const MESSAGE_BUCKET_REFILL_PER_SEC = 2;
+export const MESSAGE_MINUTE_LIMIT = 60;
 export const MESSAGE_MINUTE_WINDOW_SECONDS = 60;
 export const PUBLIC_ACTIVITY_COOLDOWN_MS = 5_000;
 
@@ -1305,11 +1305,27 @@ export async function sendMessage(params: {
 
   loadKeyringFromEnv();
 
+  if (clientId) {
+    const existing = await prisma.message.findUnique({
+      where: {
+        conversationId_senderId_clientId: {
+          conversationId: params.conversationId,
+          senderId: params.userId,
+          clientId,
+        },
+      },
+      include: messageInclude,
+    });
+    if (existing) {
+      return { message: serializeMessage(existing), deduplicated: true };
+    }
+  }
+
   const [burstLimit, minuteLimit, slow, replyTarget] = await Promise.all([
-    checkRateLimit(
-      `chat:msg:burst:${params.userId}`,
-      MESSAGE_BURST_LIMIT,
-      MESSAGE_BURST_WINDOW_SECONDS,
+    checkTokenBucket(
+      `chat:tb:${params.userId}:${params.conversationId}`,
+      MESSAGE_BUCKET_CAPACITY,
+      MESSAGE_BUCKET_REFILL_PER_SEC,
     ),
     checkRateLimit(
       `chat:msg:min:${params.userId}`,

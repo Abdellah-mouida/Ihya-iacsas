@@ -50,6 +50,39 @@ function makeClientId(): string {
   return `cli_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+const RAPID_BURST_THRESHOLD = 10;
+const RAPID_BURST_WINDOW_MS = 3500;
+const RAPID_BURST_PAUSE_MS = 3000;
+const SEND_RETRY_BACKOFF_MS = [500, 1000, 2000, 4000, 8000] as const;
+
+type QueuedSend = {
+  conversationId: string;
+  clientId: string;
+  body: string;
+  replyToId: string | null;
+  attempts: number;
+};
+
+function reconcileIncomingMessage(
+  list: ChatMessageItem[],
+  incoming: ChatMessageItem,
+): ChatMessageItem[] {
+  if (list.some((m) => m.id === incoming.id)) {
+    return incoming.clientId
+      ? list.filter((m) => !(m.id !== incoming.id && m.clientId === incoming.clientId))
+      : list;
+  }
+  if (incoming.clientId) {
+    const idx = list.findIndex((m) => m.clientId === incoming.clientId);
+    if (idx !== -1) {
+      const next = list.slice();
+      next[idx] = incoming;
+      return next;
+    }
+  }
+  return [...list, incoming];
+}
+
 export function ChatWorkspace({
   actor,
   scope = "public",
@@ -121,6 +154,24 @@ export function ChatWorkspace({
   const messagesByConvRef = useRef(messagesByConv);
   const conversationsRef = useRef(conversations);
   const friendsRef = useRef(friendsData);
+  const mountedRef = useRef(true);
+  const sendQueuesRef = useRef<Map<string, QueuedSend[]>>(new Map());
+  const activeQueueFlushRef = useRef<Set<string>>(new Set());
+  const sendTimestampsRef = useRef<Map<string, number[]>>(new Map());
+  const sendPauseUntilRef = useRef<Map<string, number>>(new Map());
+  const queueWakeRef = useRef<Set<() => void>>(new Set());
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const wakes = queueWakeRef.current;
+    return () => {
+      mountedRef.current = false;
+      for (const wake of [...wakes]) {
+        wake();
+      }
+      wakes.clear();
+    };
+  }, []);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -324,7 +375,16 @@ export function ChatWorkspace({
             ];
             return { ...prev, [conversationId]: merged };
           }
-          const pending = existing.filter((m) => m.optimisticState);
+          const fetchedIds = new Set(fetched.map((m) => m.id));
+          const fetchedClientIds = new Set(
+            fetched.map((m) => m.clientId).filter((cid): cid is string => Boolean(cid)),
+          );
+          const pending = existing.filter(
+            (m) =>
+              m.optimisticState &&
+              !fetchedIds.has(m.id) &&
+              (!m.clientId || !fetchedClientIds.has(m.clientId)),
+          );
           return { ...prev, [conversationId]: [...fetched, ...pending] };
         });
 
@@ -595,11 +655,9 @@ export function ChatWorkspace({
 
             setMessagesByConv((prev) => {
               const list = prev[conversationId] ?? [];
-              if (list.some((m) => m.id === incoming!.id)) return prev;
-              const withoutOptimistic = incoming!.clientId
-                ? list.filter((m) => m.clientId !== incoming!.clientId)
-                : list;
-              return { ...prev, [conversationId]: [...withoutOptimistic, incoming!] };
+              const nextList = reconcileIncomingMessage(list, incoming!);
+              if (nextList === list) return prev;
+              return { ...prev, [conversationId]: nextList };
             });
 
             if (selectedIdRef.current === conversationId) {
@@ -860,17 +918,193 @@ export function ChatWorkspace({
     return Object.values(map).map((entry) => entry.name);
   }, [selectedId, typingByConv]);
 
+  const waitQueue = useCallback((ms: number) => {
+    return new Promise<void>((resolve) => {
+      if (!mountedRef.current || ms <= 0) {
+        resolve();
+        return;
+      }
+      const wake = () => {
+        window.clearTimeout(timer);
+        queueWakeRef.current.delete(wake);
+        resolve();
+      };
+      const timer = window.setTimeout(wake, ms);
+      queueWakeRef.current.add(wake);
+    });
+  }, []);
+
+  const waitWhileOffline = useCallback(() => {
+    return new Promise<void>((resolve) => {
+      if (!mountedRef.current || typeof navigator === "undefined" || navigator.onLine) {
+        resolve();
+        return;
+      }
+      const wake = () => {
+        window.removeEventListener("online", wake);
+        window.clearTimeout(fallbackTimer);
+        queueWakeRef.current.delete(wake);
+        resolve();
+      };
+      const fallbackTimer = window.setTimeout(wake, 2000);
+      window.addEventListener("online", wake, { once: true });
+      queueWakeRef.current.add(wake);
+    });
+  }, []);
+
+  const processConversationQueue = useCallback(
+    async (conversationId: string) => {
+      if (activeQueueFlushRef.current.has(conversationId)) return;
+      activeQueueFlushRef.current.add(conversationId);
+      try {
+        while (mountedRef.current) {
+          const queue = sendQueuesRef.current.get(conversationId);
+          if (!queue || queue.length === 0) break;
+
+          const pauseUntil = sendPauseUntilRef.current.get(conversationId) ?? 0;
+          if (pauseUntil > Date.now()) {
+            await waitQueue(pauseUntil - Date.now());
+            continue;
+          }
+
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            await waitWhileOffline();
+            continue;
+          }
+
+          const item = queue[0]!;
+          let retryable = false;
+          let errorMessage: string | undefined;
+
+          try {
+            const res = await fetch("/api/chat/messages", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                conversationId: item.conversationId,
+                body: item.body,
+                replyToId: item.replyToId,
+                clientId: item.clientId,
+              }),
+            });
+            const data = (await res.json().catch(() => ({}))) as {
+              message?: ChatMessageItem;
+              error?: string;
+              code?: string;
+            };
+
+            if (res.ok && data.message) {
+              queue.shift();
+              const saved = data.message;
+              setMessagesByConv((prev) => ({
+                ...prev,
+                [conversationId]: reconcileIncomingMessage(
+                  prev[conversationId] ?? [],
+                  saved,
+                ),
+              }));
+              setConversations((prev) =>
+                prev.map((c) =>
+                  c.id === conversationId
+                    ? {
+                        ...c,
+                        lastMessageAt: saved.createdAt,
+                        lastMessage: {
+                          id: saved.id,
+                          type: saved.type,
+                          body: saved.body,
+                          createdAt: saved.createdAt,
+                          senderId: saved.senderId,
+                          senderName: saved.sender?.name ?? null,
+                          deleted: saved.deleted,
+                        },
+                      }
+                    : c,
+                ),
+              );
+              continue;
+            }
+
+            errorMessage = data.error;
+            if (res.status === 429 && data.code === "SLOW_MODE") {
+              retryable = false;
+            } else if (res.status === 429 || res.status === 408 || res.status >= 500) {
+              retryable = true;
+            }
+          } catch {
+            if (typeof navigator !== "undefined" && !navigator.onLine) {
+              await waitWhileOffline();
+              continue;
+            }
+            retryable = true;
+          }
+
+          if (retryable && item.attempts < SEND_RETRY_BACKOFF_MS.length) {
+            const delayMs = SEND_RETRY_BACKOFF_MS[item.attempts]!;
+            item.attempts += 1;
+            await waitQueue(delayMs);
+            continue;
+          }
+
+          queue.shift();
+          setMessagesByConv((prev) => ({
+            ...prev,
+            [conversationId]: (prev[conversationId] ?? []).map((m) =>
+              m.clientId === item.clientId ? { ...m, optimisticState: "failed" } : m,
+            ),
+          }));
+          if (errorMessage) notify.error(errorMessage);
+        }
+      } finally {
+        activeQueueFlushRef.current.delete(conversationId);
+        const remaining = sendQueuesRef.current.get(conversationId);
+        if (mountedRef.current && remaining && remaining.length > 0) {
+          void processConversationQueue(conversationId);
+        }
+      }
+    },
+    [waitQueue, waitWhileOffline],
+  );
+
+  useEffect(() => {
+    const onOnline = () => {
+      for (const [convId, queue] of sendQueuesRef.current.entries()) {
+        if (queue.length > 0) {
+          void processConversationQueue(convId);
+        }
+      }
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [processConversationQueue]);
+
   async function handleSendMessage(text: string, replyToId: string | null) {
     if (!selectedId) return;
+    const convId = selectedId;
     const clientId = makeClientId();
+    const now = Date.now();
+    const recent = (sendTimestampsRef.current.get(convId) ?? []).filter(
+      (ts) => now - ts <= RAPID_BURST_WINDOW_MS,
+    );
+    recent.push(now);
+    sendTimestampsRef.current.set(convId, recent);
+
+    if (recent.length >= RAPID_BURST_THRESHOLD) {
+      const pauseUntil = sendPauseUntilRef.current.get(convId) ?? 0;
+      if (now >= pauseUntil) {
+        sendPauseUntilRef.current.set(convId, now + RAPID_BURST_PAUSE_MS);
+        notify.warning(t("chat.slowDownToast"), { duration: 2500 });
+      }
+    }
+
     const replyTarget = replyToId
-      ? selectedMessages.find((m) => m.id === replyToId) ?? null
+      ? (messagesByConvRef.current[convId] ?? []).find((m) => m.id === replyToId) ?? null
       : null;
 
     const optimisticMsg: ChatMessageItem = {
       id: `opt_${clientId}`,
       clientId,
-      conversationId: selectedId,
+      conversationId: convId,
       senderId: actor.id,
       sender: {
         id: actor.id,
@@ -891,7 +1125,7 @@ export function ChatWorkspace({
           }
         : null,
       invite: null,
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(now).toISOString(),
       editedAt: null,
       deleted: false,
       optimisticState: "sending",
@@ -899,80 +1133,40 @@ export function ChatWorkspace({
 
     setMessagesByConv((prev) => ({
       ...prev,
-      [selectedId]: [...(prev[selectedId] ?? []), optimisticMsg],
+      [convId]: [...(prev[convId] ?? []), optimisticMsg],
     }));
 
-    try {
-      const res = await fetch("/api/chat/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          conversationId: selectedId,
-          body: text,
-          replyToId,
-          clientId,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        message?: ChatMessageItem;
-        error?: string;
-      };
-      if (!res.ok || !data.message) {
-        setMessagesByConv((prev) => ({
-          ...prev,
-          [selectedId]: (prev[selectedId] ?? []).map((m) =>
-            m.clientId === clientId ? { ...m, optimisticState: "failed" } : m,
-          ),
-        }));
-        if (data.error) notify.error(data.error);
-        return;
-      }
-
-      const saved = data.message;
-      setMessagesByConv((prev) => {
-        const list = prev[selectedId] ?? [];
-        const withoutDuplicate = list.filter(
-          (m) => m.id !== saved.id && m.clientId !== clientId,
-        );
-        return { ...prev, [selectedId]: [...withoutDuplicate, saved] };
-      });
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === selectedId
-            ? {
-                ...c,
-                lastMessageAt: saved.createdAt,
-                lastMessage: {
-                  id: saved.id,
-                  type: saved.type,
-                  body: saved.body,
-                  createdAt: saved.createdAt,
-                  senderId: saved.senderId,
-                  senderName: saved.sender?.name ?? null,
-                  deleted: saved.deleted,
-                },
-              }
-            : c,
-        ),
-      );
-    } catch {
-      setMessagesByConv((prev) => ({
-        ...prev,
-        [selectedId]: (prev[selectedId] ?? []).map((m) =>
-          m.clientId === clientId ? { ...m, optimisticState: "failed" } : m,
-        ),
-      }));
-    }
+    const queue = sendQueuesRef.current.get(convId) ?? [];
+    queue.push({
+      conversationId: convId,
+      clientId,
+      body: text,
+      replyToId,
+      attempts: 0,
+    });
+    sendQueuesRef.current.set(convId, queue);
+    void processConversationQueue(convId);
   }
 
   async function handleRetryMessage(msg: ChatMessageItem) {
+    const convId = msg.conversationId;
+    const clientId = msg.clientId ?? makeClientId();
     setMessagesByConv((prev) => ({
       ...prev,
-      [msg.conversationId]: (prev[msg.conversationId] ?? []).filter(
-        (m) => m.id !== msg.id,
+      [convId]: (prev[convId] ?? []).map((m) =>
+        m.id === msg.id ? { ...m, clientId, optimisticState: "sending" } : m,
       ),
     }));
-    await handleSendMessage(msg.body, msg.replyTo?.id ?? null);
+    const queue = sendQueuesRef.current.get(convId) ?? [];
+    queue.push({
+      conversationId: convId,
+      clientId,
+      body: msg.body,
+      replyToId: msg.replyTo?.id ?? null,
+      attempts: 0,
+    });
+    sendQueuesRef.current.set(convId, queue);
+    void processConversationQueue(convId);
   }
 
   async function handleEditMessage(messageId: string, body: string) {

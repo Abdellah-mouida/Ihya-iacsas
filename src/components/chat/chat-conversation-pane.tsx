@@ -1573,9 +1573,7 @@ export function ChatConversationPane({
                                   <span>{t("chat.editedTag")}</span>
                                 ) : null}
                                 <span dir="ltr">{timeFormatter.format(new Date(msg.createdAt))}</span>
-                                {conversation.type !== "PUBLIC" &&
-                                own &&
-                                msg.optimisticState === "sending" ? (
+                                {own && msg.optimisticState === "sending" ? (
                                   <span
                                     data-testid={`msg-receipt-${msg.id}`}
                                     data-delivery-state="sending"
@@ -1587,9 +1585,7 @@ export function ChatConversationPane({
                                     />
                                     <span className="sr-only">{t("chat.sending")}</span>
                                   </span>
-                                ) : conversation.type !== "PUBLIC" &&
-                                  own &&
-                                  msg.optimisticState === "failed" ? (
+                                ) : own && msg.optimisticState === "failed" ? (
                                   <button
                                     type="button"
                                     data-testid={`msg-retry-${msg.id}`}

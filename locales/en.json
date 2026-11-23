@@ -966,6 +966,7 @@
     "groupedNewMessages": "{count} new messages from {name}",
     "failedToSend": "Failed to send",
     "retrySend": "Retry",
+    "slowDownToast": "Slow down",
     "dismissFailed": "Remove",
     "editedTag": "(edited)",
     "deletedMessage": "This message was deleted",

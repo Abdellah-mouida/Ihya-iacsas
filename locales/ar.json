@@ -966,6 +966,7 @@
     "groupedNewMessages": "{count} رسائل جديدة من {name}",
     "failedToSend": "تعذر الإرسال",
     "retrySend": "إعادة المحاولة",
+    "slowDownToast": "تمهل قليلاً",
     "dismissFailed": "حذف",
     "editedTag": "(معدلة)",
     "deletedMessage": "تم حذف هذه الرسالة",
