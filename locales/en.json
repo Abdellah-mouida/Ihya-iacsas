@@ -1155,6 +1155,13 @@
     "updateError": "Could not update notification status",
     "markAllSuccess": "All notifications marked as read",
     "justNow": "Just now",
+    "friendAccept": "Accept",
+    "friendDecline": "Decline",
+    "friendAccepted": "Accepted",
+    "friendDeclined": "Declined",
+    "friendActionSuccessAccepted": "Friend request accepted.",
+    "friendActionSuccessDeclined": "Friend request declined.",
+    "friendActionError": "Could not update friend request.",
     "types": {
       "BOOKING_APPROVED": {
         "title": "Booking approved",

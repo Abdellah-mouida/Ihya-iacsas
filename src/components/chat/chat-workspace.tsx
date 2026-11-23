@@ -55,6 +55,7 @@ export function ChatWorkspace({
   scope = "public",
   initialTab = "friends",
   initialDmPeerId = null,
+  initialRequestsOpen = false,
   initialTermsAccepted,
   initialConversationId,
   initialConversations,
@@ -65,6 +66,7 @@ export function ChatWorkspace({
   scope?: "public" | "private";
   initialTab?: ChatTab;
   initialDmPeerId?: string | null;
+  initialRequestsOpen?: boolean;
   initialTermsAccepted: boolean;
   initialConversationId: string | null;
   initialConversations?: ChatConversationSummary[];
@@ -1263,6 +1265,7 @@ export function ChatWorkspace({
               onOpenDm={(fid) => void handleOpenDm(fid)}
               onFriendAction={handleFriendAction}
               onOpenCreateRoom={() => setCreateRoomOpen(true)}
+              initialRequestsOpen={initialRequestsOpen}
             />
           </div>
         ) : null}

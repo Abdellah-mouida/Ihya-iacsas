@@ -79,6 +79,7 @@ export function ChatSidebar({
   onOpenDm,
   onFriendAction,
   onOpenCreateRoom,
+  initialRequestsOpen = false,
 }: {
   currentUserId: string;
   activeTab: ChatTab;
@@ -94,12 +95,13 @@ export function ChatSidebar({
     targetUserId: string,
   ) => Promise<void>;
   onOpenCreateRoom: () => void;
+  initialRequestsOpen?: boolean;
 }) {
   const { locale, t } = useLocale();
   const [search, setSearch] = useState("");
   const [userResults, setUserResults] = useState<ChatUserSummary[]>([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
-  const [requestsOpen, setRequestsOpen] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(initialRequestsOpen);
 
   const trimmedSearch = search.trim();
 

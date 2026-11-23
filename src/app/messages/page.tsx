@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default async function MessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; c?: string; dm?: string }>;
+  searchParams: Promise<{ tab?: string; c?: string; dm?: string; requests?: string }>;
 }) {
   await assertChatEnabledOr404();
 
@@ -82,6 +82,7 @@ export default async function MessagesPage({
           scope="private"
           initialTab={initialTab}
           initialDmPeerId={requestedDmPeerId}
+          initialRequestsOpen={params.requests === "1"}
           actor={{
             id: user.id,
             name: user.name,

@@ -1155,6 +1155,13 @@
     "updateError": "تعذر تحديث حالة الإشعار",
     "markAllSuccess": "تم تحديد جميع الإشعارات كمقروءة",
     "justNow": "الآن",
+    "friendAccept": "قبول",
+    "friendDecline": "رفض",
+    "friendAccepted": "تم القبول",
+    "friendDeclined": "تم الرفض",
+    "friendActionSuccessAccepted": "تم قبول طلب الصداقة.",
+    "friendActionSuccessDeclined": "تم رفض طلب الصداقة.",
+    "friendActionError": "تعذر تنفيذ إجراء طلب الصداقة.",
     "types": {
       "BOOKING_APPROVED": {
         "title": "تم قبول الحجز",
