@@ -44,23 +44,24 @@ function NewEventDot({ label }: { label: string }) {
   );
 }
 
-function ChatUnreadBadge({
-  count,
+function ChatActivityDot({
+  active,
   label,
-  testId = "navbar-chat-badge",
+  testId = "navbar-chat-dot",
 }: {
-  count: number;
+  active: boolean;
   label: string;
   testId?: string;
 }) {
-  if (count <= 0) return null;
+  if (!active) return null;
   return (
     <span
       data-testid={testId}
+      role="status"
       aria-label={label}
-      className="ms-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brass px-1.5 py-0.5 text-[11px] font-bold leading-none text-night shadow-sm"
+      className="relative ms-1.5 inline-flex size-2.5"
     >
-      {count > 99 ? "99+" : count}
+      <span className="relative inline-flex size-2.5 rounded-full bg-brass ring-2 ring-brass/30" />
     </span>
   );
 }
@@ -183,7 +184,9 @@ export function GlassNavbar({
         };
         if (cancelled) return;
         setChatEnabled(true);
-        setPublicUnread(data.publicUnread ?? 0);
+        setPublicUnread(
+          pathname.startsWith("/chat") ? 0 : (data.publicUnread ?? 0),
+        );
         setPrivateUnread(
           data.privateUnread ??
             (data.pendingRequestsCount ?? 0) + (data.pendingInvitesCount ?? 0),
@@ -294,6 +297,18 @@ export function GlassNavbar({
             window.dispatchEvent(new CustomEvent("ihyaa_chat_unread"));
           });
           unsubscribe = client.onEvent((event) => {
+            if (event.type === "public.activity") {
+              if (event.senderId !== userId && !pathname.startsWith("/chat")) {
+                setPublicUnread((prev) => Math.max(1, prev));
+              }
+              return;
+            }
+            if (
+              event.type === "message.created" &&
+              event.conversationType === "PUBLIC"
+            ) {
+              return;
+            }
             if (
               event.type === "unread.sync" ||
               event.type === "message.created" ||
@@ -499,9 +514,9 @@ export function GlassNavbar({
                 ) : null}
                 <span className="relative z-10 flex items-center">
                   {t("nav.chat")}
-                  <ChatUnreadBadge
-                    count={publicUnread}
-                    label={t("nav.chatUnread").replace("{count}", String(publicUnread))}
+                  <ChatActivityDot
+                    active={publicUnread > 0 && !isActive("/chat")}
+                    label={t("nav.chatActivity")}
                   />
                 </span>
               </Link>
@@ -596,7 +611,11 @@ export function GlassNavbar({
             )}
           >
             {session?.user &&
-            (chatEnabled ? publicUnread + privateUnread : 0) + notificationsUnread > 0 ? (
+            (chatEnabled
+              ? (publicUnread > 0 && !isActive("/chat") ? 1 : 0) + privateUnread
+              : 0) +
+              notificationsUnread >
+              0 ? (
               <span
                 data-testid="navbar-mobile-unread-dot"
                 className="absolute top-1.5 end-1.5 size-2.5 rounded-full bg-brass ring-2 ring-background"
@@ -634,7 +653,7 @@ export function GlassNavbar({
           session={session}
           isAuthKnown={isAuthKnown}
           chatEnabled={chatEnabled}
-          publicUnread={publicUnread}
+          publicUnread={isActive("/chat") ? 0 : publicUnread}
           privateUnread={privateUnread}
           notificationsUnread={notificationsUnread}
           hasNewEvent={hasNewEvent}

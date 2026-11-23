@@ -156,11 +156,12 @@ export function GlassNavbarMobileDrawer({
                         {t("nav.chat")}
                         {publicUnread > 0 ? (
                           <span
-                            data-testid="navbar-chat-badge"
-                            aria-label={t("nav.chatUnread").replace("{count}", String(publicUnread))}
-                            className="ms-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brass px-1.5 py-0.5 text-[11px] font-bold leading-none text-night shadow-sm"
+                            data-testid="navbar-mobile-chat-dot"
+                            role="status"
+                            aria-label={t("nav.chatActivity")}
+                            className="relative ms-1.5 inline-flex size-2.5"
                           >
-                            {publicUnread > 99 ? "99+" : publicUnread}
+                            <span className="relative inline-flex size-2.5 rounded-full bg-brass ring-2 ring-brass/30" />
                           </span>
                         ) : null}
                       </span>

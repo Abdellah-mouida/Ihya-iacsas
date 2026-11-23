@@ -16,6 +16,7 @@
     "newEvent": "New event available",
     "gallery": "Gallery",
     "chat": "Public chat",
+    "chatActivity": "New activity in public chat",
     "chatUnread": "{count} unread public chat notifications",
     "privateMessages": "Private messages",
     "privateMessagesUnread": "{count} unread private messages",

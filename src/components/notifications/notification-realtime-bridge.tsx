@@ -128,19 +128,8 @@ export function NotificationRealtimeBridge() {
           count?: number;
         }>
       ).detail;
-      if (
-        typeof detail?.publicTotal === "number" ||
-        typeof detail?.privateTotal === "number"
-      ) {
-        chatUnreadRef.current =
-          Math.max(0, detail.publicTotal ?? 0) +
-          Math.max(0, detail.privateTotal ?? 0);
-        syncDocumentTitle();
-      } else if (typeof detail?.total === "number") {
-        chatUnreadRef.current = Math.max(0, detail.total);
-        syncDocumentTitle();
-      } else if (typeof detail?.count === "number") {
-        chatUnreadRef.current = Math.max(0, detail.count);
+      if (typeof detail?.privateTotal === "number") {
+        chatUnreadRef.current = Math.max(0, detail.privateTotal);
         syncDocumentTitle();
       }
     };
@@ -284,9 +273,8 @@ export function NotificationRealtimeBridge() {
         if (Array.isArray(data.mutedConversationIds)) {
           mutedConvIdsRef.current = new Set(data.mutedConversationIds);
         }
-        const publicTotal = Math.max(0, data.publicUnread ?? 0);
         const privateTotal = Math.max(0, data.privateUnread ?? 0);
-        chatUnreadRef.current = publicTotal + privateTotal;
+        chatUnreadRef.current = privateTotal;
         syncDocumentTitle();
       } catch {
         // Silent network fallback
@@ -304,10 +292,9 @@ export function NotificationRealtimeBridge() {
       wire?: import("@/lib/chat/realtime/types").WireEncryptedMessagePayload;
     }) => {
       if (event.senderId === userId) return;
+      if (event.conversationType === "PUBLIC") return;
 
-      if (event.conversationType !== "PUBLIC") {
-        scheduleDeliveryAck(event.conversationId, event.createdAt);
-      }
+      scheduleDeliveryAck(event.conversationId, event.createdAt);
 
       const inChatRoute =
         pathnameRef.current.startsWith("/chat") ||

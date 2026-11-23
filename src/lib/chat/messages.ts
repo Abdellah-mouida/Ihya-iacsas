@@ -23,6 +23,7 @@ import {
 } from "./realtime/channels";
 import {
   conversationChannel,
+  eventsChannel,
   userChannel,
   type WireEncryptedMessagePayload,
 } from "./realtime/types";
@@ -35,6 +36,83 @@ export const MESSAGE_BURST_LIMIT = 8;
 export const MESSAGE_BURST_WINDOW_SECONDS = 10;
 export const MESSAGE_MINUTE_LIMIT = 45;
 export const MESSAGE_MINUTE_WINDOW_SECONDS = 60;
+export const PUBLIC_ACTIVITY_COOLDOWN_MS = 5_000;
+
+interface PublicActivityChannelState {
+  lastPublishedAt: number;
+  timer: ReturnType<typeof setTimeout> | null;
+  pendingSenderId: string | null;
+  pendingAt: string | null;
+}
+
+const globalPublicActivity = globalThis as typeof globalThis & {
+  __ihyaaPublicActivityState?: Map<string, PublicActivityChannelState>;
+};
+
+function getPublicActivityMap(): Map<string, PublicActivityChannelState> {
+  if (!globalPublicActivity.__ihyaaPublicActivityState) {
+    globalPublicActivity.__ihyaaPublicActivityState = new Map();
+  }
+  return globalPublicActivity.__ihyaaPublicActivityState;
+}
+
+async function scheduleCoalescedPublicActivity(
+  conversationId: string,
+  senderId: string,
+  at: string,
+): Promise<void> {
+  const map = getPublicActivityMap();
+  let state = map.get(conversationId);
+  if (!state) {
+    state = {
+      lastPublishedAt: 0,
+      timer: null,
+      pendingSenderId: null,
+      pendingAt: null,
+    };
+    map.set(conversationId, state);
+  }
+
+  const now = Date.now();
+  const elapsed = now - state.lastPublishedAt;
+
+  if (!state.timer && elapsed >= PUBLIC_ACTIVITY_COOLDOWN_MS) {
+    state.lastPublishedAt = now;
+    await publishChange([eventsChannel()], {
+      type: "public.activity",
+      conversationId,
+      senderId,
+      at,
+    });
+    return;
+  }
+
+  if (state.pendingSenderId === null) {
+    state.pendingSenderId = senderId;
+  } else if (state.pendingSenderId !== senderId) {
+    state.pendingSenderId = "";
+  }
+  state.pendingAt = at;
+
+  if (!state.timer) {
+    const delay = Math.max(50, PUBLIC_ACTIVITY_COOLDOWN_MS - elapsed);
+    state.timer = setTimeout(() => {
+      state!.timer = null;
+      state!.lastPublishedAt = Date.now();
+      const nextSender = state!.pendingSenderId ?? "";
+      const nextAt = state!.pendingAt ?? new Date().toISOString();
+      state!.pendingSenderId = null;
+      state!.pendingAt = null;
+      void publishChange([eventsChannel()], {
+        type: "public.activity",
+        conversationId,
+        senderId: nextSender,
+        at: nextAt,
+      });
+    }, delay);
+    state.timer.unref?.();
+  }
+}
 
 const cursorSchema = z.object({
   t: z.string().datetime(),
@@ -1359,6 +1437,14 @@ export async function sendMessage(params: {
     createdAt: createdRow.createdAt.toISOString(),
     wire: buildWirePayload(createdRow, keyEpoch),
   });
+
+  if (access.conversationType === "PUBLIC") {
+    await scheduleCoalescedPublicActivity(
+      params.conversationId,
+      params.userId,
+      createdRow.createdAt.toISOString(),
+    );
+  }
 
   return { message: serializeMessage(createdRow), deduplicated: false };
 }

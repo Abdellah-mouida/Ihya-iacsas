@@ -134,6 +134,12 @@ export type RealtimeEvent =
       conversationId?: string;
     }
   | {
+      type: "public.activity";
+      conversationId: string;
+      senderId: string;
+      at: string;
+    }
+  | {
       type: "presence.changed";
       userId: string;
       online: boolean;
