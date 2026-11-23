@@ -7,19 +7,20 @@ import { ThemeMetaColor } from "@/components/common/theme-meta-color";
 import { DynamicThemeStyles } from "@/components/common/dynamic-theme-styles";
 import { SiteAtmosphere } from "@/components/common/site-atmosphere";
 import { SitePointerGlow } from "@/components/common/site-pointer-glow";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "600", "700", "800"],
+  preload: false,
   display: "swap",
 });
 
 const notoKufi = Noto_Kufi_Arabic({
   variable: "--font-noto-kufi",
   subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "600", "700"],
+  preload: true,
   display: "swap",
 });
 
@@ -33,11 +34,15 @@ export const viewport: Viewport = {
   themeColor: "#faf8f2",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const SpeedInsightsComp =
+    process.env.VERCEL_ENV === "production"
+      ? (await import("@vercel/speed-insights/next")).SpeedInsights
+      : null;
   return (
     <html
       lang="ar"
@@ -47,6 +52,8 @@ export default function RootLayout({
       className={`${montserrat.variable} ${notoKufi.variable} antialiased`}
     >
       <head>
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{
@@ -95,7 +102,7 @@ if(!rm){
             {children}
           </Providers>
         </div>
-        {process.env.VERCEL_ENV === "production" ? <SpeedInsights /> : null}
+        {SpeedInsightsComp ? <SpeedInsightsComp /> : null}
       </body>
     </html>
   );

@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   Compass,
   Home,
@@ -44,11 +43,8 @@ export default function NotFound() {
 
       {/* Main Content Card */}
       <main className="my-auto py-8 w-full max-w-xl z-20">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 16 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="relative rounded-3xl border border-brass/25 bg-card/85 p-6 sm:p-10 text-center shadow-layered backdrop-blur-2xl"
+        <div
+          className="relative rounded-3xl border border-brass/25 bg-card/85 p-6 sm:p-10 text-center shadow-layered backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-300"
         >
           {/* Animated Illustration: Mountain Hike & Adventurous Detour */}
           <div className="relative mx-auto mb-6 w-full max-w-[280px] h-36 flex items-center justify-center select-none">
@@ -89,11 +85,7 @@ export default function NotFound() {
             </svg>
 
             {/* Floating Compass / Soccer Ball Badge in Center */}
-            <motion.div
-              animate={{ y: [-4, 4, -4], rotate: [-2, 2, -2] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="relative z-10 flex flex-col items-center"
-            >
+            <div className="relative z-10 flex flex-col items-center animate-float-slow">
               <div className="relative size-20 rounded-2xl bg-gradient-to-br from-emerald-600 via-primary to-teal-700 p-0.5 shadow-lg shadow-primary/25 border border-white/20 grid place-items-center">
                 <div className="size-full rounded-[14px] bg-background/90 backdrop-blur-md grid place-items-center">
                   <Compass className="size-9 text-brass animate-spin [animation-duration:18s]" />
@@ -103,7 +95,7 @@ export default function NotFound() {
                   {t("errors.notFoundCode")}
                 </span>
               </div>
-            </motion.div>
+            </div>
           </div>
 
           {/* Heading & Subtitle */}
@@ -164,7 +156,7 @@ export default function NotFound() {
               </Link>
             </Button>
           </div>
-        </motion.div>
+        </div>
       </main>
 
       {/* Footer copyright */}

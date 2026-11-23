@@ -1,15 +1,25 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import { createPortal } from "react-dom";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale } from "@/i18n/locale-provider";
 import { MOROCCO_MAP } from "@/lib/morocco-map";
 import { MOROCCO_MAP_BOUNDS, project, unproject } from "@/lib/morocco-projection";
-import { EASE } from "@/lib/motion";
 import type { PublicBranch } from "@/lib/branches/types";
 import { spreadBranchMarkers } from "@/lib/branch-marker-layout";
 import { cn } from "@/lib/utils";
+
+function subscribeReducedMotion(cb: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function getReducedMotionSnapshot() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 const W = MOROCCO_MAP.width;
 const H = MOROCCO_MAP.height;
@@ -44,7 +54,11 @@ export function MoroccoMap({
   className,
 }: MoroccoMapProps) {
   const { t } = useLocale();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false,
+  );
   const mapRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLSpanElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -153,12 +167,19 @@ export function MoroccoMap({
                 <stop offset="0" stopColor="var(--main)" />
                 <stop offset="1" stopColor="color-mix(in oklch, var(--main) 60%, var(--gold))" />
               </linearGradient>
-              <filter id="mm-soft" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="10" /></filter>
-              <filter id="mm-rimglow" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="2.4" /></filter>
             </defs>
-            <g className="mm-glow-layer" filter="url(#mm-soft)" opacity="0.45">{MOROCCO_MAP.paths.map((path, index) => <path key={`soft-${index}`} d={path} fill="url(#mm-rim)" />)}</g>
-            <g className="mm-glow-layer" filter="url(#mm-rimglow)" opacity="0.85">{MOROCCO_MAP.paths.map((path, index) => <path key={`rim-${index}`} d={path} fill="url(#mm-rim)" />)}</g>
-            <g>{MOROCCO_MAP.paths.map((path, index) => <path key={`land-${index}`} d={path} fill="url(#mm-land)" />)}</g>
+            <g>
+              {MOROCCO_MAP.paths.map((path, index) => (
+                <path
+                  key={`land-${index}`}
+                  d={path}
+                  fill="url(#mm-land)"
+                  stroke="url(#mm-rim)"
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                />
+              ))}
+            </g>
           </svg>
 
           {editor && pin && (
@@ -201,20 +222,17 @@ export function MoroccoMap({
       </div>
     </div>
     {activeBranch && typeof document !== "undefined" && createPortal(
-      <motion.span
+      <span
         ref={tooltipRef}
-        initial={reducedMotion ? false : { opacity: 0, y: 6, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: reducedMotion ? 0 : 0.2, ease: EASE }}
         data-testid="branch-map-tooltip"
         aria-hidden="true"
-        className="glass-strong pointer-events-none fixed z-[100] flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-xl px-3 py-2 shadow-layered"
+        className="glass-strong pointer-events-none fixed z-[100] flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-xl px-3 py-2 shadow-layered transition-[opacity,transform] duration-200 motion-reduce:transition-none"
         style={{ left: 0, top: 0 }}
       >
         <span className="font-heading text-sm font-semibold leading-tight text-foreground">{activeBranch.branch.name}</span>
         <span className="text-[0.7rem] leading-tight text-muted-foreground">{activeBranch.branch.regionName}</span>
         <span aria-hidden className="absolute -bottom-1 left-1/2 size-2 -translate-x-1/2 rotate-45 rounded-[1px] bg-[var(--card)]" />
-      </motion.span>,
+      </span>,
       document.body,
     )}
     </>

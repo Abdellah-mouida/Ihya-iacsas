@@ -1,6 +1,7 @@
 "use server";
 
-import { safeRevalidatePath } from "@/lib/cache";
+import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { PUBLIC_EVENTS_CACHE_TAG } from "@/lib/public-home-data";
 import { auth } from "@/auth";
 import { deleteImageFromCloudinary, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { isEventEnded, isEventRegistrationOpen } from "@/lib/event-time";
@@ -282,6 +283,7 @@ export async function createEvent(formData: FormData) {
       details: { titleAr: event.titleAr, titleEn: event.titleEn },
     });
 
+    safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/events");
     safeRevalidatePath("/admin");
@@ -426,6 +428,7 @@ export async function updateEvent(id: string, formData: FormData) {
       });
     }
 
+    safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/events");
     safeRevalidatePath("/admin");
@@ -463,6 +466,7 @@ export async function toggleEventStatus(id: string, field: "isNew" | "bookingOpe
       details: { field, value },
     });
 
+    safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/events");
     safeRevalidatePath("/admin");
@@ -508,6 +512,7 @@ export async function deleteEvent(id: string) {
       targetId: id,
     });
 
+    safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/events");
     safeRevalidatePath("/admin");

@@ -46,13 +46,29 @@ function toSliderImageUrl(src: string, mobile: boolean, lowPower: boolean): stri
   return src;
 }
 
-export function HomeGallerySlider({ limit = 10 }: { limit?: number }) {
+export type InitialHomeGalleryPhoto = {
+  imageUrl: string;
+  imageWidth?: number | null;
+  imageHeight?: number | null;
+  captionAr: string | null;
+  captionEn: string | null;
+  createdAt?: Date | string | null;
+};
+
+export function HomeGallerySlider({
+  limit = 10,
+  initialPhotos,
+}: {
+  limit?: number;
+  initialPhotos?: InitialHomeGalleryPhoto[];
+}) {
   const { t, locale, dir } = useLocale();
   const lowPower = useLowPower();
   const isMobile = useSyncExternalStore(subscribeViewport, getIsMobileSnapshot, () => false);
-  const [dbPhotos, setDbPhotos] = useState<RawPhoto[]>([]);
+  const [dbPhotos, setDbPhotos] = useState<RawPhoto[]>(() => initialPhotos ?? []);
 
   useEffect(() => {
+    if (initialPhotos) return;
     let active = true;
     getGalleryPhotos().then((res) => {
       if (!active || !res.success || !res.photos || res.photos.length === 0) return;
@@ -61,7 +77,7 @@ export function HomeGallerySlider({ limit = 10 }: { limit?: number }) {
     return () => {
       active = false;
     };
-  }, [limit]);
+  }, [initialPhotos, limit]);
 
   const items = useMemo(() => {
     const dateFormatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "en-US", {

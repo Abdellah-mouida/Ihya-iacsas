@@ -249,19 +249,10 @@ const FoldText = ({
       }
     }, 2000);
 
-    const fontsWait =
-      document.fonts?.ready && typeof document.fonts.ready.then === 'function'
-        ? Promise.race([
-            document.fonts.ready.catch(() => {}),
-            new Promise(resolve => window.setTimeout(resolve, 600))
-          ])
-        : Promise.resolve();
-
     const setup = async () => {
       const [{ gsap }, scrollTriggerMod] = await Promise.all([
         import('gsap'),
         trigger === 'scroll' ? import('gsap/ScrollTrigger') : Promise.resolve(null),
-        trigger === 'hover' || trigger === 'scroll' ? Promise.resolve() : fontsWait
       ]);
       if (cancelled) return;
       const ScrollTrigger = scrollTriggerMod?.ScrollTrigger;
@@ -485,8 +476,112 @@ const FoldText = ({
       };
     };
 
+    const startLightweightMount = () => {
+      const { axis, sign, origin } = hingeConfig;
+      const angle = safeStyle === 'flip' ? 180 : safeAngle;
+      const lift = safeStyle === 'flip' ? 0.45 : 0;
+      const anims = [];
+      const fromTransform =
+        lift > 0 ? `translateZ(0em) ${axis}(${sign * angle}deg)` : `${axis}(${sign * angle}deg)`;
+      const keyframes =
+        lift > 0
+          ? [
+              { transform: fromTransform, opacity: 0 },
+              { transform: `translateZ(${lift}em) ${axis}(${sign * angle * 0.5}deg)`, opacity: 0.65, offset: 0.5 },
+              { transform: `${axis}(0deg)`, opacity: 1 }
+            ]
+          : [
+              { transform: fromTransform, opacity: 0 },
+              { transform: `${axis}(0deg)`, opacity: 1 }
+            ];
+
+      elements.forEach((element, idx) => {
+        element.style.transformOrigin = safeStyle === 'flip' ? '50% 50%' : origin;
+        element.style.backfaceVisibility = safeStyle === 'flip' ? 'visible' : '';
+        const orderIndex =
+          staggerFrom === 'end'
+            ? elements.length - 1 - idx
+            : staggerFrom === 'center'
+              ? Math.abs(idx - (elements.length - 1) / 2)
+              : idx;
+        const anim = element.animate(keyframes, {
+          duration: Math.max(120, duration * 1000),
+          delay: orderIndex * safeStagger * 1000,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'both'
+        });
+        if (pausedRef.current) anim.pause();
+        anims.push(anim);
+      });
+
+      if (failsafeTimer) window.clearTimeout(failsafeTimer);
+      root.setAttribute('data-fold-started', 'true');
+      root.removeAttribute('data-fold-initial');
+      onStateChangeRef.current?.('ready');
+
+      Promise.all(anims.map(a => a.finished.catch(() => {}))).then(() => {
+        if (cancelled) return;
+        anims.forEach(a => {
+          try {
+            a.cancel();
+          } catch {}
+        });
+        clearToStatic();
+      });
+
+      timelineRef.current = {
+        pause: () => anims.forEach(a => a.pause()),
+        resume: () =>
+          anims.forEach(a => {
+            if (a.playState === 'paused') a.play();
+          }),
+        kill: () =>
+          anims.forEach(a => {
+            try {
+              a.cancel();
+            } catch {}
+          })
+      };
+
+      const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
+      let hoverCleanup = null;
+      const onHoverPrime = () => {
+        if (cancelled) return;
+        void setup()
+          .then(() => {})
+          .catch(() => {});
+      };
+      if (hoverRefold && finePointer) {
+        root.addEventListener('mouseenter', onHoverPrime, { once: true });
+        hoverCleanup = () => root.removeEventListener('mouseenter', onHoverPrime);
+      }
+
+      const handleMotionChange = event => {
+        if (!event.matches) return;
+        timelineRef.current?.kill?.();
+        clearToStatic();
+        onStateChangeRef.current?.('static');
+      };
+      motionQuery?.addEventListener?.('change', handleMotionChange);
+
+      cleanupInner = () => {
+        hoverCleanup?.();
+        motionQuery?.removeEventListener?.('change', handleMotionChange);
+        timelineRef.current?.kill?.();
+        timelineRef.current = null;
+      };
+    };
+
     const startSetup = () => {
       if (cancelled) return;
+      if (
+        trigger === 'mount' &&
+        safeStyle !== 'blinds' &&
+        typeof elements[0]?.animate === 'function'
+      ) {
+        startLightweightMount();
+        return;
+      }
       void setup().catch(() => {
         if (cancelled) return;
         clearToStatic();

@@ -70,6 +70,12 @@ export function SmoothImage({
   const finishDecode = useCallback(async (cached = false) => {
     const image = imageRef.current;
     if (!image) return;
+    if (revealImmediately) {
+      setLoadedSource(sourceKey);
+      onLoad?.();
+      setRemovedSkeletonSource(sourceKey);
+      return;
+    }
     try {
       if (typeof image.decode === "function") await image.decode();
       const shouldSkipSweep = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -87,7 +93,7 @@ export function SmoothImage({
         setFailedSource(sourceKey);
       }
     }
-  }, [fadeDurationMs, onLoad, sourceKey]);
+  }, [fadeDurationMs, onLoad, revealImmediately, sourceKey]);
 
   useEffect(() => {
     const image = imageRef.current;
@@ -147,6 +153,7 @@ export function SmoothImage({
         sizes={sizes}
         priority={priority}
         loading={priority ? undefined : loading ?? "lazy"}
+        decoding={revealImmediately ? "sync" : imageProps.decoding}
         draggable={draggable}
         className={cn(styles.image, className, (loaded || revealImmediately) && !failed ? styles.imageLoaded : styles.imageWaiting)}
         style={{ ...imageProps.style, transitionDuration: revealImmediately ? "0ms" : `${fadeMs}ms` }}

@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { AlertCircle, Home, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -21,11 +20,8 @@ export default function ErrorPage({
 
   return (
     <div className="relative isolate min-h-dvh flex flex-col items-center justify-center p-6 text-foreground overflow-hidden z-0">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92, y: 16 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="glass-strong relative z-10 mx-auto max-w-lg w-full rounded-[2rem] border border-destructive/30 p-8 sm:p-10 text-center shadow-layered backdrop-blur-xl"
+      <div
+        className="glass-strong relative z-10 mx-auto max-w-lg w-full rounded-[2rem] border border-destructive/30 p-8 sm:p-10 text-center shadow-layered backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300"
       >
         {/* Animated Islamic ornament with error badge */}
         <div className="relative mx-auto mb-6 flex size-20 items-center justify-center">
@@ -70,7 +66,7 @@ export default function ErrorPage({
             </Link>
           </Button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

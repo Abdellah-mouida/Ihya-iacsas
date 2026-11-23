@@ -124,6 +124,9 @@ function emitDedupedToast(
   message: React.ReactNode,
   options?: NotifyOptions
 ): string | number {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("ihyaa:mount-toaster"));
+  }
   const key = getToastKey(type, message);
   const existing = activeToasts.get(key);
 

@@ -1,21 +1,64 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { ThemeProvider } from "next-themes";
-import { useEffect, type ReactNode } from "react";
-import { SessionProvider } from "next-auth/react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { SessionProvider, useSession } from "next-auth/react";
+import type { ToasterProps } from "sonner";
 
 import { LocaleProvider } from "@/i18n/locale-provider";
-import { Toaster } from "@/components/ui/sonner";
-import { toast } from "@/lib/toast";
-import { NotificationRealtimeBridge } from "@/components/notifications/notification-realtime-bridge";
+import type { toast as ToastType } from "@/lib/toast";
+
+const LazyNotificationRealtimeBridge = dynamic(
+  () =>
+    import("@/components/notifications/notification-realtime-bridge").then(
+      (m) => m.NotificationRealtimeBridge,
+    ),
+  { ssr: false },
+);
+
+function SignedInRealtimeBridge() {
+  const { status } = useSession();
+  if (status !== "authenticated") return null;
+  return <LazyNotificationRealtimeBridge />;
+}
 
 export function Providers({ children }: { children: ReactNode }) {
-  // Ensure toast is accessible in browser runtime / testing
+  const [ToasterComp, setToasterComp] = useState<ComponentType<ToasterProps> | null>(null);
+
+  // Load toast + toaster together after initial paint without blocking critical bundle
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      (window as unknown as { __IHYAA_TOAST__?: typeof toast }).__IHYAA_TOAST__ = toast;
+    let active = true;
+    let loaded = false;
+    const attach = () => {
+      if (loaded) return;
+      loaded = true;
+      void import("@/components/common/toast-runtime").then((m) => {
+        if (!active) return;
+        setToasterComp(() => m.Toaster);
+        if (typeof window !== "undefined") {
+          (window as unknown as { __IHYAA_TOAST__?: typeof ToastType }).__IHYAA_TOAST__ = m.toast;
+        }
+      });
+    };
+    const onToastDemand = () => attach();
+    window.addEventListener("ihyaa:mount-toaster", onToastDemand, { once: true });
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(attach, { timeout: 2500 });
+      return () => {
+        active = false;
+        window.removeEventListener("ihyaa:mount-toaster", onToastDemand);
+        window.cancelIdleCallback(id);
+      };
     }
+    const timer = globalThis.setTimeout(attach, 900);
+    return () => {
+      active = false;
+      window.removeEventListener("ihyaa:mount-toaster", onToastDemand);
+      globalThis.clearTimeout(timer);
+    };
   }, []);
+
   // Enable color transitions only after the first paint, so switching the
   // theme animates smoothly but the initial load doesn't flash.
   useEffect(() => {
@@ -26,12 +69,12 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <SessionProvider>
+    <SessionProvider refetchOnWindowFocus={false}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         <LocaleProvider>
           {children}
-          <NotificationRealtimeBridge />
-          <Toaster position="top-center" closeButton />
+          <SignedInRealtimeBridge />
+          {ToasterComp ? <ToasterComp position="top-center" closeButton /> : null}
         </LocaleProvider>
       </ThemeProvider>
     </SessionProvider>

@@ -1,6 +1,7 @@
 "use server";
 
-import { safeRevalidatePath } from "@/lib/cache";
+import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { PUBLIC_CAROUSEL_CACHE_TAG } from "@/lib/public-home-data";
 import { deleteImageFromCloudinary, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
@@ -99,6 +100,7 @@ export async function createCarouselPost(formData: FormData) {
       details: { imageUrl, order, active },
     });
 
+    safeRevalidateTag(PUBLIC_CAROUSEL_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/carousel");
@@ -211,6 +213,7 @@ export async function updateCarouselPost(id: string, formData: FormData) {
       details: dataToUpdate,
     });
 
+    safeRevalidateTag(PUBLIC_CAROUSEL_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/carousel");
@@ -241,6 +244,7 @@ export async function toggleCarouselActive(id: string, active: boolean) {
       details: { active },
     });
 
+    safeRevalidateTag(PUBLIC_CAROUSEL_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/carousel");
@@ -278,6 +282,7 @@ export async function deleteCarouselPost(id: string) {
       targetId: id,
     });
 
+    safeRevalidateTag(PUBLIC_CAROUSEL_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/carousel");

@@ -39,6 +39,7 @@
   overflow: visible;
   pointer-events: none;
   opacity: 0;
+  will-change: opacity;
   transition: opacity 250ms ease-out;
 }
 
@@ -49,13 +50,13 @@
 .frameShadow path {
   stroke: none;
   fill: color-mix(in oklch, var(--foreground) 12%, transparent);
-  filter: drop-shadow(0 12px 18px color-mix(in oklch, var(--foreground) 22%, transparent)) blur(2px);
+  filter: drop-shadow(0 12px 18px color-mix(in oklch, var(--foreground) 22%, transparent));
 }
 
 :global(html[data-theme="amoled"]) .frameShadow path,
 :global(html[data-theme="black"]) .frameShadow path {
   fill: color-mix(in oklch, var(--main) 12%, transparent);
-  filter: drop-shadow(0 0 16px color-mix(in oklch, var(--main) 26%, transparent)) blur(2px);
+  filter: drop-shadow(0 0 16px color-mix(in oklch, var(--main) 26%, transparent));
 }
 
 .ornamentHost {

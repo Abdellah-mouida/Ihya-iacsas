@@ -1,7 +1,9 @@
 .branches,
 .carousel,
 .gallery,
-.program {
+.program,
+.contact,
+.footer {
   content-visibility: auto;
 }
 
@@ -19,6 +21,14 @@
 
 .program {
   contain-intrinsic-size: auto 630px;
+}
+
+.contact {
+  contain-intrinsic-size: auto 680px;
+}
+
+.footer {
+  contain-intrinsic-size: auto 420px;
 }
 
 @media (min-width: 640px) {

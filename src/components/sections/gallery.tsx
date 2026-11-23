@@ -10,6 +10,8 @@ import { SpotlightCard } from "@/components/common/spotlight-card";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/locale-provider";
 
+import type { InitialHomeGalleryPhoto } from "@/components/sections/home-gallery-slider";
+
 function GallerySkeleton() {
   return (
     <div className="aspect-square max-h-[80svh] w-full animate-pulse rounded-2xl bg-muted/60 sm:aspect-video" />
@@ -25,7 +27,11 @@ const HomeGallerySlider = dynamic(
   { ssr: false, loading: () => <GallerySkeleton /> },
 );
 
-export function Gallery() {
+export function Gallery({
+  initialPhotos,
+}: {
+  initialPhotos?: InitialHomeGalleryPhoto[];
+} = {}) {
   const { t } = useLocale();
 
   return (
@@ -38,7 +44,7 @@ export function Gallery() {
         />
         <SpotlightCard className="glass relative mt-14 overflow-hidden rounded-3xl border border-brass/25 p-2 shadow-layered sm:p-4">
           <InViewMount once minHeight={260} placeholder={<GallerySkeleton />}>
-            <HomeGallerySlider limit={10} />
+            <HomeGallerySlider limit={10} initialPhotos={initialPhotos} />
           </InViewMount>
         </SpotlightCard>
 

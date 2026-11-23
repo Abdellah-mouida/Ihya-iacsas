@@ -2,7 +2,6 @@
 
 import { Phone, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { notify } from "@/lib/toast";
 
 import { submitContactMessage } from "@/app/actions/contacts";
 import { OrnamentDivider } from "@/components/common/ornament-divider";
@@ -39,6 +38,7 @@ export function Contact() {
     e.preventDefault();
     if (!validate()) return;
     setStatus("sending");
+    const { notify } = await import("@/lib/toast");
     try {
       const res = await submitContactMessage(values);
       if (res.success) {

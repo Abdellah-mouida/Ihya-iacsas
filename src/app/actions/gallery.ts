@@ -1,6 +1,7 @@
 "use server";
 
-import { safeRevalidatePath } from "@/lib/cache";
+import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { PUBLIC_GALLERY_CACHE_TAG } from "@/lib/public-home-data";
 import { deleteImageFromCloudinary, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
@@ -134,6 +135,7 @@ export async function createGalleryPhoto(formData: FormData) {
       details: { captionEn, captionAr, imageUrl },
     });
 
+    safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
@@ -249,6 +251,7 @@ export async function updateGalleryPhoto(id: string, formData: FormData) {
       details: { captionEn, captionAr, imageUrl: dataToUpdate.imageUrl },
     });
 
+    safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
@@ -286,6 +289,7 @@ export async function deleteGalleryPhoto(id: string) {
       targetId: id,
     });
 
+    safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");

@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Search, MapPin } from "lucide-react";
+import { ChevronDown, Search, MapPin } from "lucide-react";
 import { SectionHeading } from "@/components/common/section-heading";
 import type { MapBranch } from "@/components/common/morocco-map";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLocale } from "@/i18n/locale-provider";
 import { MOROCCAN_PROVINCES, MOROCCAN_REGIONS, normalizeMoroccanCityValue } from "@/data/morocco";
 import type { PublicBranch } from "@/lib/branches/types";
@@ -27,6 +26,43 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [regionId, setRegionId] = useState("all");
+  const [mapReady, setMapReady] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    let done = false;
+    const enable = () => {
+      if (done) return;
+      done = true;
+      setMapReady(true);
+    };
+    const observer =
+      el && typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              if (entries.some((e) => e.isIntersecting)) {
+                observer?.disconnect();
+                enable();
+              }
+            },
+            { rootMargin: "350px 0px" },
+          )
+        : null;
+    if (el && observer) observer.observe(el);
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(enable, { timeout: 1400 });
+    } else {
+      timerId = window.setTimeout(enable, 650);
+    }
+    return () => {
+      observer?.disconnect();
+      if (idleId !== null) window.cancelIdleCallback?.(idleId);
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, []);
 
   const regionCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -59,7 +95,7 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
 
 
   return (
-    <section id="branches" className="relative z-0 overflow-visible py-24 sm:py-32">
+    <section ref={sectionRef} id="branches" className="relative z-0 overflow-visible py-24 sm:py-32">
       <div className="relative z-10 mx-auto max-w-6xl px-5">
         <SectionHeading kicker={t("branches.kicker")} title={t("branches.title")} desc={t("branches.desc")} />
 
@@ -71,7 +107,11 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
         ) : (
           <div className="mt-10 space-y-8 lg:mt-14 lg:space-y-10">
             <div className="mx-auto w-full max-w-[26rem] min-w-0">
-              <MoroccoMap branches={mapBranches} activeId={activeId} onActivate={setActiveId} focusRegionId={regionId === "all" ? null : regionId} />
+              {mapReady ? (
+                <MoroccoMap branches={mapBranches} activeId={activeId} onActivate={setActiveId} focusRegionId={regionId === "all" ? null : regionId} />
+              ) : (
+                <MapSkeleton />
+              )}
               <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
                 <MapPin className="size-4 shrink-0 text-brass" />{t("branches.mapHint")}
               </p>
@@ -79,19 +119,26 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
 
             <div className="min-w-0 space-y-4">
               <div className="grid gap-2 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-                <Select value={regionId} onValueChange={(value) => { setRegionId(value); setActiveId(null); }}>
-                  <SelectTrigger aria-label={t("branches.regionFilter")} data-testid="branch-region-filter" className="h-10 min-w-0 rounded-xl bg-card/60">
-                    <SelectValue placeholder={t("branches.regionFilter")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("branches.allRegions")} ({branches.length})</SelectItem>
+                <div className="relative min-w-0">
+                  <select
+                    aria-label={t("branches.regionFilter")}
+                    data-testid="branch-region-filter"
+                    value={regionId}
+                    onChange={(event) => {
+                      setRegionId(event.target.value);
+                      setActiveId(null);
+                    }}
+                    className="h-10 w-full min-w-0 appearance-none rounded-xl border border-input bg-card/60 px-3 pe-9 text-sm text-foreground shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    <option value="all">{t("branches.allRegions")} ({branches.length})</option>
                     {MOROCCAN_REGIONS.filter((region) => regionCounts.has(region.id)).map((region) => (
-                      <SelectItem key={region.id} value={region.id} data-region-id={region.id}>
+                      <option key={region.id} value={region.id} data-region-id={region.id}>
                         {region.name[isAr ? "ar" : "en"]} ({regionCounts.get(region.id)})
-                      </SelectItem>
+                      </option>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </select>
+                  <ChevronDown aria-hidden className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                </div>
 
                 <label className="relative block min-w-0">
                   <span className="sr-only">{t("branches.search")}</span>

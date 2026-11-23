@@ -1,53 +1,38 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  Bell,
-  Calendar,
-  ChevronDown,
-  ChevronLeft,
-  LogOut,
-  MessagesSquare,
-  Settings,
-  Shield,
-  User as UserIcon,
-} from "lucide-react";
+import dynamic from "next/dynamic";
 import type { Session } from "next-auth";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { LanguageSwitcher } from "@/components/common/language-switcher";
-import { RoleBadge } from "@/components/common/role-badge";
 import { ThemeToggle } from "@/components/common/theme-toggle";
-import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useLocale } from "@/i18n/locale-provider";
 import { EVENT, IMAGES, NAV_LINKS, hasNewEvent as staticHasNewEvent } from "@/lib/content";
 import { getPublicEvents } from "@/app/actions/events";
-import { clearLegacyBookingState } from "@/lib/booking-state";
-import { EASE, fadeUp, staggerContainer } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-const hamburgerTop = {
-  closed: { rotate: 0, y: -6 },
-  open: { rotate: 45, y: 0 },
-};
-const hamburgerMid = { closed: { opacity: 1 }, open: { opacity: 0 } };
-const hamburgerBot = {
-  closed: { rotate: 0, y: 6 },
-  open: { rotate: -45, y: 0 },
-};
+const LazyActiveNavPill = dynamic(
+  () => import("./glass-navbar-pill").then((mod) => mod.ActiveNavPill),
+  {
+    ssr: false,
+    loading: () => <span className="absolute inset-0 rounded-full bg-primary shadow-sm" />,
+  },
+);
+
+const LazyMobileDrawer = dynamic(
+  () => import("./glass-navbar-mobile-drawer").then((mod) => mod.GlassNavbarMobileDrawer),
+  { ssr: false },
+);
+
+const LazyUserMenu = dynamic(
+  () => import("./glass-navbar-user-menu").then((mod) => mod.GlassNavbarUserMenu),
+  { ssr: false },
+);
 
 /** Pulsing green dot shown on the Events link when a new event is bookable. */
 function NewEventDot({ label }: { label: string }) {
@@ -70,26 +55,24 @@ function ChatUnreadBadge({
 }) {
   if (count <= 0) return null;
   return (
-    <motion.span
-      key={count}
-      initial={{ scale: 0.72, opacity: 0.6 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 460, damping: 24 }}
+    <span
       data-testid={testId}
       aria-label={label}
       className="ms-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brass px-1.5 py-0.5 text-[11px] font-bold leading-none text-night shadow-sm"
     >
       {count > 99 ? "99+" : count}
-    </motion.span>
+    </span>
   );
 }
 
 export function GlassNavbar({
   initialBookable = null,
+  initialHasNewEvent = null,
   initialSession,
   initialChatEnabled = false,
 }: {
   initialBookable?: boolean | null;
+  initialHasNewEvent?: boolean | null;
   initialSession?: Session | null;
   initialChatEnabled?: boolean;
 } = {}) {
@@ -100,7 +83,9 @@ export function GlassNavbar({
   const isAuthKnown = session !== undefined || status !== "loading";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [hasNewEvent, setHasNewEvent] = useState(staticHasNewEvent);
+  const [drawerMounted, setDrawerMounted] = useState(false);
+  const [pillMotionReady, setPillMotionReady] = useState(pathname !== "/");
+  const [hasNewEvent, setHasNewEvent] = useState(initialHasNewEvent ?? staticHasNewEvent);
   const [chatEnabled, setChatEnabled] = useState(initialChatEnabled);
   const [publicUnread, setPublicUnread] = useState(0);
   const [privateUnread, setPrivateUnread] = useState(0);
@@ -128,7 +113,9 @@ export function GlassNavbar({
       });
     };
 
-    updateEvents();
+    if (initialBookable === null || session?.user?.id) {
+      updateEvents();
+    }
     window.addEventListener("ihyaa_booking_change", updateEvents);
     window.addEventListener("storage", updateEvents);
 
@@ -157,7 +144,7 @@ export function GlassNavbar({
       unsubEvents?.();
       releaseEvents?.();
     };
-  }, [pathname, session?.user?.id]);
+  }, [pathname, session?.user?.id, initialBookable]);
 
   useEffect(() => {
     const userId = session?.user?.id;
@@ -392,10 +379,7 @@ export function GlassNavbar({
   }, [open]);
 
   return (
-    <motion.header
-      initial={{ y: -80, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.6, ease: EASE }}
+    <header
       className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4"
     >
       <nav
@@ -435,7 +419,6 @@ export function GlassNavbar({
               alt={t("nav.brand")}
               width={40}
               height={40}
-              priority
               className="size-10 object-contain transition-transform duration-300 group-hover:scale-105"
             />
           </span>
@@ -452,7 +435,12 @@ export function GlassNavbar({
         </Link>
 
         {/* Desktop links */}
-        <ul className="hidden items-center gap-1 lg:flex" role="menubar">
+        <ul
+          className="hidden items-center gap-1 lg:flex"
+          role="menubar"
+          onPointerEnter={() => setPillMotionReady(true)}
+          onFocusCapture={() => setPillMotionReady(true)}
+        >
           {NAV_LINKS.map((link) => {
             const active = isActive(link.href);
             const showDot = Boolean(link.indicator) && hasNewEvent;
@@ -471,18 +459,13 @@ export function GlassNavbar({
                       : "text-foreground/80 hover:text-foreground",
                   )}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="active-nav-pill"
-                      className="absolute inset-0 rounded-full bg-primary shadow-sm"
-                      transition={{
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 30,
-                      }}
-                      style={{ willChange: "transform" }}
-                    />
-                  )}
+                  {active ? (
+                    pillMotionReady ? (
+                      <LazyActiveNavPill />
+                    ) : (
+                      <span className="absolute inset-0 rounded-full bg-primary shadow-sm" />
+                    )
+                  ) : null}
                   <span className="relative z-10 flex items-center">
                     {t(link.key)}
                     {showDot ? <NewEventDot label={t("nav.newEvent")} /> : null}
@@ -507,18 +490,13 @@ export function GlassNavbar({
                     : "text-foreground/80 hover:text-foreground",
                 )}
               >
-                {isActive("/chat") && (
-                  <motion.span
-                    layoutId="active-nav-pill"
-                    className="absolute inset-0 rounded-full bg-primary shadow-sm"
-                    transition={{
-                      type: "spring",
-                      stiffness: 380,
-                      damping: 30,
-                    }}
-                    style={{ willChange: "transform" }}
-                  />
-                )}
+                {isActive("/chat") ? (
+                  pillMotionReady ? (
+                    <LazyActiveNavPill />
+                  ) : (
+                    <span className="absolute inset-0 rounded-full bg-primary shadow-sm" />
+                  )
+                ) : null}
                 <span className="relative z-10 flex items-center">
                   {t("nav.chat")}
                   <ChatUnreadBadge
@@ -560,170 +538,14 @@ export function GlassNavbar({
           {/* Desktop Auth State / User Menu */}
           {isAuthKnown ? (
             session?.user ? (
-              (() => {
-                const dropdownUnread =
-                  (chatEnabled ? privateUnread : 0) + notificationsUnread;
-                return (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    data-testid="navbar-user-menu-btn"
-                    aria-label={
-                      dropdownUnread > 0
-                        ? `${t("nav.userMenu")} (${t("nav.totalUnreadLabel").replace("{count}", String(dropdownUnread))})`
-                        : t("nav.userMenu")
-                    }
-                    className={cn(
-                      "relative hidden sm:inline-flex items-center gap-1.5 rounded-full p-1 outline-none transition-all hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-primary",
-                      transparentTop
-                        ? "bg-foreground/10 text-foreground dark:bg-white/10 dark:text-white"
-                        : "bg-muted/70 text-foreground border border-border/60",
-                    )}
-                  >
-                    <UserAvatar
-                      user={session.user}
-                      size="sm"
-                      shape="circle"
-                      className="border-brass/25 ring-1 ring-primary/20"
-                    />
-                    {dropdownUnread > 0 ? (
-                      <span
-                        data-testid="navbar-avatar-unread-badge"
-                        className="absolute -top-1 -end-1 inline-flex min-w-4 h-4 items-center justify-center rounded-full bg-brass px-1 text-[10px] font-bold leading-none text-night ring-2 ring-background"
-                      >
-                        {dropdownUnread > 99 ? "99+" : dropdownUnread}
-                      </span>
-                    ) : null}
-                    <ChevronDown className="size-3.5 opacity-60 me-1" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-64 rounded-2xl border border-border/60 bg-popover/95 p-2 shadow-layered backdrop-blur-xl"
-                >
-                  <DropdownMenuLabel className="px-3 py-2.5">
-                    <div className="flex items-center gap-3 mb-2">
-                      <UserAvatar
-                        user={session.user}
-                        size="md"
-                        shape="circle"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="font-heading text-sm font-bold text-foreground truncate">
-                            {session.user.name || t("nav.brand")}
-                          </p>
-                          <RoleBadge role={session.user.role || "USER"} size="sm" />
-                        </div>
-                        <p className="text-xs text-muted-foreground truncate font-sans">
-                          {session.user.email}
-                        </p>
-                      </div>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/profile"
-                      data-testid="navbar-profile-link"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors text-foreground hover:bg-primary/10 hover:text-primary"
-                    >
-                      <UserIcon className="size-4" />
-                      {t("nav.account")}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/profile#bookings"
-                      data-testid="navbar-bookings-link"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors text-foreground hover:bg-primary/10 hover:text-primary"
-                    >
-                      <Calendar className="size-4" />
-                      {t("nav.myBookings")}
-                    </Link>
-                  </DropdownMenuItem>
-                  {chatEnabled ? (
-                    <DropdownMenuItem asChild>
-                      <Link
-                        href="/messages"
-                        data-testid="navbar-messages-link"
-                        className="flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors text-foreground hover:bg-primary/10 hover:text-primary"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <MessagesSquare className="size-4" />
-                          {t("nav.privateMessages")}
-                        </span>
-                        <ChatUnreadBadge
-                          testId="navbar-messages-badge"
-                          count={privateUnread}
-                          label={t("nav.privateMessagesUnread").replace(
-                            "{count}",
-                            String(privateUnread),
-                          )}
-                        />
-                      </Link>
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/notifications"
-                      data-testid="navbar-notifications-link"
-                      className="flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors text-foreground hover:bg-primary/10 hover:text-primary"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Bell className="size-4" />
-                        {t("nav.notifications")}
-                      </span>
-                      <ChatUnreadBadge
-                        testId="navbar-notifications-badge"
-                        count={notificationsUnread}
-                        label={t("nav.unreadNotifications").replace(
-                          "{count}",
-                          String(notificationsUnread),
-                        )}
-                      />
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/settings"
-                      data-testid="navbar-settings-link"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors text-foreground hover:bg-primary/10 hover:text-primary"
-                    >
-                      <Settings className="size-4" />
-                      {t("nav.settings")}
-                    </Link>
-                  </DropdownMenuItem>
-                  {session.user.role === "ADMIN" || session.user.role === "MODERATOR" ? (
-                    <DropdownMenuItem asChild>
-                      <Link
-                        href="/admin"
-                        data-testid="navbar-admin-link"
-                        className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
-                      >
-                        <Shield className="size-4" />
-                        {t("nav.adminPortal")}
-                      </Link>
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    data-testid="navbar-logout-btn"
-                    onClick={() => {
-                      clearLegacyBookingState();
-                      signOut({ callbackUrl: "/login" });
-                    }}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10"
-                  >
-                    <LogOut className="size-4" />
-                    {t("nav.signOut")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-                );
-              })()
+              <LazyUserMenu
+                user={session.user}
+                transparentTop={transparentTop}
+                chatEnabled={chatEnabled}
+                privateUnread={privateUnread}
+                notificationsUnread={notificationsUnread}
+                t={t}
+              />
             ) : (
               <div className="hidden sm:inline-flex items-center gap-2">
                 <Link
@@ -760,7 +582,10 @@ export function GlassNavbar({
           <button
             type="button"
             data-testid="navbar-mobile-menu-btn"
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => {
+              setDrawerMounted(true);
+              setOpen((o) => !o);
+            }}
             aria-label={t("nav.menu")}
             aria-expanded={open}
             className={cn(
@@ -778,22 +603,23 @@ export function GlassNavbar({
               />
             ) : null}
             <span className="relative block size-5 text-current">
-              <motion.span
-                variants={hamburgerTop}
-                animate={open ? "open" : "closed"}
-                className="absolute inset-x-0 top-1/2 -mt-px h-0.5 rounded-full bg-current"
-                style={{ originX: 0.5, originY: 0.5 }}
+              <span
+                className={cn(
+                  "absolute inset-x-0 top-1/2 -mt-px h-0.5 rounded-full bg-current transition-transform duration-200",
+                  open ? "translate-y-0 rotate-45" : "-translate-y-1.5 rotate-0",
+                )}
               />
-              <motion.span
-                variants={hamburgerMid}
-                animate={open ? "open" : "closed"}
-                className="absolute inset-x-0 top-1/2 -mt-px h-0.5 rounded-full bg-current"
+              <span
+                className={cn(
+                  "absolute inset-x-0 top-1/2 -mt-px h-0.5 rounded-full bg-current transition-opacity duration-200",
+                  open ? "opacity-0" : "opacity-100",
+                )}
               />
-              <motion.span
-                variants={hamburgerBot}
-                animate={open ? "open" : "closed"}
-                className="absolute inset-x-0 top-1/2 -mt-px h-0.5 rounded-full bg-current"
-                style={{ originX: 0.5, originY: 0.5 }}
+              <span
+                className={cn(
+                  "absolute inset-x-0 top-1/2 -mt-px h-0.5 rounded-full bg-current transition-transform duration-200",
+                  open ? "translate-y-0 -rotate-45" : "translate-y-1.5 rotate-0",
+                )}
               />
             </span>
           </button>
@@ -801,264 +627,22 @@ export function GlassNavbar({
       </nav>
 
       {/* Mobile menu */}
-      <AnimatePresence>
-        {open ? (
-          <>
-            <motion.div
-              key="overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setOpen(false)}
-              className="fixed inset-0 z-0 bg-night/40 backdrop-blur-sm lg:hidden"
-            />
-            <motion.div
-              key="panel"
-              role="dialog"
-              aria-label={t("nav.menu")}
-              data-testid="navbar-mobile-drawer"
-              initial={{ opacity: 0, y: -16, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -16, scale: 0.98 }}
-              transition={{ duration: 0.3, ease: EASE }}
-              className="glass-strong absolute inset-x-3 top-[4.5rem] z-10 origin-top rounded-[1.75rem] p-4 shadow-layered sm:inset-x-4 lg:hidden"
-            >
-              <motion.ul
-                variants={staggerContainer(0.06)}
-                initial="hidden"
-                animate="show"
-                className="flex flex-col gap-1"
-              >
-                {/* Mobile User Profile Header if logged in */}
-                {session?.user ? (
-                  <motion.li variants={fadeUp} className="mb-2">
-                    <Link
-                      href="/profile"
-                      onClick={() => setOpen(false)}
-                      data-testid="navbar-mobile-profile-link"
-                      className="flex items-center justify-between rounded-2xl border border-border/60 bg-muted/40 p-3 transition-colors hover:bg-muted/70"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <UserAvatar
-                          user={session.user}
-                          size="md"
-                          shape="circle"
-                          className="border-brass/25 ring-1 ring-primary/20 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="font-heading text-sm font-bold text-foreground truncate">
-                            {session.user.name || t("nav.brand")}
-                          </p>
-                          <p className="text-xs text-muted-foreground truncate font-sans">
-                            {session.user.email}
-                          </p>
-                        </div>
-                      </div>
-                      <ChevronLeft className="size-4 opacity-40 rtl:rotate-180" />
-                    </Link>
-                  </motion.li>
-                ) : null}
-
-                {NAV_LINKS.map((link) => {
-                  const active = isActive(link.href);
-                  const showDot = Boolean(link.indicator) && hasNewEvent;
-                  return (
-                    <motion.li key={link.href} variants={fadeUp}>
-                      <Link
-                        href={link.href}
-                        onClick={() => setOpen(false)}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex items-center justify-between rounded-2xl px-4 py-3 text-lg font-semibold transition-colors",
-                          active
-                            ? "bg-primary text-primary-foreground font-bold shadow-sm"
-                            : "text-foreground/85 hover:bg-muted hover:text-foreground"
-                        )}
-                      >
-                        <span className="flex items-center">
-                          {t(link.key)}
-                          {showDot ? (
-                            <NewEventDot label={t("nav.newEvent")} />
-                          ) : null}
-                        </span>
-                        <ChevronLeft className="size-4 opacity-40 rtl:rotate-180" />
-                      </Link>
-                    </motion.li>
-                  );
-                })}
-                {session?.user && chatEnabled ? (
-                  <motion.li variants={fadeUp}>
-                    <Link
-                      href="/chat"
-                      data-testid="navbar-mobile-chat-link"
-                      onClick={() => setOpen(false)}
-                      aria-current={isActive("/chat") ? "page" : undefined}
-                      className={cn(
-                        "flex items-center justify-between rounded-2xl px-4 py-3 text-lg font-semibold transition-colors",
-                        isActive("/chat")
-                          ? "bg-primary text-primary-foreground font-bold shadow-sm"
-                          : "text-foreground/85 hover:bg-muted hover:text-foreground",
-                      )}
-                    >
-                      <span className="flex items-center">
-                        {t("nav.chat")}
-                        <ChatUnreadBadge
-                          count={publicUnread}
-                          label={t("nav.chatUnread").replace("{count}", String(publicUnread))}
-                        />
-                      </span>
-                      <ChevronLeft className="size-4 opacity-40 rtl:rotate-180" />
-                    </Link>
-                  </motion.li>
-                ) : null}
-                {session?.user && chatEnabled ? (
-                  <motion.li variants={fadeUp}>
-                    <Link
-                      href="/messages"
-                      data-testid="navbar-mobile-messages-link"
-                      onClick={() => setOpen(false)}
-                      aria-current={isActive("/messages") ? "page" : undefined}
-                      className={cn(
-                        "flex items-center justify-between rounded-2xl px-4 py-3 text-lg font-semibold transition-colors",
-                        isActive("/messages")
-                          ? "bg-primary text-primary-foreground font-bold shadow-sm"
-                          : "text-foreground/85 hover:bg-muted hover:text-foreground",
-                      )}
-                    >
-                      <span className="flex items-center">
-                        {t("nav.privateMessages")}
-                        <ChatUnreadBadge
-                          testId="navbar-mobile-messages-badge"
-                          count={privateUnread}
-                          label={t("nav.privateMessagesUnread").replace(
-                            "{count}",
-                            String(privateUnread),
-                          )}
-                        />
-                      </span>
-                      <ChevronLeft className="size-4 opacity-40 rtl:rotate-180" />
-                    </Link>
-                  </motion.li>
-                ) : null}
-                {session?.user ? (
-                  <motion.li variants={fadeUp}>
-                    <Link
-                      href="/notifications"
-                      data-testid="navbar-mobile-notifications-link"
-                      onClick={() => setOpen(false)}
-                      aria-current={isActive("/notifications") ? "page" : undefined}
-                      className={cn(
-                        "flex items-center justify-between rounded-2xl px-4 py-3 text-lg font-semibold transition-colors",
-                        isActive("/notifications")
-                          ? "bg-primary text-primary-foreground font-bold shadow-sm"
-                          : "text-foreground/85 hover:bg-muted hover:text-foreground",
-                      )}
-                    >
-                      <span className="flex items-center">
-                        {t("nav.notifications")}
-                        <ChatUnreadBadge
-                          testId="navbar-mobile-notifications-badge"
-                          count={notificationsUnread}
-                          label={t("nav.unreadNotifications").replace(
-                            "{count}",
-                            String(notificationsUnread),
-                          )}
-                        />
-                      </span>
-                      <ChevronLeft className="size-4 opacity-40 rtl:rotate-180" />
-                    </Link>
-                  </motion.li>
-                ) : null}
-              </motion.ul>
-              <div className="mt-3 flex flex-col gap-2.5 border-t border-border/60 pt-3">
-                {/* Theme & Language Switchers: ONLY rendered when signed out */}
-                {!session?.user ? (
-                  <div className="flex items-center gap-2">
-                    <LanguageSwitcher className="flex-1 justify-center" />
-                    <ThemeToggle />
-                    {hasBookableEvents === true ? (
-                      <Button
-                        asChild
-                        data-testid="navbar-book-btn-mobile"
-                        className="bg-brass-gradient h-11 flex-1 rounded-full font-semibold text-night"
-                      >
-                        <Link href={EVENT.bookHref} onClick={() => setOpen(false)}>
-                          {t("nav.book")}
-                        </Link>
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : hasBookableEvents === true ? (
-                  <Button
-                    asChild
-                    data-testid="navbar-book-btn-mobile"
-                    className="bg-brass-gradient h-11 w-full rounded-full font-semibold text-night"
-                  >
-                    <Link href={EVENT.bookHref} onClick={() => setOpen(false)}>
-                      {t("nav.book")}
-                    </Link>
-                  </Button>
-                ) : null}
-
-                {/* Mobile Auth Actions */}
-                {session?.user ? (
-                  <>
-                    {session.user.role === "ADMIN" || session.user.role === "MODERATOR" ? (
-                      <Button
-                        asChild
-                        variant="outline"
-                        data-testid="navbar-mobile-admin-btn"
-                        className="h-11 w-full rounded-2xl border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
-                      >
-                        <Link href="/admin" onClick={() => setOpen(false)}>
-                          <Shield className="size-4 me-2" />
-                          {t("nav.adminPortal")}
-                        </Link>
-                      </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      data-testid="navbar-mobile-logout-btn"
-                      onClick={() => {
-                        setOpen(false);
-                        clearLegacyBookingState();
-                        signOut({ callbackUrl: "/login" });
-                      }}
-                      className="h-11 w-full rounded-2xl border-destructive/30 text-destructive hover:bg-destructive/10"
-                    >
-                      <LogOut className="size-4 me-2" />
-                      {t("nav.signOut")}
-                    </Button>
-                  </>
-                ) : isAuthKnown ? (
-                  <div className="flex w-full items-center gap-2">
-                    <Button
-                      asChild
-                      variant="outline"
-                      data-testid="navbar-mobile-login-btn"
-                      className="h-11 flex-1 rounded-2xl font-semibold"
-                    >
-                      <Link href="/login" onClick={() => setOpen(false)}>
-                        {t("nav.login")}
-                      </Link>
-                    </Button>
-                    <Button
-                      asChild
-                      data-testid="navbar-mobile-signup-btn"
-                      className="h-11 flex-1 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90"
-                    >
-                      <Link href="/signup" onClick={() => setOpen(false)}>
-                        {t("nav.signup")}
-                      </Link>
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-            </motion.div>
-          </>
-        ) : null}
-      </AnimatePresence>
-    </motion.header>
+      {drawerMounted ? (
+        <LazyMobileDrawer
+          open={open}
+          onClose={() => setOpen(false)}
+          session={session}
+          isAuthKnown={isAuthKnown}
+          chatEnabled={chatEnabled}
+          publicUnread={publicUnread}
+          privateUnread={privateUnread}
+          notificationsUnread={notificationsUnread}
+          hasNewEvent={hasNewEvent}
+          hasBookableEvents={hasBookableEvents}
+          isActive={isActive}
+          t={t}
+        />
+      ) : null}
+    </header>
   );
 }
