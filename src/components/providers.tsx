@@ -6,7 +6,11 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import type { ToasterProps } from "sonner";
 
-import { LocaleProvider } from "@/i18n/locale-provider";
+import { LocaleProvider, useLocale } from "@/i18n/locale-provider";
+import {
+  installGlobalNetworkListeners,
+  setNetworkMessages,
+} from "@/lib/network-status";
 import type { toast as ToastType } from "@/lib/toast";
 
 const LazyNotificationRealtimeBridge = dynamic(
@@ -23,6 +27,22 @@ function SignedInRealtimeBridge() {
   return <LazyNotificationRealtimeBridge />;
 }
 
+function NetworkStatusListener() {
+  const { t } = useLocale();
+  const noInternet = t("common.noInternet");
+  const backOnline = t("common.backOnline");
+
+  useEffect(() => {
+    setNetworkMessages({ noInternet, backOnline });
+  }, [noInternet, backOnline]);
+
+  useEffect(() => {
+    return installGlobalNetworkListeners();
+  }, []);
+
+  return null;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [ToasterComp, setToasterComp] = useState<ComponentType<ToasterProps> | null>(null);
 
@@ -33,13 +53,17 @@ export function Providers({ children }: { children: ReactNode }) {
     const attach = () => {
       if (loaded) return;
       loaded = true;
-      void import("@/components/common/toast-runtime").then((m) => {
-        if (!active) return;
-        setToasterComp(() => m.Toaster);
-        if (typeof window !== "undefined") {
-          (window as unknown as { __IHYAA_TOAST__?: typeof ToastType }).__IHYAA_TOAST__ = m.toast;
-        }
-      });
+      void import("@/components/common/toast-runtime")
+        .then((m) => {
+          if (!active) return;
+          setToasterComp(() => m.Toaster);
+          if (typeof window !== "undefined") {
+            (window as unknown as { __IHYAA_TOAST__?: typeof ToastType }).__IHYAA_TOAST__ = m.toast;
+          }
+        })
+        .catch(() => {
+          loaded = false;
+        });
     };
     const onToastDemand = () => attach();
     window.addEventListener("ihyaa:mount-toaster", onToastDemand, { once: true });
@@ -72,6 +96,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <SessionProvider refetchOnWindowFocus={false}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         <LocaleProvider>
+          <NetworkStatusListener />
           {children}
           <SignedInRealtimeBridge />
           {ToasterComp ? <ToasterComp position="top-center" closeButton /> : null}

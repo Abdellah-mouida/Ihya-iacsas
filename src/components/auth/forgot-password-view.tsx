@@ -13,6 +13,7 @@ import {
   MailCheck,
 } from "lucide-react";
 import { useLocale } from "@/i18n/locale-provider";
+import { getNetworkErrorMessage } from "@/lib/network-status";
 import { toast } from "@/lib/toast";
 import { requestPasswordReset } from "@/app/actions/auth";
 import styles from "./auth-visuals.module.css";
@@ -41,16 +42,26 @@ export function ForgotPasswordView() {
       const formData = new FormData();
       formData.set("email", cleanEmail);
 
-      const res = await requestPasswordReset(formData, locale);
-      if (!res.success) {
-        setErrorMessage(res.error || t("auth.forgotRateLimited"));
-        toast.error(res.error || t("auth.forgotRateLimited"));
-        return;
-      }
+      try {
+        const res = await requestPasswordReset(formData, locale);
+        if (!res.success) {
+          setErrorMessage(res.error || t("auth.forgotRateLimited"));
+          toast.error(res.error || t("auth.forgotRateLimited"));
+          return;
+        }
 
-      setSubmittedEmail(cleanEmail);
-      setIsSubmitted(true);
-      toast.success(t("auth.forgotSuccessTitle"));
+        setSubmittedEmail(cleanEmail);
+        setIsSubmitted(true);
+        toast.success(t("auth.forgotSuccessTitle"));
+      } catch (err) {
+        const netMsg = getNetworkErrorMessage(err);
+        if (netMsg) {
+          setErrorMessage(netMsg);
+          return;
+        }
+        setErrorMessage(t("auth.forgotRateLimited"));
+        toast.error(t("auth.forgotRateLimited"));
+      }
     });
   };
 

@@ -23,6 +23,7 @@ import {
   getBookingUserState,
 } from "@/app/actions/bookings";
 import { getEventById } from "@/app/actions/events";
+import { getNetworkErrorMessage } from "@/lib/network-status";
 import { IslamicLoader } from "@/components/common/islamic-loader";
 import { OrnamentDivider } from "@/components/common/ornament-divider";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -183,7 +184,12 @@ export function BookingStepper({ initialEventId }: { initialEventId?: string } =
         setErrors({ form: err });
         notify.error(err);
       }
-    } catch {
+    } catch (err) {
+      const netMsg = getNetworkErrorMessage(err);
+      if (netMsg) {
+        setErrors({ form: netMsg });
+        return;
+      }
       const fallbackErr =
         locale === "ar"
           ? "تعذر تأكيد الحجز. يرجى المحاولة لاحقاً."

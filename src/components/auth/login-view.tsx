@@ -16,6 +16,7 @@ import {
   MailCheck,
 } from "lucide-react";
 import { useLocale } from "@/i18n/locale-provider";
+import { getNetworkErrorMessage, isCurrentlyOffline } from "@/lib/network-status";
 import { toast } from "@/lib/toast";
 import { resendAccountVerificationOtp } from "@/app/actions/auth";
 import { GoogleIcon } from "./signup-view";
@@ -105,6 +106,12 @@ export function LoginView() {
       return;
     }
 
+    if (isCurrentlyOffline()) {
+      const netMsg = getNetworkErrorMessage(null);
+      setErrorMessage(netMsg || t("common.noInternet"));
+      return;
+    }
+
     startTransition(async () => {
       try {
         const res = await signIn("credentials", {
@@ -114,12 +121,22 @@ export function LoginView() {
         });
 
         if (!res) {
+          if (isCurrentlyOffline()) {
+            const netMsg = getNetworkErrorMessage(null);
+            setErrorMessage(netMsg || t("common.noInternet"));
+            return;
+          }
           setErrorMessage(t("auth.errInvalidCredentials"));
           toast.error(t("auth.errInvalidCredentials"));
           return;
         }
 
         if (res.error) {
+          if (isCurrentlyOffline()) {
+            const netMsg = getNetworkErrorMessage(null);
+            setErrorMessage(netMsg || t("common.noInternet"));
+            return;
+          }
           let code = res.code;
           if (!code && res.url) {
             try {
@@ -163,6 +180,11 @@ export function LoginView() {
         router.push(callbackUrl);
         router.refresh();
       } catch (err: unknown) {
+        const netMsg = getNetworkErrorMessage(err);
+        if (netMsg) {
+          setErrorMessage(netMsg);
+          return;
+        }
         const msg = err instanceof Error ? err.message : "";
         if (msg.includes("unverified_email")) {
           setUnverifiedEmail(cleanEmail);
@@ -201,12 +223,17 @@ export function LoginView() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (isCurrentlyOffline()) {
+      getNetworkErrorMessage(null);
+      return;
+    }
     setIsGooglePending(true);
     try {
       const targetCallback = callbackUrl === "/events" ? "/onboarding" : callbackUrl;
       await signIn("google", { callbackUrl: targetCallback });
-    } catch {
+    } catch (err) {
       setIsGooglePending(false);
+      if (getNetworkErrorMessage(err)) return;
       toast.error(
         isAr ? "تعذر الاتصال بـ Google" : "Could not connect to Google",
       );

@@ -6,7 +6,9 @@
   "common": {
     "loading": "Loading...",
     "accountLoading": "Loading account...",
-    "close": "Close"
+    "close": "Close",
+    "noInternet": "No internet connection",
+    "backOnline": "Back online"
   },
   "nav": {
     "home": "Home",

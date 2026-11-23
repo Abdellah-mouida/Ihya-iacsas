@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLocale } from "@/i18n/locale-provider";
 import { SOCIAL_LINKS } from "@/config/social";
 import { EVENT } from "@/lib/content";
+import { getNetworkErrorMessage } from "@/lib/network-status";
 
 type Errors = { name?: string; email?: string; message?: string };
 
@@ -49,8 +50,9 @@ export function Contact() {
         setStatus("idle");
         notify.error(res.error || "Failed to submit message");
       }
-    } catch {
+    } catch (err) {
       setStatus("idle");
+      if (getNetworkErrorMessage(err)) return;
       notify.error(
         locale === "ar"
           ? "تعذر إرسال الرسالة. يرجى المحاولة لاحقاً."

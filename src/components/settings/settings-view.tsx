@@ -14,6 +14,7 @@ import {
 } from "@/app/actions/account";
 import { changePassword } from "@/app/actions/auth";
 import { useLocale } from "@/i18n/locale-provider";
+import { getNetworkErrorMessage } from "@/lib/network-status";
 import { notify } from "@/lib/toast";
 import { CityCombobox } from "@/components/common/city-combobox";
 import { ProfileTagEditor } from "@/components/settings/profile-tag-editor";
@@ -155,7 +156,8 @@ export function SettingsView({
       }
       notify.success(t("privacySettings.saved"));
       router.refresh();
-    } catch {
+    } catch (err) {
+      if (getNetworkErrorMessage(err)) return;
       notify.error(t("privacySettings.saveFailed"));
     } finally {
       setIsSavingPrivacy(false);
@@ -206,7 +208,8 @@ export function SettingsView({
         } else {
           notify.error(res.error || (isAr ? "حدث خطأ أثناء الحفظ" : "Save failed"));
         }
-      } catch {
+      } catch (err) {
+        if (getNetworkErrorMessage(err)) return;
         notify.error(isAr ? "تعذر حفظ التغييرات، حاول مجدداً" : "Failed to save profile changes");
       }
     });
@@ -274,7 +277,8 @@ export function SettingsView({
         await updateSession({ image: data.url });
         router.refresh();
         notify.success(isAr ? "تم تحديث الصورة الشخصية" : "Profile photo updated");
-      } catch {
+      } catch (err) {
+        if (getNetworkErrorMessage(err)) return;
         notify.error(isAr ? "فشل رفع الصورة" : "Photo upload failed");
       }
     });
@@ -316,7 +320,8 @@ export function SettingsView({
         setCoverImageHeight(data.imageHeight ?? null);
         router.refresh();
         notify.success(isAr ? "تم تحديث الغلاف بنجاح" : "Cover updated successfully");
-      } catch {
+      } catch (err) {
+        if (getNetworkErrorMessage(err)) return;
         notify.error(isAr ? "فشل رفع الغلاف" : "Cover upload failed");
       }
     });
@@ -338,7 +343,8 @@ export function SettingsView({
       setCoverImageHeight(null);
       router.refresh();
       notify.success(isAr ? "تم تعيين الغلاف الافتراضي" : "Default cover set");
-    } catch {
+    } catch (err) {
+      if (getNetworkErrorMessage(err)) return;
       notify.error(isAr ? "فشل تحديث الغلاف" : "Failed to update cover");
     }
   };

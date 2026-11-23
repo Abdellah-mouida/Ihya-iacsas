@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useLocale } from "@/i18n/locale-provider";
+import { getNetworkErrorMessage, isCurrentlyOffline } from "@/lib/network-status";
 import { toast } from "@/lib/toast";
 import { validatePasswordStrength } from "@/lib/password-strength";
 import { signUpWithCredentials } from "@/app/actions/auth";
@@ -314,33 +315,44 @@ function SignUpFormPanel() {
 
     startTransition(async () => {
       fields.set("termsAccepted", termsAccepted ? "true" : "false");
-      const res = await signUpWithCredentials(fields, locale);
+      try {
+        const res = await signUpWithCredentials(fields, locale);
 
-      if (!res.success) {
-        toast.error(res.error || t("auth.errRateLimited"));
-        return;
+        if (!res.success) {
+          toast.error(res.error || t("auth.errRateLimited"));
+          return;
+        }
+
+        toast.success(
+          isAr
+            ? "تم إنشاء الحساب بنجاح! يرجى إدخال رمز التحقق"
+            : "Account created! Please verify your email",
+        );
+
+        router.push(`/verify-email?email=${encodeURIComponent(res.email || email.trim().toLowerCase())}`);
+      } catch (err) {
+        if (getNetworkErrorMessage(err)) return;
+        toast.error(t("auth.errRateLimited"));
       }
-
-      toast.success(
-        isAr
-          ? "تم إنشاء الحساب بنجاح! يرجى إدخال رمز التحقق"
-          : "Account created! Please verify your email",
-      );
-
-      router.push(`/verify-email?email=${encodeURIComponent(res.email || email.trim().toLowerCase())}`);
     });
   };
 
   const handleGoogleSignIn = async () => {
+    if (isCurrentlyOffline()) {
+      getNetworkErrorMessage(null);
+      return;
+    }
     try {
       setIsGooglePending(true);
       await signIn("google", { callbackUrl: "/onboarding" });
-    } catch {
-      toast.error(
-        isAr
-          ? "تعذر الاتصال بـ Google، يرجى المحاولة لاحقاً"
-          : "Failed to connect to Google, please try again",
-      );
+    } catch (err) {
+      if (!getNetworkErrorMessage(err)) {
+        toast.error(
+          isAr
+            ? "تعذر الاتصال بـ Google، يرجى المحاولة لاحقاً"
+            : "Failed to connect to Google, please try again",
+        );
+      }
       setIsGooglePending(false);
     }
   };

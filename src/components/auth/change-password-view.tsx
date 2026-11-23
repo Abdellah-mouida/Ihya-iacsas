@@ -19,6 +19,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useLocale } from "@/i18n/locale-provider";
+import { getNetworkErrorMessage } from "@/lib/network-status";
 import { toast } from "@/lib/toast";
 import { validatePasswordStrength } from "@/lib/password-strength";
 import { changePassword } from "@/app/actions/auth";
@@ -82,27 +83,37 @@ export function ChangePasswordView() {
       formData.set("newPassword", newPassword);
       formData.set("confirmNewPassword", confirmNewPassword);
 
-      const res = await changePassword(formData, locale);
-      if (!res.success) {
-        setErrorMessage(res.error || t("auth.errCurrentPasswordWrong"));
-        toast.error(res.error || t("auth.errCurrentPasswordWrong"));
-        return;
+      try {
+        const res = await changePassword(formData, locale);
+        if (!res.success) {
+          setErrorMessage(res.error || t("auth.errCurrentPasswordWrong"));
+          toast.error(res.error || t("auth.errCurrentPasswordWrong"));
+          return;
+        }
+
+        // Update active session using signed server rotation proof
+        await update({
+          sessionRotationProof: res.sessionRotationProof,
+        });
+
+        toast.success(t("auth.changePasswordSuccess"));
+
+        // Route onwards to onboarding if incomplete, else account
+        if (!session?.user?.onboardingComplete) {
+          router.push("/onboarding");
+        } else {
+          router.push("/profile");
+        }
+        router.refresh();
+      } catch (err) {
+        const netMsg = getNetworkErrorMessage(err);
+        if (netMsg) {
+          setErrorMessage(netMsg);
+          return;
+        }
+        setErrorMessage(t("auth.errCurrentPasswordWrong"));
+        toast.error(t("auth.errCurrentPasswordWrong"));
       }
-
-      // Update active session using signed server rotation proof
-      await update({
-        sessionRotationProof: res.sessionRotationProof,
-      });
-
-      toast.success(t("auth.changePasswordSuccess"));
-
-      // Route onwards to onboarding if incomplete, else account
-      if (!session?.user?.onboardingComplete) {
-        router.push("/onboarding");
-      } else {
-        router.push("/profile");
-      }
-      router.refresh();
     });
   };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import type { RealtimeEnvelope, RealtimeEvent, RealtimeTokenResponse } from "./types";
+import { isNetworkError, reportOffline, reportOnline } from "@/lib/network-status";
 
 type EventListener = (
   event: RealtimeEvent,
@@ -276,7 +277,10 @@ class ChatRealtimeClient {
         return;
       }
       token = (await res.json()) as RealtimeTokenResponse;
-    } catch {
+    } catch (err) {
+      if (isNetworkError(err)) {
+        reportOffline();
+      }
       this.scheduleReconnect();
       return;
     }
@@ -331,6 +335,7 @@ class ChatRealtimeClient {
         es.close();
         return;
       }
+      reportOnline();
       if (this.pendingEventSource === es) {
         if (this.eventSource && this.eventSource !== es) {
           this.eventSource.close();
@@ -375,6 +380,9 @@ class ChatRealtimeClient {
     });
 
     es.onerror = () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        reportOffline();
+      }
       if (es.readyState === EventSource.CLOSED) {
         if (this.pendingEventSource === es) {
           this.pendingEventSource = null;
@@ -420,10 +428,16 @@ class ChatRealtimeClient {
     this.ablyClient = client;
 
     client.connection.on("connected", () => {
+      reportOnline();
       if (this.hasConnectedOnce) {
         this.emitReconnect();
       }
       this.hasConnectedOnce = true;
+    });
+    client.connection.on(["disconnected", "suspended", "failed"], () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        reportOffline();
+      }
     });
 
     for (const chName of initialToken.channels) {
