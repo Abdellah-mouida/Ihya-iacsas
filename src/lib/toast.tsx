@@ -42,43 +42,38 @@ function getToastKey(type: string, message: React.ReactNode): string {
 /**
  * Detect current document locale (defaults to "ar")
  */
-function getCurrentLocale(): "ar" | "en" {
-  if (typeof document !== "undefined") {
-    const lang = document.documentElement.lang;
-    if (lang === "en") return "en";
-    if (lang === "ar") return "ar";
-    if (document.documentElement.dir === "ltr") return "en";
-  }
-  return "ar";
+const TOAST_MAX_CHARS = 60;
+
+export function truncateToastText(text: string, max = TOAST_MAX_CHARS): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
 }
 
-function getStatusTitle(type: "success" | "warning" | "error" | "info"): string {
-  const isAr = getCurrentLocale() === "ar";
-  switch (type) {
-    case "success":
-      return isAr ? "نجاح" : "Success";
-    case "warning":
-      return isAr ? "تنبيه" : "Warning";
-    case "error":
-      return isAr ? "خطأ" : "Error";
-    case "info":
-      return isAr ? "معلومة" : "Info";
-  }
+function truncateNode(node: React.ReactNode, max = TOAST_MAX_CHARS): React.ReactNode {
+  return typeof node === "string" ? truncateToastText(node, max) : node;
 }
 
 function formatToastPayload(
-  type: "success" | "warning" | "error" | "info",
+  _type: "success" | "warning" | "error" | "info",
   message: React.ReactNode,
   options?: NotifyOptions,
   count = 1
 ): { title: React.ReactNode; options: ExternalToast } {
-  const statusTitle = options?.title ?? getStatusTitle(type);
   const restOptions = { ...options };
   delete restOptions.title;
+  delete restOptions.description;
 
-  let descriptionContent: React.ReactNode = (
-    <div className="flex items-center gap-2">
-      <span className="flex-1">{message}</span>
+  const shortMessage = truncateNode(message, TOAST_MAX_CHARS);
+  const rawDesc =
+    typeof options?.description === "function"
+      ? options.description()
+      : options?.description;
+  const shortDesc = rawDesc !== undefined ? truncateNode(rawDesc, TOAST_MAX_CHARS) : undefined;
+
+  const renderLine = (content: React.ReactNode) => (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="min-w-0 flex-1 truncate">{content}</span>
       {count > 1 && (
         <span
           data-testid="toast-dedupe-badge"
@@ -90,31 +85,38 @@ function formatToastPayload(
     </div>
   );
 
-  if (restOptions.description) {
-    const rawDesc = typeof restOptions.description === "function" ? restOptions.description() : restOptions.description;
-    descriptionContent = (
-      <div className="space-y-0.5">
-        <div className="flex items-center gap-2">
-          <span className="flex-1">{message}</span>
-          {count > 1 && (
-            <span
-              data-testid="toast-dedupe-badge"
-              className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-semibold rounded-full bg-primary/15 text-primary border border-primary/20 animate-in fade-in zoom-in-95 duration-200 select-none shrink-0"
-            >
-              ×{count}
-            </span>
-          )}
-        </div>
-        <div className="text-muted-foreground text-xs opacity-90">{rawDesc}</div>
+  if (options?.title) {
+    const shortTitle = truncateNode(options.title, TOAST_MAX_CHARS);
+    const descBody = shortDesc ? (
+      <div className="space-y-0.5 min-w-0">
+        {renderLine(shortMessage)}
+        <div className="truncate text-muted-foreground text-xs opacity-90">{shortDesc}</div>
       </div>
+    ) : (
+      renderLine(shortMessage)
     );
+    return {
+      title: shortTitle,
+      options: {
+        ...restOptions,
+        description: descBody,
+      },
+    };
   }
 
   return {
-    title: statusTitle,
+    title: renderLine(shortMessage),
     options: {
       ...restOptions,
-      description: descriptionContent,
+      ...(shortDesc !== undefined
+        ? {
+            description: (
+              <div className="truncate text-muted-foreground text-xs opacity-90">
+                {shortDesc}
+              </div>
+            ),
+          }
+        : {}),
     },
   };
 }

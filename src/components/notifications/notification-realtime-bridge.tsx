@@ -235,7 +235,6 @@ export function NotificationRealtimeBridge() {
 
         notify.info(display.body, {
           id: `notif-${item.id}`,
-          description: display.title,
           duration: 6500,
           action: {
             label: tRef.current("notifications.viewAction"),
@@ -345,22 +344,24 @@ export function NotificationRealtimeBridge() {
         preview: preview || prevGroup?.preview || "",
       });
 
-      const titleText =
-        nextCount === 1
-          ? tRef.current("chat.groupedNewMessageSingle", { name: senderName })
+      const shortSender =
+        senderName.trim().split(/\s+/)[0]?.slice(0, 16) || senderName.trim().slice(0, 16);
+      const compactPreview = preview.replace(/\s+/g, " ").trim();
+      const titleText = compactPreview
+        ? nextCount === 1
+          ? `${shortSender}: ${compactPreview}`
+          : `${shortSender} (${nextCount}): ${compactPreview}`
+        : nextCount === 1
+          ? tRef.current("chat.groupedNewMessageSingle", { name: shortSender })
           : tRef.current("chat.groupedNewMessages", {
               count: nextCount,
-              name: senderName,
+              name: shortSender,
             });
 
-      const targetHref =
-        event.conversationType === "PUBLIC"
-          ? "/chat"
-          : `/chat?conversation=${encodeURIComponent(event.conversationId)}`;
+      const targetHref = `/chat?conversation=${encodeURIComponent(event.conversationId)}`;
 
       notify.info(titleText, {
         id: `chat-msg-${event.conversationId}`,
-        description: preview || undefined,
         duration: 6000,
         action: {
           label: tRef.current("notifications.viewAction"),

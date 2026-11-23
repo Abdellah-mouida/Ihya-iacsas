@@ -425,7 +425,7 @@
     "errPasswordLetter": "Password must contain at least one letter",
     "errPasswordNumber": "Password must contain at least one number",
     "errPasswordMismatch": "Passwords do not match",
-    "errTermsRequired": "You must accept the Terms of Service and Privacy Policy to continue",
+    "errTermsRequired": "Please accept Terms and Privacy Policy to continue.",
     "errUserExists": "An account with this email already exists",
     "errInvalidOtp": "Verification code is invalid or has expired",
     "errTooManyAttempts": "Too many attempts. Please try again later",
@@ -438,7 +438,7 @@
     "verifyNow": "Verify Email Now",
     "loginSuccess": "Signed in successfully",
     "sendingCode": "Sending verification code...",
-    "loginRateLimited": "Too many failed login attempts. Please try again in a few minutes",
+    "loginRateLimited": "Too many login attempts. Try again shortly.",
     "forgotTitle": "Reset Your Password",
     "forgotSubtitle": "Enter your email address and we will send you a temporary password valid for 15 minutes.",
     "forgotEmailLabel": "Email address",
@@ -447,7 +447,7 @@
     "forgotSuccessTitle": "Instructions Sent",
     "forgotSuccessDesc": "If an account exists with this email, a temporary password has been sent. Please check your inbox (or spam folder).",
     "backToLogin": "Back to sign in",
-    "forgotRateLimited": "Too many password reset requests. Please wait 15 minutes before trying again.",
+    "forgotRateLimited": "Too many reset requests. Wait 15 minutes.",
     "changePasswordTitle": "Set New Password",
     "changePasswordSubtitle": "For your account security, please set a new permanent password to continue.",
     "currentPasswordLabel": "Current or Temporary Password",
@@ -455,13 +455,13 @@
     "confirmNewPasswordLabel": "Confirm New Password",
     "changePasswordSubmit": "Save New Password",
     "changePasswordSubmitting": "Saving...",
-    "changePasswordSuccess": "Password updated successfully! Other sessions have been signed out.",
+    "changePasswordSuccess": "Password updated; other sessions signed out.",
     "errCurrentPasswordWrong": "Current or temporary password is incorrect",
-    "errNewPasswordSame": "New password must be different from previous or temporary password",
+    "errNewPasswordSame": "New password must differ from previous one.",
     "mustChangePasswordNotice": "You signed in with a temporary password. You must set a new password before continuing.",
     "errFailed": "An unexpected error occurred. Please try again.",
     "oauthCancelled": "Sign in with Google was cancelled.",
-    "oauthError": "Failed to sign in with Google. Please try again or use your password."
+    "oauthError": "Google sign-in failed. Try again or use password."
   },
   "onboarding": {
     "title": "Welcome to Ihyaa Program",
@@ -499,13 +499,13 @@
     "completeSetup": "Complete Profile",
     "completing": "Completing...",
     "successTitle": "Profile Complete!",
-    "successDesc": "Your account is now ready. Redirecting to your destination...",
+    "successDesc": "Account ready. Redirecting...",
     "errCityRequired": "Please select your city",
     "errAgeRequired": "Please enter your age (minimum 10 years)",
     "errAgeInvalid": "Age must be a valid number (10 to 120 years)",
-    "errTermsRequired": "You must accept the Terms of Service and Privacy Policy to complete your profile",
+    "errTermsRequired": "Accept Terms and Privacy Policy to continue.",
     "errPhotoTooLarge": "Photo must be less than 5MB",
-    "errFailed": "An error occurred while saving your profile. Please try again."
+    "errFailed": "Could not save profile. Please try again."
   },
   "account": {
     "title": "My Account",
@@ -1166,7 +1166,7 @@
       },
       "BOOKING_WAITLIST_PROMOTED": {
         "title": "Spot opened up",
-        "body": "You moved from the waitlist to confirmed for \"{eventTitle}\"."
+        "body": "Confirmed from waitlist: \"{eventTitle}\"."
       },
       "FRIEND_REQUEST_RECEIVED": {
         "title": "New friend request",
@@ -1186,7 +1186,7 @@
       },
       "CHAT_MODERATION_ACTION": {
         "title": "Chat moderation notice",
-        "body": "Your community chat permissions were updated by a moderator."
+        "body": "Moderator updated your chat permissions."
       },
       "ADMIN_CHAT_REPORT": {
         "title": "New chat report",
