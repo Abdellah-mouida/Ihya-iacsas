@@ -61,7 +61,7 @@ test.describe("IHY-SEC-001: Session revocation cannot be bypassed via /api/auth/
       }
 
       // Context 1 legitimately changes password -> increments sessionVersion to 2 and stays signed in
-      const newPassword = `NextPass-${randomBytes(8).toString("base64url")}!`;
+      const newPassword = `NextPass-7${randomBytes(8).toString("base64url")}!`;
       await pageActive.goto("/change-password", { waitUntil: "load" });
       await pageActive
         .locator('[data-testid="current-password-input"]')
