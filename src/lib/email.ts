@@ -6,6 +6,14 @@
 
 import fs from "fs";
 import path from "path";
+import { shouldBlockOutboundEmail } from "@/lib/email-guard";
+
+type EmailResult = {
+  success: boolean;
+  error?: string;
+  messageId?: string;
+  suppressed?: boolean;
+};
 
 // High quality inline SVG data URI fallback for the circular Ihyaa branding logo
 const SVG_LOGO_FALLBACK =
@@ -100,7 +108,15 @@ async function sendBrevoEmail(payload: {
   subject: string;
   htmlContent: string;
   textContent: string;
-}, maxAttempts = 2): Promise<{ success: boolean; error?: string; messageId?: string }> {
+}, maxAttempts = 2): Promise<EmailResult> {
+  if (shouldBlockOutboundEmail(payload.to)) {
+    return {
+      success: false,
+      suppressed: true,
+      error: "Outbound email suppressed in test mode or for @example.test recipient.",
+    };
+  }
+
   const apiKey = process.env.BREVO_API_KEY;
 
   if (!apiKey) {
@@ -188,7 +204,7 @@ export async function sendOTPEmail(
   to: string,
   otp: string,
   locale: string = "ar",
-): Promise<{ success: boolean; error?: string; messageId?: string }> {
+): Promise<EmailResult> {
   const isArabic = locale === "ar";
   const subject = isArabic
     ? "رمز التحقق الخاص بك — برنامج إحياء"
@@ -402,7 +418,7 @@ export async function sendWaitlistPromotionEmail(
   },
   locale: string = "ar",
   options?: { sendOnce?: boolean },
-): Promise<{ success: boolean; error?: string; messageId?: string }> {
+): Promise<EmailResult> {
   const isArabic = locale === "ar";
   const eventTitle = isArabic ? eventDetails.titleAr : eventDetails.titleEn;
   const formattedDate = new Date(eventDetails.date).toLocaleDateString(
@@ -617,7 +633,7 @@ export async function sendAccountVerificationEmail(
   to: string,
   otp: string,
   locale: string = "ar",
-): Promise<{ success: boolean; error?: string; messageId?: string }> {
+): Promise<EmailResult> {
   const isArabic = locale === "ar";
   const subject = isArabic
     ? "تأكيد بريدك الإلكتروني — برنامج إحياء"
@@ -811,7 +827,7 @@ export async function sendTempPasswordEmail(
   to: string,
   tempPassword: string,
   locale: string = "ar",
-): Promise<{ success: boolean; error?: string; messageId?: string }> {
+): Promise<EmailResult> {
   const isArabic = locale === "ar";
   const subject = isArabic
     ? "كلمة المرور المؤقتة — برنامج إحياء"

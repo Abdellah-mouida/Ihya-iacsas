@@ -2,10 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ChevronDown, Search, MapPin } from "lucide-react";
+import { Search, MapPin } from "lucide-react";
 import { SectionHeading } from "@/components/common/section-heading";
 import type { MapBranch } from "@/components/common/morocco-map";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useLocale } from "@/i18n/locale-provider";
 import { MOROCCAN_PROVINCES, MOROCCAN_REGIONS, normalizeMoroccanCityValue } from "@/data/morocco";
 import type { PublicBranch } from "@/lib/branches/types";
@@ -120,24 +127,32 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
             <div className="min-w-0 space-y-4">
               <div className="grid gap-2 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
                 <div className="relative min-w-0">
-                  <select
-                    aria-label={t("branches.regionFilter")}
-                    data-testid="branch-region-filter"
+                  <Select
                     value={regionId}
-                    onChange={(event) => {
-                      setRegionId(event.target.value);
+                    onValueChange={(value) => {
+                      setRegionId(value);
                       setActiveId(null);
                     }}
-                    className="h-10 w-full min-w-0 appearance-none rounded-xl border border-input bg-card/60 px-3 pe-9 text-sm text-foreground shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    dir={isAr ? "rtl" : "ltr"}
                   >
-                    <option value="all">{t("branches.allRegions")} ({branches.length})</option>
-                    {MOROCCAN_REGIONS.filter((region) => regionCounts.has(region.id)).map((region) => (
-                      <option key={region.id} value={region.id} data-region-id={region.id}>
-                        {region.name[isAr ? "ar" : "en"]} ({regionCounts.get(region.id)})
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown aria-hidden className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <SelectTrigger
+                      aria-label={t("branches.regionFilter")}
+                      data-testid="branch-region-filter"
+                      className="h-10 w-full min-w-0 rounded-xl bg-card/60"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">
+                        {t("branches.allRegions")} ({branches.length})
+                      </SelectItem>
+                      {MOROCCAN_REGIONS.filter((region) => regionCounts.has(region.id)).map((region) => (
+                        <SelectItem key={region.id} value={region.id} data-region-id={region.id}>
+                          {region.name[isAr ? "ar" : "en"]} ({regionCounts.get(region.id)})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <label className="relative block min-w-0">

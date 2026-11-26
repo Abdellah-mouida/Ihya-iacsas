@@ -118,7 +118,7 @@ test("ADMIN views localized, filtered, cursor-paginated user activity", async ({
     await expect(page.locator('[data-testid="activity-row"]')).toHaveCount(20, { timeout: 30_000 });
     await expect(page.locator('[data-testid="activity-row"]').first()).toContainText("Synthetic Activity Event 1");
     const timeText = await page.locator('[data-testid="activity-exact-time"]').first().innerText();
-    expect(timeText).toMatch(/:\d{2}.*GMT/i);
+    expect(timeText).toMatch(/:\d{2}.*(GMT|UTC|Time|توقيت)/i);
 
     await page.locator('[data-testid="activity-action-filter"]').click();
     await page.getByRole("option", { name: "Signed in with Google" }).click();

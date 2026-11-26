@@ -157,7 +157,8 @@ test.describe("React Bits visible proof", () => {
       await page.goto("/", { waitUntil: "load" });
       await expect(page.locator("html")).toHaveAttribute("data-perf", "low");
       await page.locator("#gallery").scrollIntoViewIfNeeded();
-      await expect(page.locator('[data-rb="MorphSlider"]')).toHaveAttribute("data-morph-mode", "crossfade", { timeout: 15_000 });
+      await expect(page.locator('[data-rb="MorphSlider"]')).toHaveAttribute("data-morph-tier", "low", { timeout: 15_000 });
+      await expect(page.locator('[data-rb="MorphSlider"]')).toHaveAttribute("data-morph-mode", "webgl", { timeout: 15_000 });
       await page.locator("#branches").scrollIntoViewIfNeeded();
       await expect(page.locator("#branches svg").first()).toBeVisible({ timeout: 15_000 });
       const perfChecks = await page.evaluate(() => {

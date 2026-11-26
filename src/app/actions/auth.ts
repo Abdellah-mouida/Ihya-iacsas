@@ -8,6 +8,7 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { generateNumericOtp, hashOtp, verifyOtpConstantTime } from "@/lib/otp";
 import { sendAccountVerificationEmail, sendTempPasswordEmail } from "@/lib/email";
+import { isEmailSuppressedForTestMode } from "@/lib/email-guard";
 import { generateTempPassword } from "@/lib/password";
 import { validatePasswordStrength } from "@/lib/password-strength";
 import { uploadImageToCloudinaryDetailed, deleteImageFromCloudinary } from "@/lib/cloudinary";
@@ -164,7 +165,7 @@ export async function signUpWithCredentials(
   });
 
   const emailRes = await sendAccountVerificationEmail(emailRaw, otp, locale);
-  if (!emailRes.success) {
+  if (!emailRes.success && !(emailRes.suppressed && isEmailSuppressedForTestMode())) {
     return {
       success: false,
       error: isAr ? "فشل إرسال رمز التحقق إلى بريدك الإلكتروني" : "Failed to send verification email",
@@ -341,7 +342,7 @@ export async function resendAccountVerificationOtp(
   });
 
   const emailRes = await sendAccountVerificationEmail(cleanEmail, otp, locale);
-  if (!emailRes.success) {
+  if (!emailRes.success && !(emailRes.suppressed && isEmailSuppressedForTestMode())) {
     return {
       success: false,
       error: isAr ? "فشل إرسال رمز التحقق" : "Failed to send verification email",
@@ -797,7 +798,6 @@ export async function completeOnboarding(
     details: { termsAccepted: Boolean(user.termsAcceptedAt || termsAccepted) },
   });
 
-  safeRevalidatePath("/onboarding");
   safeRevalidatePath("/profile");
   safeRevalidatePath("/settings");
   safeRevalidatePath("/book");

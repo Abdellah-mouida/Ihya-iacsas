@@ -259,6 +259,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
           {photos.map((photo, index) => (
             <motion.div
               key={photo.id}
+              data-testid={`gallery-card-${photo.id}`}
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
@@ -300,6 +301,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                   <Button
                     size="sm"
                     variant="outline"
+                    data-testid={`edit-gallery-${photo.id}`}
                     onClick={() => openEditModal(photo)}
                     className="h-8 rounded-lg text-xs glass px-3 font-semibold"
                   >
@@ -311,6 +313,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                   <Button
                     size="sm"
                     variant="destructive"
+                    data-testid={`delete-gallery-${photo.id}`}
                     onClick={() => handleDelete(photo.id)}
                     className="h-8 rounded-lg text-xs px-2.5"
                   >

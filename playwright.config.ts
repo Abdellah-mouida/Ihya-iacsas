@@ -7,6 +7,8 @@ import { join, resolve } from "node:path";
 // Load .env.local first if it exists, to ensure dev database and environment vars are active in tests
 dotenv.config({ path: resolve(process.cwd(), ".env.local") });
 dotenv.config({ path: resolve(process.cwd(), ".env") });
+process.env.IHYAA_TEST_MODE ??= "1";
+process.env.PLAYWRIGHT_TEST ??= "1";
 
 const outputDir = mkdtempSync(join(tmpdir(), "ihyaa-playwright-"));
 process.on("exit", () => {
@@ -43,6 +45,11 @@ export default defineConfig({
         port: 3000,
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,
+        env: {
+          ...process.env,
+          IHYAA_TEST_MODE: "1",
+          PLAYWRIGHT_TEST: "1",
+        },
       },
   projects: [
     {

@@ -10,6 +10,8 @@ const originalApiKey = process.env.BREVO_API_KEY;
 const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL;
 const originalVercelUrl = process.env.VERCEL_URL;
 const originalNextAuthUrl = process.env.NEXTAUTH_URL;
+const originalAllowMockEmail = process.env.IHYAA_ALLOW_MOCK_EMAIL;
+const originalPlaywrightTest = process.env.PLAYWRIGHT_TEST;
 
 test.afterEach(() => {
   globalThis.fetch = originalFetch;
@@ -21,10 +23,35 @@ test.afterEach(() => {
   else process.env.VERCEL_URL = originalVercelUrl;
   if (originalNextAuthUrl === undefined) delete process.env.NEXTAUTH_URL;
   else process.env.NEXTAUTH_URL = originalNextAuthUrl;
+  if (originalAllowMockEmail === undefined) delete process.env.IHYAA_ALLOW_MOCK_EMAIL;
+  else process.env.IHYAA_ALLOW_MOCK_EMAIL = originalAllowMockEmail;
+  if (originalPlaywrightTest === undefined) delete process.env.PLAYWRIGHT_TEST;
+  else process.env.PLAYWRIGHT_TEST = originalPlaywrightTest;
 });
 
 test.describe("transactional email safety", () => {
+  test("blocks outbound Brevo requests in test mode and for @example.test recipients even with API key set", async () => {
+    process.env.BREVO_API_KEY = "live-test-key-must-never-send";
+    delete process.env.IHYAA_ALLOW_MOCK_EMAIL;
+    let requestCount = 0;
+    globalThis.fetch = async () => {
+      requestCount += 1;
+      throw new Error("fetch must not run in test mode or for @example.test");
+    };
+
+    const testRecipientRes = await sendAccountVerificationEmail("member@example.test", "123456", "en");
+    expect(testRecipientRes.success).toBe(false);
+    expect(testRecipientRes.suppressed).toBe(true);
+
+    process.env.PLAYWRIGHT_TEST = "1";
+    const realRecipientInTestModeRes = await sendAccountVerificationEmail("real.user@gmail.com", "123456", "en");
+    expect(realRecipientInTestModeRes.success).toBe(false);
+    expect(realRecipientInTestModeRes.suppressed).toBe(true);
+    expect(requestCount).toBe(0);
+  });
+
   test("returns a clear failure without making a request when the API key is missing", async () => {
+    process.env.IHYAA_ALLOW_MOCK_EMAIL = "1";
     process.env.BREVO_API_KEY = "";
     let requestCount = 0;
     globalThis.fetch = async () => {
@@ -40,6 +67,7 @@ test.describe("transactional email safety", () => {
   });
 
   test("escapes OTP and event data in HTML and builds the event URL from the app origin", async () => {
+    process.env.IHYAA_ALLOW_MOCK_EMAIL = "1";
     process.env.BREVO_API_KEY = "test-api-key";
     delete process.env.NEXT_PUBLIC_APP_URL;
     delete process.env.VERCEL_URL;

@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { logActivity } from "@/lib/audit";
 import { sendAccountVerificationEmail, sendTempPasswordEmail } from "@/lib/email";
+import { isEmailSuppressedForTestMode } from "@/lib/email-guard";
 import { generateNumericOtp, hashOtp, verifyOtpConstantTime } from "@/lib/otp";
 import { generateTempPassword } from "@/lib/password";
 import { validatePasswordStrength } from "@/lib/password-strength";
@@ -162,7 +163,7 @@ export async function registerUserWithCredentials(params: {
   });
 
   const emailRes = await sendAccountVerificationEmail(emailRaw, otp, locale);
-  if (!emailRes.success) {
+  if (!emailRes.success && !(emailRes.suppressed && isEmailSuppressedForTestMode())) {
     return {
       success: false,
       status: 502,
@@ -361,7 +362,7 @@ export async function resendAccountVerificationOtpService(params: {
   });
 
   const emailRes = await sendAccountVerificationEmail(cleanEmail, otp, locale);
-  if (!emailRes.success) {
+  if (!emailRes.success && !(emailRes.suppressed && isEmailSuppressedForTestMode())) {
     return {
       success: false,
       status: 502,

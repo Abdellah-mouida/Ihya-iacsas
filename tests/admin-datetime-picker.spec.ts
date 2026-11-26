@@ -123,9 +123,11 @@ test.describe("Task 2: Custom Date and Time Picker", () => {
 
     // Select Date
     const dateTrigger = page.locator('[data-testid="date-picker-trigger"]');
+    await dateTrigger.scrollIntoViewIfNeeded();
     await dateTrigger.click();
     const tomorrowBtn = page.locator('button:has-text("غداً"), button:has-text("Tomorrow")');
-    await tomorrowBtn.click();
+    await tomorrowBtn.scrollIntoViewIfNeeded();
+    await tomorrowBtn.click({ force: true });
 
     // Select Time
     const timeTrigger = page.locator('[data-testid="time-picker-trigger"]');

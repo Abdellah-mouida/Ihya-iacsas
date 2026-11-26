@@ -206,8 +206,8 @@ export function OnboardingView({ initialProfile }: OnboardingViewProps) {
             image: imagePreview,
           });
 
-          // Redirect to user's destination
-          router.replace(callbackUrl);
+          // Full navigation clears any pre-onboarding Router Cache redirects on destination links
+          window.location.replace(callbackUrl);
         } else {
           notify.error(res.error || t("onboarding.errFailed"));
         }

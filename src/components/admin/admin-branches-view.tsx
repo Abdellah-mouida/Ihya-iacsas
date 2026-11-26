@@ -394,11 +394,28 @@ export function AdminBranchesView({ focusBranchId }: { focusBranchId?: string })
 
                 {draft.kind === "CUSTOM" && (
                   <>
-                    <label className="block space-y-1.5 text-sm font-medium">{t("adminBranches.region")}
-                      <select value={draft.regionId} onChange={(event) => { setCustomRegionSelected(true); setDraft((value) => ({ ...value, regionId: event.target.value })); }} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        {MOROCCAN_REGIONS.map((region) => <option key={region.id} value={region.id}>{region.name[isAr ? "ar" : "en"]}</option>)}
-                      </select>
-                    </label>
+                    <div className="space-y-1.5 text-sm font-medium">
+                      <span>{t("adminBranches.region")}</span>
+                      <Select
+                        value={draft.regionId}
+                        onValueChange={(value) => {
+                          setCustomRegionSelected(true);
+                          setDraft((current) => ({ ...current, regionId: value }));
+                        }}
+                        dir={isAr ? "rtl" : "ltr"}
+                      >
+                        <SelectTrigger className="h-11 w-full rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MOROCCAN_REGIONS.map((region) => (
+                            <SelectItem key={region.id} value={region.id}>
+                              {region.name[isAr ? "ar" : "en"]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <p role="status" className="text-xs leading-relaxed text-muted-foreground">
                       {regionInference
                         ? t("adminBranches.regionSuggestion", {

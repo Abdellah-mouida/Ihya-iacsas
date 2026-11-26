@@ -963,6 +963,7 @@ export function SettingsView({
                   <Label className="text-xs font-semibold">{isAr ? "كلمة المرور الحالية" : "Current Password"}</Label>
                   <Input
                     type="password"
+                    data-testid="settings-current-password-input"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     className="mt-1.5 min-h-12 h-12 rounded-xl px-4 py-3 text-base md:text-sm placeholder:text-base md:placeholder:text-sm"
@@ -973,6 +974,7 @@ export function SettingsView({
                   <Label className="text-xs font-semibold">{isAr ? "كلمة المرور الجديدة" : "New Password"}</Label>
                   <Input
                     type="password"
+                    data-testid="settings-new-password-input"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="mt-1.5 min-h-12 h-12 rounded-xl px-4 py-3 text-base md:text-sm placeholder:text-base md:placeholder:text-sm"
@@ -983,6 +985,7 @@ export function SettingsView({
                   <Label className="text-xs font-semibold">{isAr ? "تأكيد كلمة المرور الجديدة" : "Confirm New Password"}</Label>
                   <Input
                     type="password"
+                    data-testid="settings-confirm-password-input"
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
                     className="mt-1.5 min-h-12 h-12 rounded-xl px-4 py-3 text-base md:text-sm placeholder:text-base md:placeholder:text-sm"
@@ -992,6 +995,7 @@ export function SettingsView({
                 <Button
                   type="submit"
                   disabled={isPending}
+                  data-testid="settings-update-password-btn"
                   className="rounded-xl font-heading font-semibold"
                 >
                   {isPending ? (isAr ? "جاري التحديث..." : "Updating...") : isAr ? "تحديث كلمة المرور" : "Update Password"}

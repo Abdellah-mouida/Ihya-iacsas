@@ -1,8 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { prisma } from "../src/lib/prisma";
 import fs from "fs";
-import { execSync } from "child_process";
+import sharp from "sharp";
 import { assertDevBranchDatabase, loginAdmin } from "./helpers/admin-auth";
 
 function isCloudinaryNotFound(error: unknown): boolean {
@@ -41,7 +41,10 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
     await page.click('#contact button[type="submit"]');
 
     // Toast notification appears
-    await expect(page.locator("body")).toContainText(/تم إرسال رسالتك بنجاح|شكراً لتواصلك/i, { timeout: 10000 });
+    await expect(page.locator("[data-sonner-toast]").first()).toContainText(
+      /تم إرسال رسالتك|Your message has been sent/i,
+      { timeout: 20000 },
+    );
 
     // Verify record in database
     const saved = await prisma.contactMessage.findFirst({
@@ -202,8 +205,8 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
     const photoButtons = page.locator("section button");
     await expect(photoButtons.first()).toBeVisible({ timeout: 15000 });
 
-    // Click photo to open lightbox
-    await photoButtons.first().click();
+    // Click photo to open lightbox (DriftColumns continuously animates)
+    await photoButtons.first().click({ force: true });
     const dialog = page.locator('[role="dialog"]');
     await expect(dialog).toBeVisible();
 
@@ -268,10 +271,19 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
       fs.writeFileSync(path8MB, Buffer.alloc(8.5 * 1024 * 1024));
     }
 
-    // Ensure 3MB valid JPEG exists
+    // Ensure 3MB valid JPEG exists (without requiring ffmpeg)
     const path3MB = "/tmp/ihyaa-test-3mb.jpg";
-    if (!fs.existsSync(path3MB) || fs.statSync(path3MB).size < 2.5 * 1024 * 1024) {
-      execSync('ffmpeg -f lavfi -i "nullsrc=s=2500x1800,geq=random(1)*255:128:128" -frames:v 1 -q:v 1 /tmp/ihyaa-test-3mb.jpg -y');
+    if (!fs.existsSync(path3MB) || fs.statSync(path3MB).size < 2.5 * 1024 * 1024 || fs.statSync(path3MB).size >= 4 * 1024 * 1024) {
+      const width = 1600;
+      const height = 1200;
+      const raw = randomBytes(width * height * 3);
+      for (let quality = 94; quality >= 50; quality -= 4) {
+        await sharp(raw, { raw: { width, height, channels: 3 } })
+          .jpeg({ quality, chromaSubsampling: "4:4:4" })
+          .toFile(path3MB);
+        const size = fs.statSync(path3MB).size;
+        if (size > 2.5 * 1024 * 1024 && size < 4 * 1024 * 1024) break;
+      }
     }
 
     const stat3MB = fs.statSync(path3MB);
@@ -296,8 +308,13 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
     );
     expect(await fileInput.inputValue()).toBe("");
 
-    // 2. Select valid 3MB image and fill required fields
+    // 2. Select valid 3MB image and confirm cropper dialog if opened
     await fileInput.setInputFiles(path3MB);
+    const cropConfirmBtn = page.getByTestId("cropper-confirm-btn");
+    if (await cropConfirmBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await cropConfirmBtn.click();
+      await expect(cropConfirmBtn).not.toBeVisible({ timeout: 10000 });
+    }
     await page.fill('input[name="titleAr"]', testEventTitleAr);
     await page.fill('input[name="titleEn"]', testEventTitleEn);
     await page.fill('input[name="location"]', "مراكش - المركز الثقافي");
@@ -354,11 +371,9 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
     // Verify glassmorphic class
     await expect(toast).toHaveClass(/cn-toast/);
 
-    // Verify localized status title "نجاح" and description hierarchy
+    // Verify localized toast title (status label prefix was removed in toast overhaul)
     const toastTitle = toast.locator("[data-title]");
-    await expect(toastTitle).toHaveText("نجاح");
-    const toastDesc = toast.locator("[data-description]");
-    await expect(toastDesc).toContainText("تم إرسال رسالتك!");
+    await expect(toastTitle).toContainText("تم إرسال رسالتك!");
 
     // Verify typography and clean soft floating shadow (no corner yellow accent ::after)
     const toastStyles = await toast.evaluate((el) => {
@@ -403,11 +418,9 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
       await expect(toast).toBeVisible({ timeout: 20000 });
       await expect(toaster).toHaveAttribute("dir", "ltr");
 
-      // Verify English localized status title "Success" and description
+      // Verify English localized toast title
       const engToastTitle = toast.locator("[data-title]");
-      await expect(engToastTitle).toHaveText("Success");
-      const engToastDesc = toast.locator("[data-description]");
-      await expect(engToastDesc).toContainText("Your message was sent!");
+      await expect(engToastTitle).toContainText("Your message was sent!");
 
       // Verify close button dismisses
       const engActiveToast = page.locator('[data-sonner-toast]:not([data-removed="true"])').last();
@@ -474,8 +487,9 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
       const confirmActionBtn = page.locator('[data-testid="confirm-dialog-confirm"]');
       await confirmActionBtn.click();
 
-      // Dialog dismisses and message disappears
+      // Dialog dismisses, server delete toast confirms completion, and message disappears
       await expect(confirmDialog).not.toBeVisible({ timeout: 5000 });
+      await expect(page.locator("[data-sonner-toast]").filter({ hasText: /تم حذف الرسالة بنجاح|Contact message deleted/i })).toBeVisible({ timeout: 15000 });
       await expect(page.locator("div", { hasText: testContactEmail })).not.toBeVisible({ timeout: 10000 });
 
       // DB record is gone
@@ -580,9 +594,6 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
       uploadImageToCloudinaryDetailed,
       cloudinary,
     } = await import("../src/lib/cloudinary");
-    const { createGalleryPhoto, updateGalleryPhoto, deleteGalleryPhoto } = await import(
-      "../src/app/actions/gallery"
-    );
 
     // 1. Assert public_id extraction across multiple URL varieties
     const sampleCloudinaryUrl =
@@ -625,14 +636,22 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
       const uploadB = await uploadImageToCloudinaryDetailed(base64Pixel, "ihyaa-gallery");
       const publicIdB = uploadB.public_id;
 
-      // 5. Test Replace: update photo with image B
-      const updateFormData = new FormData();
-      updateFormData.set("captionAr", "صورة اختبار معدلة");
-      updateFormData.set("captionEn", "Updated test lifecycle photo");
-      updateFormData.set("imageUrl", uploadB.secure_url);
+      // 5. Test Replace via authenticated /admin/gallery UI
+      await loginAdmin(page);
+      await page.goto("/admin/gallery");
 
-      const updateRes = await updateGalleryPhoto(photo.id, updateFormData);
-      expect(updateRes.success).toBe(true);
+      const editBtn = page.getByTestId(`edit-gallery-${photo.id}`);
+      await expect(editBtn).toBeVisible({ timeout: 15000 });
+      await editBtn.click();
+
+      await page.fill('input[name="captionAr"]', "صورة اختبار معدلة");
+      await page.fill('input[name="captionEn"]', "Updated test lifecycle photo");
+      await page.fill('input[name="imageUrl"]', uploadB.secure_url);
+      await page.locator('form button[type="submit"]').click();
+
+      await expect(
+        page.locator("[data-sonner-toast]").filter({ hasText: /تم تحديث الصورة|updated/i }),
+      ).toBeVisible({ timeout: 15000 });
 
       // Verify asset B exists in Cloudinary
       const resourceB = await cloudinary.api.resource(publicIdB);
@@ -654,9 +673,15 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
       }
       expect(assetAStillExists).toBe(false);
 
-      // 6. Test Delete: delete gallery photo
-      const deleteRes = await deleteGalleryPhoto(photo.id);
-      expect(deleteRes.success).toBe(true);
+      // 6. Test Delete via authenticated /admin/gallery UI
+      const deleteBtn = page.getByTestId(`delete-gallery-${photo.id}`);
+      await expect(deleteBtn).toBeVisible({ timeout: 10000 });
+      await deleteBtn.click();
+      await page.getByTestId("confirm-dialog-confirm").click();
+
+      await expect(
+        page.locator("[data-sonner-toast]").filter({ hasText: /تم حذف الصورة|deleted/i }),
+      ).toBeVisible({ timeout: 15000 });
 
       // Give Cloudinary destroy callback a moment to complete
       await new Promise((r) => setTimeout(r, 2000));

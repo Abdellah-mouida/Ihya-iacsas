@@ -200,8 +200,8 @@ test.describe("Task 4: Login with Credentials & Google, Rate Limiting & Account 
     await page.locator('[data-testid="login-password-input"]').fill(testPassword);
     await page.locator('[data-testid="login-submit-btn"]').click();
 
-    // Redirection happens to /account (or /onboarding)
-    await page.waitForURL((url) => url.pathname.includes("/account") || url.pathname.includes("/onboarding"), {
+    // Redirection happens to /profile (or /onboarding)
+    await page.waitForURL((url) => url.pathname.includes("/profile") || url.pathname.includes("/onboarding"), {
       timeout: 20000,
     });
 
@@ -238,8 +238,8 @@ test.describe("Task 4: Login with Credentials & Google, Rate Limiting & Account 
     await page.locator('[data-testid="login-password-input"]').fill(testPassword);
     await page.locator('[data-testid="login-submit-btn"]').click();
 
-    // Must NOT redirect to evil.com, must redirect safely to /account (or /onboarding)
-    await page.waitForURL((url) => !url.href.includes("evil.com") && (url.pathname.includes("/account") || url.pathname.includes("/onboarding")), {
+    // Must NOT redirect to evil.com, must redirect safely to /profile (or /onboarding)
+    await page.waitForURL((url) => !url.href.includes("evil.com") && (url.pathname.includes("/profile") || url.pathname.includes("/onboarding")), {
       timeout: 20000,
     });
     expect(page.url()).not.toContain("evil.com");

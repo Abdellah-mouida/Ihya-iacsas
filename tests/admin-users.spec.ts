@@ -122,7 +122,7 @@ test.describe("Task 8: Admin Users Management & Role Control", () => {
 
     // Filter to Target Member
     const searchInput = page.locator('[data-testid="users-search-input"]');
-    await searchInput.fill("target.member.test");
+    await searchInput.fill(TEST_TARGET_USER.email);
     await searchInput.press("Enter");
 
     // Wait for row
@@ -159,7 +159,7 @@ test.describe("Task 8: Admin Users Management & Role Control", () => {
 
     // Search target user
     const searchInput = page.locator('[data-testid="users-search-input"]');
-    await searchInput.fill("target.member.test");
+    await searchInput.fill(TEST_TARGET_USER.email);
     await searchInput.press("Enter");
 
     const userRow = page.locator(`[data-testid="user-row-${target!.id}"]`);
