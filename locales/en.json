@@ -948,6 +948,8 @@
     "memberCapLabel": "Max {cap}",
     "selectConversation": "Choose a conversation to start talking",
     "selectConversationHint": "Join the public space, message an accepted friend, or open a private room.",
+    "conversationNotFoundTitle": "Conversation not found",
+    "conversationNotFoundDesc": "This conversation may have been removed or is no longer available.",
     "backToList": "Back to chats",
     "loadOlder": "Load older messages",
     "loadingMessages": "Loading messages...",

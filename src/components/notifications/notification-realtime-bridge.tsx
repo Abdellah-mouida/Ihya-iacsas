@@ -10,6 +10,7 @@ import {
   scheduleDeliveryAck,
 } from "@/lib/chat/active-chat";
 import { decryptWireMessageToDto } from "@/lib/chat/client-crypto";
+import { conversationHref } from "@/lib/chat/conversation-href";
 import { notify } from "@/lib/toast";
 import {
   formatOfflineSummaryMessage,
@@ -358,7 +359,10 @@ export function NotificationRealtimeBridge() {
               name: shortSender,
             });
 
-      const targetHref = `/chat?conversation=${encodeURIComponent(event.conversationId)}`;
+      const targetHref = conversationHref({
+        id: event.conversationId,
+        type: event.conversationType,
+      });
 
       notify.info(titleText, {
         id: `chat-msg-${event.conversationId}`,

@@ -133,6 +133,7 @@ export function ChatConversationPane({
   onTypingPulse,
   onReportMessage,
   onModeratorDeleteMessage,
+  unavailableConversation = false,
 }: {
   conversation: ChatConversationSummary | null;
   currentUserId: string;
@@ -158,6 +159,7 @@ export function ChatConversationPane({
   onTypingPulse: () => void;
   onReportMessage?: (msg: ChatMessageItem) => void;
   onModeratorDeleteMessage?: (messageId: string) => Promise<void>;
+  unavailableConversation?: boolean;
 }) {
   const { t, locale, dir } = useLocale();
   const { confirm, ConfirmDialogComponent } = useConfirmDialog();
@@ -548,6 +550,34 @@ export function ChatConversationPane({
   }
 
   if (!conversation) {
+    if (unavailableConversation) {
+      return (
+        <div
+          data-testid="chat-conversation-not-found"
+          className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
+        >
+          <div className="flex size-12 items-center justify-center rounded-full border border-border bg-card/80 text-muted-foreground">
+            <AlertCircle className="size-5" aria-hidden="true" />
+          </div>
+          <p className="font-heading text-lg font-bold text-foreground">
+            {t("chat.conversationNotFoundTitle")}
+          </p>
+          <p className="max-w-sm text-sm text-muted-foreground leading-relaxed">
+            {t("chat.conversationNotFoundDesc")}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-1 min-h-11"
+            data-testid="chat-not-found-back-btn"
+            onClick={onMobileBack}
+          >
+            {t("chat.backToList")}
+          </Button>
+        </div>
+      );
+    }
+
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="font-heading text-lg font-bold text-foreground">

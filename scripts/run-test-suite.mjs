@@ -61,6 +61,7 @@ const SUITES = {
     "tests/user-avatar.spec.ts",
   ],
   chat: [
+    "tests/chat-deep-links-t3.spec.ts",
     "tests/chat-dm-mobile-overflow.spec.ts",
     "tests/chat-e2e-full.spec.ts",
     "tests/chat-friends.spec.ts",

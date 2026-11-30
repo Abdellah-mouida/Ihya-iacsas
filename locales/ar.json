@@ -948,6 +948,8 @@
     "memberCapLabel": "الحد الأقصى {cap}",
     "selectConversation": "اختر محادثة للبدء",
     "selectConversationHint": "شارك في الفضاء العام، راسل أحد أصدقائك، أو افتح غرفة خاصة.",
+    "conversationNotFoundTitle": "المحادثة غير موجودة",
+    "conversationNotFoundDesc": "ربما تم حذف هذه المحادثة أو لم تعد متاحة للعرض.",
     "backToList": "الرجوع للمحادثات",
     "loadOlder": "تحميل رسائل أقدم",
     "loadingMessages": "جاري تحميل الرسائل...",

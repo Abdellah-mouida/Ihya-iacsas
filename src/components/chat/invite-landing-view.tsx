@@ -7,6 +7,7 @@ import { Check, DoorOpen, Lock, ShieldAlert, X } from "lucide-react";
 import { useLocale } from "@/i18n/locale-provider";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
+import { conversationHref } from "@/lib/chat/conversation-href";
 import type { LinkInvitePreviewDTO } from "@/lib/chat/rooms";
 import { notify } from "@/lib/toast";
 
@@ -52,7 +53,7 @@ export function InviteLandingView({ token, invite }: InviteLandingViewProps) {
       notify.success(t("chatInvite.acceptedToast"));
       const targetRoomId =
         typeof data.roomId === "string" ? data.roomId : invite.roomId;
-      router.push(`/messages?tab=rooms&c=${encodeURIComponent(targetRoomId)}`);
+      router.push(conversationHref({ id: targetRoomId, type: "ROOM" }));
       router.refresh();
     } catch {
       notify.error(t("chatInvite.actionFailed"));
@@ -151,7 +152,7 @@ export function InviteLandingView({ token, invite }: InviteLandingViewProps) {
             {t("chatInvite.alreadyMember")}
           </p>
           <Button asChild className="w-full min-h-11 gap-2">
-            <Link href={`/messages?tab=rooms&c=${encodeURIComponent(invite.roomId)}`}>
+            <Link href={conversationHref({ id: invite.roomId, type: "ROOM" })}>
               <DoorOpen className="size-4" aria-hidden="true" />
               <span>{t("chatInvite.openRoomBtn")}</span>
             </Link>

@@ -61,7 +61,7 @@ test.describe("13-T6: Notification helper unit tests", () => {
         type: "ROOM_INVITE_RECEIVED",
         data: { conversationId: "conv_123" },
       }),
-    ).toBe("/messages?tab=friends&c=conv_123");
+    ).toBe("/messages?tab=friends&conversation=conv_123");
     expect(
       resolveNotificationTargetUrl({
         type: "ROOM_INVITE_RECEIVED",

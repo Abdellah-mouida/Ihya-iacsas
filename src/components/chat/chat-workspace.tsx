@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "@/i18n/locale-provider";
 import {
   scheduleDeliveryAck,
@@ -18,6 +18,7 @@ import {
   decryptWireMessageToDto,
   storeConversationKeyBundle,
 } from "@/lib/chat/client-crypto";
+import { conversationHref } from "@/lib/chat/conversation-href";
 import type { WireEncryptedMessagePayload } from "@/lib/chat/realtime/types";
 import { notify } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -108,6 +109,7 @@ export function ChatWorkspace({
 }) {
   const { t } = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isPublicOnly = scope === "public";
   const [termsAccepted, setTermsAccepted] = useState(initialTermsAccepted);
   const [activeTab, setActiveTab] = useState<ChatTab>(initialTab);
@@ -132,6 +134,16 @@ export function ChatWorkspace({
     }
     return null;
   });
+  const [unavailableConvId, setUnavailableConvId] = useState<string | null>(() => {
+    if (isPublicOnly || !initialConversationId || !initialConversations) {
+      return null;
+    }
+    return initialConversations.some(
+      (c) => c.id === initialConversationId && c.type !== "PUBLIC",
+    )
+      ? null
+      : initialConversationId;
+  });
   const [mobilePane, setMobilePane] = useState<"list" | "thread">(
     isPublicOnly || initialConversationId || initialDmPeerId ? "thread" : "list",
   );
@@ -155,6 +167,7 @@ export function ChatWorkspace({
   const conversationsRef = useRef(conversations);
   const friendsRef = useRef(friendsData);
   const mountedRef = useRef(true);
+  const lastUrlConvRef = useRef<string | null>(initialConversationId);
   const sendQueuesRef = useRef<Map<string, QueuedSend[]>>(new Map());
   const activeQueueFlushRef = useRef<Set<string>>(new Set());
   const sendTimestampsRef = useRef<Map<string, number[]>>(new Map());
@@ -253,6 +266,31 @@ export function ChatWorkspace({
           detail: { publicTotal, privateTotal },
         }),
       );
+    },
+    [isPublicOnly],
+  );
+
+  const syncUrlState = useCallback(
+    (
+      nextTab: ChatTab,
+      convId: string | null,
+      mode: "push" | "replace" = "push",
+    ) => {
+      if (isPublicOnly || typeof window === "undefined") return;
+      const target = convId
+        ? conversationHref({
+            id: convId,
+            type: nextTab === "rooms" ? "ROOM" : "DM",
+          })
+        : `/messages?tab=${nextTab}`;
+      const current = `${window.location.pathname}${window.location.search}`;
+      lastUrlConvRef.current = convId;
+      if (current === target) return;
+      if (mode === "replace") {
+        window.history.replaceState(null, "", target);
+      } else {
+        window.history.pushState(null, "", target);
+      }
     },
     [isPublicOnly],
   );
@@ -1246,14 +1284,16 @@ export function ChatWorkspace({
     }
     if (action === "accept" && data.roomId) {
       if (isPublicOnly) {
-        router.push(`/messages?tab=rooms&c=${encodeURIComponent(data.roomId)}`);
+        router.push(conversationHref({ id: data.roomId, type: "ROOM" }));
         return;
       }
       await fetchConversations();
       if (selectedIdRef.current === prevSelected) {
         setActiveTab("rooms");
         setSelectedId(data.roomId);
+        setUnavailableConvId(null);
         setMobilePane("thread");
+        syncUrlState("rooms", data.roomId, "push");
       }
       return;
     }
@@ -1285,7 +1325,9 @@ export function ChatWorkspace({
       if (existing) {
         setActiveTab("friends");
         setSelectedId(existing.id);
+        setUnavailableConvId(null);
         setMobilePane("thread");
+        syncUrlState("friends", existing.id, "push");
         return;
       }
 
@@ -1315,9 +1357,11 @@ export function ChatWorkspace({
       }
       setActiveTab("friends");
       setSelectedId(conversationId);
+      setUnavailableConvId(null);
       setMobilePane("thread");
+      syncUrlState("friends", conversationId, "push");
     },
-    [fetchConversations, t],
+    [fetchConversations, syncUrlState, t],
   );
 
   const dmInitDoneRef = useRef(false);
@@ -1338,14 +1382,76 @@ export function ChatWorkspace({
     return () => window.clearTimeout(timer);
   }, [isBanned, handleOpenDm, initialDmPeerId, isPublicOnly, termsAccepted]);
 
-  const handleTabChange = useCallback((nextTab: ChatTab) => {
-    setActiveTab(nextTab);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("tab", nextTab);
-      window.history.replaceState(null, "", url.toString());
-    }
-  }, []);
+  const handleTabChange = useCallback(
+    (nextTab: ChatTab) => {
+      setActiveTab(nextTab);
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", nextTab);
+        window.history.replaceState(null, "", url.toString());
+      }
+    },
+    [],
+  );
+
+  // Sync deep-linked ?conversation= and browser back/forward history in private mode.
+  const urlConvId =
+    searchParams.get("conversation")?.trim() ||
+    searchParams.get("c")?.trim() ||
+    null;
+  const urlTabParam = searchParams.get("tab");
+
+  useEffect(() => {
+    if (isPublicOnly || !termsAccepted || isBanned) return;
+    let cancelled = false;
+
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (urlTabParam === "rooms" || urlTabParam === "friends") {
+        setActiveTab(urlTabParam);
+      }
+
+      if (urlConvId === lastUrlConvRef.current) return;
+      lastUrlConvRef.current = urlConvId;
+
+      if (!urlConvId) {
+        setSelectedId(null);
+        setUnavailableConvId(null);
+        setMobilePane("list");
+        return;
+      }
+
+      const matched = conversationsRef.current.find(
+        (c) => c.id === urlConvId && c.type !== "PUBLIC",
+      );
+      if (matched) {
+        setActiveTab(matched.type === "ROOM" ? "rooms" : "friends");
+        setSelectedId(matched.id);
+        setUnavailableConvId(null);
+        setMobilePane("thread");
+        return;
+      }
+
+      void fetchConversations().then((list) => {
+        if (cancelled) return;
+        const fresh = list.find((c) => c.id === urlConvId && c.type !== "PUBLIC");
+        if (fresh) {
+          setActiveTab(fresh.type === "ROOM" ? "rooms" : "friends");
+          setSelectedId(fresh.id);
+          setUnavailableConvId(null);
+          setMobilePane("thread");
+        } else {
+          setSelectedId(null);
+          setUnavailableConvId(urlConvId);
+          setMobilePane("thread");
+        }
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchConversations, isBanned, isPublicOnly, termsAccepted, urlConvId, urlTabParam]);
 
   async function handleToggleMute(conversationId: string, muted: boolean) {
     const res = await fetch(`/api/chat/conversations/${conversationId}/mute`, {
@@ -1372,7 +1478,9 @@ export function ChatWorkspace({
     }
     setActiveTab("rooms");
     setSelectedId(null);
+    setUnavailableConvId(null);
     setMobilePane("list");
+    syncUrlState("rooms", null, "replace");
     void fetchConversations();
   }
 
@@ -1451,8 +1559,18 @@ export function ChatWorkspace({
               conversations={conversations}
               selectedConversationId={selectedId}
               onSelectConversation={(cid) => {
+                const target = conversationsRef.current.find((c) => c.id === cid);
+                const nextTab: ChatTab =
+                  target?.type === "ROOM"
+                    ? "rooms"
+                    : target?.type === "DM"
+                      ? "friends"
+                      : activeTab;
+                setActiveTab(nextTab);
                 setSelectedId(cid);
+                setUnavailableConvId(null);
                 setMobilePane("thread");
+                syncUrlState(nextTab, cid, "push");
               }}
               friendsData={friendsData}
               onlineUsers={onlineUsers}
@@ -1472,6 +1590,7 @@ export function ChatWorkspace({
         >
           <ChatConversationPane
             conversation={selectedConversation}
+            unavailableConversation={Boolean(!isPublicOnly && unavailableConvId)}
             currentUserId={actor.id}
             messages={selectedMessages}
             loadingMessages={loadingConvId === selectedId}
@@ -1481,7 +1600,12 @@ export function ChatWorkspace({
             onlineUsers={onlineUsers}
             publicTimeoutUntil={actor.chatPublicTimeoutUntil}
             showMobileBack={!isPublicOnly && mobilePane === "thread"}
-            onMobileBack={() => setMobilePane("list")}
+            onMobileBack={() => {
+              setSelectedId(null);
+              setUnavailableConvId(null);
+              setMobilePane("list");
+              syncUrlState(activeTab, null, "push");
+            }}
             onLoadOlder={() => {
               if (!selectedId || !cursorByConv[selectedId] || loadingOlder) return;
               setLoadingOlder(true);
@@ -1526,7 +1650,9 @@ export function ChatWorkspace({
         friends={friendsData.friends}
         onCreated={(roomId) => {
           setActiveTab("rooms");
+          setUnavailableConvId(null);
           setMobilePane("thread");
+          syncUrlState("rooms", roomId, "push");
           void fetchConversations().then(() => {
             setSelectedId(roomId);
           });
@@ -1544,7 +1670,9 @@ export function ChatWorkspace({
           setRoomPanelOpen(false);
           setActiveTab("rooms");
           setSelectedId(null);
+          setUnavailableConvId(null);
           setMobilePane("list");
+          syncUrlState("rooms", null, "replace");
           void fetchConversations();
         }}
       />
