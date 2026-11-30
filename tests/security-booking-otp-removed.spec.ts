@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { assertDevBranchDatabase } from "./helpers/dev-guard";
 import { prisma } from "../src/lib/prisma";
+import { resendAccountVerificationOtpService } from "../src/lib/services/auth";
+import { createSyntheticUser, removeSyntheticUser } from "./helpers/synthetic-user";
 
 assertDevBranchDatabase("Booking legacy OTP removal regression test");
 
@@ -31,6 +33,62 @@ test.describe("Booking dead OTP actions removal (IHY-SEC-003)", () => {
   }) => {
     await page.goto("/book", { waitUntil: "load" });
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("requesting account verification OTP never deletes unrelated unconfirmed bookings", async () => {
+    const user = await createSyntheticUser("OTP Isolation User");
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerified: null },
+    });
+    const email = user.email;
+    const event = await prisma.event.create({
+      data: {
+        slug: `otp-iso-${randomBytes(4).toString("hex")}`,
+        titleAr: "فعالية عزل الرمز",
+        titleEn: "OTP Isolation Event",
+        descriptionAr: "وصف",
+        descriptionEn: "Desc",
+        date: new Date("2026-12-20T10:00:00.000Z"),
+        time: "10:00",
+        location: "الرباط",
+        posterUrl: "/images/logo.png",
+        bookingOpen: true,
+      },
+    });
+    const booking = await prisma.booking.create({
+      data: {
+        eventId: event.id,
+        userId: user.id,
+        fullName: "OTP Isolation User",
+        email,
+        city: "الرباط",
+        age: 24,
+        confirmed: false,
+        status: "PENDING",
+      },
+    });
+
+    try {
+      const res = await resendAccountVerificationOtpService({
+        email,
+        locale: "en",
+        clientIp: "198.51.100.12",
+      });
+      expect(res.success).toBe(true);
+
+      const stillThere = await prisma.booking.findUnique({
+        where: { id: booking.id },
+        select: { id: true, status: true },
+      });
+      expect(stillThere?.id).toBe(booking.id);
+      expect(stillThere?.status).toBe("PENDING");
+    } finally {
+      await prisma.otpVerification.deleteMany({ where: { email } });
+      await prisma.booking.deleteMany({ where: { id: booking.id } });
+      await prisma.event.deleteMany({ where: { id: event.id } });
+      await removeSyntheticUser(user.id);
+    }
   });
 
   test("unconfirmed bookings are preserved when visiting event booking route", async ({

@@ -73,40 +73,43 @@ test.describe("IHY-SEC-002: Dashboard booking exposure authorization", () => {
     });
   });
 
-  test("rejects anonymous and USER actors while returning only redacted fields to MODERATOR/ADMIN", async () => {
+  test("rejects anonymous, USER, and MODERATOR actors while returning only redacted fields to ADMIN", async () => {
     await expect(fetchDashboardStatsForActor(null)).rejects.toBeInstanceOf(
       UnauthorizedError,
     );
     await expect(
       fetchDashboardStatsForActor({ id: "u-1", role: "USER" }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      fetchDashboardStatsForActor({ id: "u-mod", role: "MODERATOR" }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
 
-    for (const role of ["MODERATOR", "ADMIN"] as const) {
-      const res = await fetchDashboardStatsForActor({ id: "u-2", role });
-      expect(res.stats.totalBookingsCount).toBeGreaterThanOrEqual(1);
-      expect(res.recentBookings.length).toBeGreaterThanOrEqual(1);
-      const sample = res.recentBookings[0] as Record<string, unknown>;
-      expect("age" in sample).toBe(false);
-      expect("motive" in sample).toBe(false);
-      expect("userId" in sample).toBe(false);
-      expect("status" in sample).toBe(false);
-      expect("confirmed" in sample).toBe(false);
-      expect("approvedById" in sample).toBe(false);
-      expect(Object.keys(sample).sort()).toEqual([
-        "city",
-        "createdAt",
-        "email",
-        "event",
-        "fullName",
-        "id",
-      ]);
-    }
+    const res = await fetchDashboardStatsForActor({ id: "u-2", role: "ADMIN" });
+    expect(res.stats.totalBookingsCount).toBeGreaterThanOrEqual(1);
+    expect(res.recentBookings.length).toBeGreaterThanOrEqual(1);
+    const sample = res.recentBookings[0] as Record<string, unknown>;
+    expect("age" in sample).toBe(false);
+    expect("motive" in sample).toBe(false);
+    expect("userId" in sample).toBe(false);
+    expect("status" in sample).toBe(false);
+    expect("confirmed" in sample).toBe(false);
+    expect("approvedById" in sample).toBe(false);
+    expect(Object.keys(sample).sort()).toEqual([
+      "city",
+      "createdAt",
+      "email",
+      "event",
+      "fullName",
+      "id",
+    ]);
   });
 
-  test("ADMIN loads /admin overview with recent booking and USER is blocked at /403", async ({
+  test("ADMIN loads /admin overview with recent booking while MODERATOR and USER cannot view booking PII", async ({
     browser,
+    request,
   }) => {
     const adminCtx = await browser.newContext();
+    const modCtx = await browser.newContext();
     const userCtx = await browser.newContext();
 
     try {
@@ -117,12 +120,43 @@ test.describe("IHY-SEC-002: Dashboard booking exposure authorization", () => {
         timeout: 15_000,
       });
 
+      const modPage = await modCtx.newPage();
+      await loginAs(modPage, TEST_MODERATOR, "/admin");
+      await expect(modPage).toHaveURL(/\/admin$/);
+      await expect(modPage.locator("text=Secret Attendee")).toHaveCount(0);
+
       const userPage = await userCtx.newPage();
       await loginAs(userPage, TEST_REGULAR_USER, "/admin");
       await expect(userPage).toHaveURL(/\/403/);
       await expect(userPage.locator("text=Secret Attendee")).toHaveCount(0);
+
+      // REST API parity: MODERATOR receives 403, ADMIN receives flat stats payload
+      const [modApiLogin, adminApiLogin] = await Promise.all([
+        request.post("/api/v1/auth/login", {
+          data: { email: TEST_MODERATOR.email, password: TEST_MODERATOR.password },
+        }),
+        request.post("/api/v1/auth/login", {
+          data: { email: TEST_ADMIN.email, password: TEST_ADMIN.password },
+        }),
+      ]);
+      const modToken = (await modApiLogin.json()).accessToken as string;
+      const adminToken = (await adminApiLogin.json()).accessToken as string;
+
+      const modStatsRes = await request.get("/api/v1/dashboard/stats", {
+        headers: { Authorization: `Bearer ${modToken}` },
+      });
+      expect(modStatsRes.status()).toBe(403);
+
+      const adminStatsRes = await request.get("/api/v1/dashboard/stats", {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      expect(adminStatsRes.status()).toBe(200);
+      const adminStatsBody = await adminStatsRes.json();
+      expect(typeof adminStatsBody.stats.totalBookingsCount).toBe("number");
+      expect(Array.isArray(adminStatsBody.recentBookings)).toBe(true);
     } finally {
       await adminCtx.close();
+      await modCtx.close();
       await userCtx.close();
     }
   });

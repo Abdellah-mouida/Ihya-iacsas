@@ -451,6 +451,40 @@ test.describe("External REST API /api/v1", () => {
     });
     expect(presenceRes.status()).toBe(200);
 
+    // Malformed & oversized payloads are rejected consistently (Phase 6 #13)
+    const malformedJsonRes = await request.post("/api/v1/auth/login", {
+      headers: { "Content-Type": "application/json" },
+      data: Buffer.from("{not-valid-json", "utf8"),
+    });
+    expect(malformedJsonRes.status()).toBe(400);
+    expect((await malformedJsonRes.json()).error.code).toBe("INVALID_JSON");
+
+    const oversizedPayload = JSON.stringify({
+      email: "oversized@example.test",
+      password: "x".repeat(300_000),
+    });
+    const oversizedRes = await request.post("/api/v1/auth/login", {
+      headers: { "Content-Type": "application/json" },
+      data: oversizedPayload,
+    });
+    expect(oversizedRes.status()).toBe(413);
+    expect((await oversizedRes.json()).error.code).toBe("PAYLOAD_TOO_LARGE");
+
+    // /api/v1/users/search enforces chat-banned check
+    await prisma.user.update({
+      where: { id: regularUser.id },
+      data: { chatBannedAt: new Date(), chatBannedReason: "Test ban" },
+    });
+    const bannedSearchRes = await request.get("/api/v1/users/search?q=Admin", {
+      headers: { Authorization: `Bearer ${userToken}` },
+    });
+    expect(bannedSearchRes.status()).toBe(403);
+    expect((await bannedSearchRes.json()).error.code).toBe("CHAT_BANNED");
+    await prisma.user.update({
+      where: { id: regularUser.id },
+      data: { chatBannedAt: null, chatBannedReason: null },
+    });
+
     // Admin role change revokes user's active API session
     const roleRes = await request.patch(
       `/api/v1/admin/users/${regularUser.id}/role`,
