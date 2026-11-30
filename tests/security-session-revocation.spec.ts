@@ -21,7 +21,8 @@ test.describe("IHY-SEC-001: Session revocation cannot be bypassed via /api/auth/
     expect(verifySessionRotationProof(proof, "user-xyz", 1, 2)).toBe(false);
     expect(verifySessionRotationProof(proof, "user-abc", 2, 3)).toBe(false);
     expect(verifySessionRotationProof(proof, "user-abc", 1, 3)).toBe(false);
-    expect(verifySessionRotationProof(`${proof.slice(0, -1)}0`, "user-abc", 1, 2)).toBe(
+    const tamperedProof = `${proof.slice(0, -1)}${proof.endsWith("0") ? "1" : "0"}`;
+    expect(verifySessionRotationProof(tamperedProof, "user-abc", 1, 2)).toBe(
       false,
     );
 

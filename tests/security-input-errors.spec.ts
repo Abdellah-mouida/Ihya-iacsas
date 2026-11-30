@@ -30,35 +30,46 @@ test.describe("IHY-SEC-013: input bounds, contact rate limit, anti-enumeration, 
   });
 
   test("verify-email resend gives identical neutral response for missing vs verified emails", async ({
-    page,
+    browser,
   }) => {
     const verifiedUser = await createSyntheticUser("Verified Resend User");
+    const ctx1 = await browser.newContext();
+    const ctx2 = await browser.newContext();
+    const page1 = await ctx1.newPage();
+    const page2 = await ctx2.newPage();
     try {
-      await page.clock.install();
-      await page.goto("/verify-email?email=nonexistent-sec@example.test", { waitUntil: "load" });
-      await expect(page.locator('[data-testid="verify-resend"]')).toBeVisible();
-      for (let i = 0; i < 62; i += 1) {
-        await page.clock.runFor(1000);
+      await page1.clock.install();
+      await page1.goto("/verify-email?email=nonexistent-sec@example.test", { waitUntil: "load" });
+      const resend1 = page1.locator('[data-testid="verify-resend"]');
+      await expect(resend1).toBeVisible();
+      for (let i = 0; i < 80; i += 1) {
+        if (await resend1.isEnabled()) break;
+        await page1.clock.runFor(1000);
       }
-      await expect(page.locator('[data-testid="verify-resend"]')).toBeEnabled();
-      await page.locator('[data-testid="verify-resend"]').click();
-      await expect(page.locator("[data-sonner-toast]").first()).toBeVisible({ timeout: 10_000 });
-      const missingToast = (await page.locator("[data-sonner-toast]").first().innerText()).trim();
+      await expect(resend1).toBeEnabled();
+      await resend1.click();
+      await expect(page1.locator("[data-sonner-toast]").first()).toBeVisible({ timeout: 10_000 });
+      const missingToast = (await page1.locator("[data-sonner-toast]").first().innerText()).trim();
 
-      await page.goto(`/verify-email?email=${encodeURIComponent(verifiedUser.email)}`, {
+      await page2.clock.install();
+      await page2.goto(`/verify-email?email=${encodeURIComponent(verifiedUser.email)}`, {
         waitUntil: "load",
       });
-      await expect(page.locator('[data-testid="verify-resend"]')).toBeVisible();
-      for (let i = 0; i < 62; i += 1) {
-        await page.clock.runFor(1000);
+      const resend2 = page2.locator('[data-testid="verify-resend"]');
+      await expect(resend2).toBeVisible();
+      for (let i = 0; i < 80; i += 1) {
+        if (await resend2.isEnabled()) break;
+        await page2.clock.runFor(1000);
       }
-      await expect(page.locator('[data-testid="verify-resend"]')).toBeEnabled();
-      await page.locator('[data-testid="verify-resend"]').click();
-      await expect(page.locator("[data-sonner-toast]").first()).toBeVisible({ timeout: 10_000 });
-      const verifiedToast = (await page.locator("[data-sonner-toast]").first().innerText()).trim();
+      await expect(resend2).toBeEnabled();
+      await resend2.click();
+      await expect(page2.locator("[data-sonner-toast]").first()).toBeVisible({ timeout: 10_000 });
+      const verifiedToast = (await page2.locator("[data-sonner-toast]").first().innerText()).trim();
 
       expect(missingToast).toBe(verifiedToast);
     } finally {
+      await ctx1.close();
+      await ctx2.close();
       await removeSyntheticUser(verifiedUser.id);
     }
   });
