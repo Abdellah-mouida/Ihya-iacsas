@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check i18n parity
+        run: npm run check:i18n
+
+      - name: Production dependency audit (fail on critical)
+        run: npm audit --omit=dev --audit-level=critical
+
+      - name: Production build
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          AUTH_SECRET: ci-placeholder-auth-secret-minimum-32-chars
+          OTP_SECRET: ci-placeholder-otp-secret-minimum-32-chars
+          API_TOKEN_SECRET: ci-placeholder-api-token-secret-32-chars
+          NEXT_PUBLIC_APP_URL: https://example.invalid
+        run: npm run build
