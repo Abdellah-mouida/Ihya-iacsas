@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 
 import { TERMS_VERSION } from "../src/lib/terms";
 import { assertDevBranchDatabase } from "./helpers/dev-guard";
+import { createRuntimeTestPassword } from "./helpers/synthetic-user";
 
 assertDevBranchDatabase("One texture everywhere T3");
 const prisma = new PrismaClient();
@@ -57,8 +58,8 @@ test.describe("19-T3: One global texture across every route and theme", () => {
     browser,
   }) => {
     const suffix = `${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
-    const adminPassword = crypto.randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
-    const onboardPassword = crypto.randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
+    const adminPassword = createRuntimeTestPassword();
+    const onboardPassword = createRuntimeTestPassword();
 
     const [adminUser, onboardingUser, album] = await Promise.all([
       prisma.user.create({

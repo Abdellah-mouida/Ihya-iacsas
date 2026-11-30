@@ -45,9 +45,7 @@ export default async function EventsPage() {
       (locale === "ar" ? ev.descriptionAr : ev.descriptionEn || ev.descriptionAr) || undefined,
     startDate: ev.date,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    eventStatus: ev.ended
-      ? "https://schema.org/EventScheduled"
-      : "https://schema.org/EventScheduled",
+    eventStatus: "https://schema.org/EventScheduled",
     location: {
       "@type": "Place",
       name: ev.location,

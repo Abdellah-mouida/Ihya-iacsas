@@ -5,6 +5,10 @@ import { prisma } from "../../src/lib/prisma";
 import { TERMS_VERSION } from "../../src/lib/terms";
 import { assertDevBranchDatabase } from "./dev-guard";
 
+export function createRuntimeTestPassword(): string {
+  return randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
+}
+
 /** Creates a throwaway credential account in the explicitly guarded Neon dev branch. */
 export async function createSyntheticUser(context = "Synthetic test account") {
   assertDevBranchDatabase(context);

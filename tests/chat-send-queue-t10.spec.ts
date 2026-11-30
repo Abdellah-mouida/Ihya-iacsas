@@ -5,6 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { checkTokenBucket } from "../src/lib/rate-limit";
 import { decryptMessage, loadKeyringFromEnv } from "../src/lib/chat/crypto-core";
 import { assertDevBranchDatabase } from "./helpers/dev-guard";
+import { createRuntimeTestPassword } from "./helpers/synthetic-user";
 
 assertDevBranchDatabase("Chat send queue & token bucket T10");
 
@@ -35,7 +36,7 @@ async function restoreChatEnabled(prev: string | null) {
 async function createUser(label: string) {
   const suffix = `${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
   const email = `queue-t10-${label.toLowerCase()}-${suffix}@example.test`;
-  const password = crypto.randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
+  const password = createRuntimeTestPassword();
   const passwordHash = await bcrypt.hash(password, 6);
   const name = `Queue_${label}_${suffix.slice(-4)}`;
   const user = await prisma.user.create({

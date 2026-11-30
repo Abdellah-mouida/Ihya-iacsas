@@ -8,6 +8,7 @@ import { ForbiddenError } from "../src/lib/permissions";
 import { createAlbumForActor, listAlbums, getAlbumBySlug } from "../src/lib/services/albums";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { assertDevBranchDatabase } from "./helpers/dev-guard";
+import { createRuntimeTestPassword } from "./helpers/synthetic-user";
 
 assertDevBranchDatabase("Security gallery/albums T5");
 const prisma = new PrismaClient();
@@ -20,9 +21,9 @@ test.describe("19-T5: Gallery & albums draft visibility, mustChangePassword, and
     request,
   }) => {
     const suffix = `${Date.now()}-${crypto.randomBytes(2).toString("hex")}`;
-    const modPassword = crypto.randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
-    const tempPassword = crypto.randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
-    const userPassword = crypto.randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
+    const modPassword = createRuntimeTestPassword();
+    const tempPassword = createRuntimeTestPassword();
+    const userPassword = createRuntimeTestPassword();
 
     const [modUser, tempAdmin, regularUser] = await Promise.all([
       prisma.user.create({

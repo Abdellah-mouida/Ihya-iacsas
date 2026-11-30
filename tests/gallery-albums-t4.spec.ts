@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { groupGalleryPhotosByDate } from "../src/lib/gallery-date-groups";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { assertDevBranchDatabase } from "./helpers/dev-guard";
+import { createRuntimeTestPassword } from "./helpers/synthetic-user";
 
 assertDevBranchDatabase("Phone gallery & albums T4");
 
@@ -13,7 +14,7 @@ const prisma = new PrismaClient();
 async function createUserWithRole(role: "ADMIN" | "MODERATOR" | "USER") {
   const suffix = `${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
   const email = `t4-${role.toLowerCase()}-${suffix}@example.test`;
-  const password = crypto.randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
+  const password = createRuntimeTestPassword();
   const user = await prisma.user.create({
     data: {
       email,

@@ -25,7 +25,17 @@ export async function POST(
 
   let parsedAt: string | undefined;
   try {
+    const contentLengthHeader = request.headers.get("content-length");
+    if (contentLengthHeader) {
+      const declared = Number(contentLengthHeader);
+      if (Number.isFinite(declared) && declared > 16 * 1024) {
+        return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+      }
+    }
     const text = await request.text();
+    if (Buffer.byteLength(text, "utf8") > 16 * 1024) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
     if (text.trim()) {
       const parsed = deliveredSchema.safeParse(JSON.parse(text));
       if (!parsed.success) {
