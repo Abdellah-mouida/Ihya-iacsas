@@ -21,15 +21,72 @@ export interface UsersActor {
   email?: string | null;
 }
 
+function stripTagBlock(input: string, tag: "script" | "style"): string {
+  const openToken = `<${tag}`;
+  const closeToken = `</${tag}>`;
+  const lower = input.toLowerCase();
+  let out = "";
+  let pos = 0;
+
+  while (pos < input.length) {
+    const start = lower.indexOf(openToken, pos);
+    if (start === -1) {
+      out += input.slice(pos);
+      break;
+    }
+    const nextChar = lower[start + openToken.length] ?? "";
+    if (nextChar && nextChar !== ">" && nextChar !== "/" && !/\s/.test(nextChar)) {
+      out += input.slice(pos, start + openToken.length);
+      pos = start + openToken.length;
+      continue;
+    }
+    out += input.slice(pos, start);
+    const openEnd = lower.indexOf(">", start + openToken.length);
+    if (openEnd === -1) {
+      out += input.slice(start);
+      break;
+    }
+    const closeStart = lower.indexOf(closeToken, openEnd + 1);
+    if (closeStart === -1) {
+      out += input.slice(start);
+      break;
+    }
+    pos = closeStart + closeToken.length;
+  }
+
+  return out;
+}
+
+function stripHtmlTagsLinear(input: string): string {
+  let out = "";
+  let pos = 0;
+
+  while (pos < input.length) {
+    const lt = input.indexOf("<", pos);
+    if (lt === -1) {
+      out += input.slice(pos);
+      break;
+    }
+    const gt = input.indexOf(">", lt + 1);
+    if (gt === -1) {
+      out += input.slice(pos);
+      break;
+    }
+    out += input.slice(pos, lt);
+    pos = gt + 1;
+  }
+
+  return out;
+}
+
 export function sanitizePlainText(
   input: unknown,
   options?: { preserveNewlines?: boolean },
 ): string {
   if (typeof input !== "string") return "";
-  let cleaned = input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
-    .replace(/<[^>]*>/g, "");
+  let cleaned = stripHtmlTagsLinear(
+    stripTagBlock(stripTagBlock(input, "script"), "style"),
+  );
   if (options?.preserveNewlines) {
     cleaned = cleaned
       .replace(/\r\n?/g, "\n")
