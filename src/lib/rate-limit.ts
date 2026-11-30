@@ -183,6 +183,6 @@ export async function clearRateLimit(key: string): Promise<void> {
   try {
     await prisma.rateLimit.deleteMany({ where: { key } });
   } catch {
-    // ignore
+    // Ignore if record does not exist
   }
 }

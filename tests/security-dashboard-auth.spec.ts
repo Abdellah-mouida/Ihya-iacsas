@@ -76,15 +76,15 @@ test.describe("IHY-SEC-002: Dashboard booking exposure authorization", () => {
   test("rejects anonymous, USER, and MODERATOR actors while returning only minimal fields to ADMIN", async ({
     request,
   }) => {
-    await expect(fetchDashboardStatsForActor(null)).rejects.toThrow(
+    await expect(fetchDashboardStatsForActor(null)).rejects.toBeInstanceOf(
       UnauthorizedError,
     );
     await expect(
       fetchDashboardStatsForActor({ id: "u-1", role: "USER" }),
-    ).rejects.toThrow(ForbiddenError);
+    ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(
       fetchDashboardStatsForActor({ id: "u-mod", role: "MODERATOR" }),
-    ).rejects.toThrow(ForbiddenError);
+    ).rejects.toBeInstanceOf(ForbiddenError);
 
     const res = await fetchDashboardStatsForActor({ id: "u-admin", role: "ADMIN" });
     expect(res.stats.totalBookingsCount).toBeGreaterThanOrEqual(1);
