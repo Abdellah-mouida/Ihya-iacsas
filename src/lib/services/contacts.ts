@@ -70,14 +70,14 @@ export async function listContactMessagesForActor(
   if (!actor?.id) throw new UnauthorizedError();
   if (!can(actor.role, "contacts:view")) throw new ForbiddenError();
 
-  const take = options?.take ? Math.min(100, Math.max(1, options.take)) : undefined;
-  const skip = options?.skip ? Math.max(0, options.skip) : undefined;
+  const take = options?.take ? Math.min(100, Math.max(1, options.take)) : 100;
+  const skip = options?.skip ? Math.max(0, options.skip) : 0;
 
   const [messages, total] = await Promise.all([
     prisma.contactMessage.findMany({
       orderBy: { createdAt: "desc" },
-      ...(skip !== undefined ? { skip } : {}),
-      ...(take !== undefined ? { take } : {}),
+      skip,
+      take,
     }),
     prisma.contactMessage.count(),
   ]);

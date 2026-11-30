@@ -100,6 +100,7 @@ export async function reportMessage(params: {
       ciphertext: true,
       nonce: true,
       keyVersion: true,
+      keyEpoch: true,
       deletedAt: true,
       conversation: {
         select: { type: true },
@@ -152,6 +153,7 @@ export async function reportMessage(params: {
       ciphertext: message.ciphertext,
       nonce: message.nonce,
       keyVersion: message.keyVersion,
+      keyEpoch: message.keyEpoch,
       conversationId: message.conversationId,
       messageId: message.id,
       senderId: messageSenderAad,

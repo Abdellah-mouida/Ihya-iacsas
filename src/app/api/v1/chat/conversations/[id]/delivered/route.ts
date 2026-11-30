@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { handleCorsPreflight, withV1 } from "@/lib/api/v1/cors";
-import { ApiError, jsonOk } from "@/lib/api/v1/errors";
+import { ApiError, jsonOk, parseOptionalJsonBody } from "@/lib/api/v1/errors";
 import { requireApiActor } from "@/lib/api/v1/guard";
 import { markConversationDelivered } from "@/lib/chat/messages";
 
@@ -26,23 +26,8 @@ export async function POST(
       throw new ApiError(404, "NOT_FOUND", "Conversation not found");
     }
 
-    let parsedAt: string | undefined;
-    const text = await request.text();
-    if (text.trim()) {
-      let json: unknown;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        throw new ApiError(400, "INVALID_JSON", "Invalid JSON request body");
-      }
-      const parsed = deliveredSchema.safeParse(json);
-      if (!parsed.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Validation failed", {
-          details: parsed.error.flatten().fieldErrors,
-        });
-      }
-      parsedAt = parsed.data.at;
-    }
+    const parsed = await parseOptionalJsonBody(request, deliveredSchema);
+    const parsedAt = parsed?.at;
 
     const lastDeliveredAt = await markConversationDelivered({
       userId: actor.id,

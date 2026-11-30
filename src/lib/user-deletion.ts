@@ -133,6 +133,7 @@ export async function deleteUserAccount({
         ciphertext: true,
         nonce: true,
         keyVersion: true,
+        keyEpoch: true,
       },
     });
     if (activeMessages.length > 0) {
@@ -150,6 +151,7 @@ export async function deleteUserAccount({
             ciphertext: msg.ciphertext,
             nonce: msg.nonce,
             keyVersion: msg.keyVersion,
+            keyEpoch: msg.keyEpoch,
             conversationId: msg.conversationId,
             messageId: msg.id,
             senderId: targetUserId,
@@ -162,6 +164,7 @@ export async function deleteUserAccount({
             conversationId: msg.conversationId,
             messageId: msg.id,
             senderId: "anonymized",
+            keyEpoch: msg.keyEpoch,
           },
           keyring,
         );
@@ -173,6 +176,7 @@ export async function deleteUserAccount({
             ciphertext: reencrypted.ciphertext,
             nonce: reencrypted.nonce,
             keyVersion: reencrypted.keyVersion,
+            keyEpoch: reencrypted.keyEpoch,
           },
         });
       }
