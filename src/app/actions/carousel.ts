@@ -15,6 +15,9 @@ import {
 
 export async function getCarouselPosts(onlyActive = false) {
   try {
+    if (!onlyActive) {
+      await requirePermission("carousel:manage");
+    }
     const posts = await prisma.carouselPost.findMany({
       where: onlyActive ? { active: true } : undefined,
       orderBy: { order: "asc" },
@@ -79,7 +82,8 @@ export async function createCarouselPost(formData: FormData) {
       return { success: false, error: "Please select an image file to upload or enter an Image URL." };
     }
 
-    const order = orderStr ? parseInt(orderStr, 10) : 0;
+    const parsedOrder = orderStr ? Number.parseInt(orderStr, 10) : 0;
+    const order = Number.isInteger(parsedOrder) && parsedOrder >= 0 ? parsedOrder : 0;
     const active = activeStr === "true" || activeStr === "on";
 
     const post = await prisma.carouselPost.create({
@@ -150,7 +154,11 @@ export async function updateCarouselPost(id: string, formData: FormData) {
     } = {};
 
     if (orderStr !== null && orderStr !== undefined && orderStr !== "") {
-      dataToUpdate.order = parseInt(orderStr, 10);
+      const parsedOrder = Number.parseInt(orderStr, 10);
+      if (!Number.isInteger(parsedOrder) || parsedOrder < 0) {
+        return { success: false, error: "Invalid display order." };
+      }
+      dataToUpdate.order = parsedOrder;
     }
 
     if (activeStr !== null && activeStr !== undefined) {

@@ -115,13 +115,69 @@ export function handleApiError(err: unknown): NextResponse {
   return jsonError(500, "INTERNAL_ERROR", "An unexpected error occurred");
 }
 
+export const DEFAULT_MAX_JSON_BYTES = 256 * 1024;
+
+export async function readJsonTextWithLimit(
+  request: Request,
+  maxBytes: number = DEFAULT_MAX_JSON_BYTES,
+): Promise<string> {
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      throw new ApiError(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        "Request payload exceeds the maximum allowed size",
+      );
+    }
+  }
+
+  const rawText = await request.text();
+  if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
+    throw new ApiError(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "Request payload exceeds the maximum allowed size",
+    );
+  }
+  return rawText;
+}
+
 export async function parseJsonBody<T>(
   request: Request,
   schema: ZodType<T>,
+  options?: { maxBytes?: number },
 ): Promise<T> {
+  const rawText = await readJsonTextWithLimit(request, options?.maxBytes);
   let raw: unknown;
   try {
-    raw = await request.json();
+    raw = JSON.parse(rawText);
+  } catch {
+    throw new ApiError(400, "INVALID_JSON", "Request body must be valid JSON");
+  }
+
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Invalid request payload", {
+      details: formatZodIssues(parsed.error),
+    });
+  }
+  return parsed.data;
+}
+
+export async function parseOptionalJsonBody<T>(
+  request: Request,
+  schema: ZodType<T>,
+  options?: { maxBytes?: number },
+): Promise<T | null> {
+  const rawText = await readJsonTextWithLimit(request, options?.maxBytes);
+  if (!rawText.trim()) {
+    return null;
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(rawText);
   } catch {
     throw new ApiError(400, "INVALID_JSON", "Request body must be valid JSON");
   }
