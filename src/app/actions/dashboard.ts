@@ -5,7 +5,7 @@ import { fetchDashboardStatsForActor } from "@/lib/services/dashboard";
 
 export async function getDashboardStats(locale = "ar") {
   try {
-    const user = await requirePermission("bookings:view");
+    const user = await requirePermission("dashboard:stats");
     const data = await fetchDashboardStatsForActor({
       id: user.id,
       role: user.role,

@@ -14,7 +14,8 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 
 import { getDashboardStats } from "@/app/actions/dashboard";
@@ -46,11 +47,17 @@ type RecentBooking = {
 
 export default function AdminOverviewPage() {
   const { locale, t } = useLocale();
+  const { data: session, status } = useSession();
+  const isAdmin = session?.user?.role === "ADMIN";
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<StatsData | null>(null);
   const [recentBookings, setRecentBookings] = useState<RecentBooking[]>([]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    if (!isAdmin) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const res = await getDashboardStats(locale);
     if (res.success && res.stats) {
@@ -60,13 +67,14 @@ export default function AdminOverviewPage() {
       toast.error(res.error);
     }
     setLoading(false);
-  };
+  }, [isAdmin, locale]);
 
   useEffect(() => {
-    // This async loader refreshes data when the selected locale changes.
+    if (status === "loading") return;
+    // This async loader refreshes data when the selected locale or session role resolves.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
-  }, [locale]);
+  }, [loadData, status]);
 
   const statCards = [
     {
@@ -129,56 +137,60 @@ export default function AdminOverviewPage() {
           </p>
         </div>
 
-        <Button
-          onClick={loadData}
-          disabled={loading}
-          variant="outline"
-          className="rounded-xl glass gap-2 shrink-0 self-start sm:self-auto h-10 px-4 text-sm font-semibold"
-        >
-          <RefreshCw className={`size-4 shrink-0 ${loading ? "animate-spin" : ""}`} />
-          <span className="whitespace-nowrap">
-            {locale === "ar" ? "تحديث البيانات" : "Refresh"}
-          </span>
-        </Button>
+        {isAdmin && (
+          <Button
+            onClick={loadData}
+            disabled={loading}
+            variant="outline"
+            className="rounded-xl glass gap-2 shrink-0 self-start sm:self-auto h-10 px-4 text-sm font-semibold"
+          >
+            <RefreshCw className={`size-4 shrink-0 ${loading ? "animate-spin" : ""}`} />
+            <span className="whitespace-nowrap">
+              {locale === "ar" ? "تحديث البيانات" : "Refresh"}
+            </span>
+          </Button>
+        )}
       </div>
 
       {/* Metric Cards Grid */}
-      <div data-rb="MagicBento" className={`${rbStyles.magicBento} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6`}>
-        {statCards.map((card, i) => {
-          const Icon = card.icon;
-          return (
-            <motion.div
-              key={card.title}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.08 }}
-            >
-              <Link
-                href={card.href}
-                className="group relative block glass rounded-2xl p-5 shadow-layered border border-border/60 transition-all duration-300 hover:-translate-y-1 hover:border-brass/40"
+      {isAdmin ? (
+        <div data-rb="MagicBento" className={`${rbStyles.magicBento} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6`}>
+          {statCards.map((card, i) => {
+            const Icon = card.icon;
+            return (
+              <motion.div
+                key={card.title}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.08 }}
               >
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-semibold text-muted-foreground whitespace-nowrap">
-                    {card.title}
-                  </span>
-                  <div className={`p-2.5 rounded-xl border shrink-0 ${card.color}`}>
-                    <Icon className="size-5 shrink-0" />
+                <Link
+                  href={card.href}
+                  className="group relative block glass rounded-2xl p-5 shadow-layered border border-border/60 transition-all duration-300 hover:-translate-y-1 hover:border-brass/40"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-sm font-semibold text-muted-foreground whitespace-nowrap">
+                      {card.title}
+                    </span>
+                    <div className={`p-2.5 rounded-xl border shrink-0 ${card.color}`}>
+                      <Icon className="size-5 shrink-0" />
+                    </div>
                   </div>
-                </div>
 
-                <div className="font-heading text-3xl font-extrabold text-foreground tracking-tight">
-                  {card.value}
-                </div>
+                  <div className="font-heading text-3xl font-extrabold text-foreground tracking-tight">
+                    {card.value}
+                  </div>
 
-                <p className="text-xs text-muted-foreground mt-2 flex items-center justify-between">
-                  <span className="truncate">{card.subtext}</span>
-                  <ArrowRight className="size-3.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-brass rtl:rotate-180" />
-                </p>
-              </Link>
-            </motion.div>
-          );
-        })}
-      </div>
+                  <p className="text-xs text-muted-foreground mt-2 flex items-center justify-between">
+                    <span className="truncate">{card.subtext}</span>
+                    <ArrowRight className="size-3.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-brass rtl:rotate-180" />
+                  </p>
+                </Link>
+              </motion.div>
+            );
+          })}
+        </div>
+      ) : null}
 
       {/* Quick Action Banner */}
       <div className="glass-strong rounded-2xl p-6 shadow-layered border border-brass/30 bg-gradient-to-r from-brass/10 via-background to-background flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -215,7 +227,8 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
-      {/* Recent Bookings Table Preview */}
+      {/* Recent Bookings Table Preview (ADMIN only) */}
+      {isAdmin && (
       <div className="glass rounded-2xl p-6 border border-border/60 shadow-layered space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -292,6 +305,7 @@ export default function AdminOverviewPage() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

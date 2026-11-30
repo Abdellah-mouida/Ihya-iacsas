@@ -10,7 +10,7 @@ export async function fetchDashboardStatsForActor(actor: DashboardActor | null) 
   if (!actor?.id) {
     throw new UnauthorizedError();
   }
-  if (!can(actor.role, "bookings:view")) {
+  if (!can(actor.role, "dashboard:stats")) {
     throw new ForbiddenError();
   }
 
