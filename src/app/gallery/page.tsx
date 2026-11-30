@@ -26,11 +26,15 @@ export default async function GalleryPage({
   const initialView = params.view === "albums" ? "albums" : "photos";
 
   const session = await auth().catch(() => null);
-  const canManageAlbums = can(session?.user?.role, "albums:manage");
+  const actor =
+    session?.user?.id && !session.user.mustChangePassword
+      ? { id: session.user.id, role: session.user.role }
+      : null;
+  const canManageAlbums = Boolean(actor && can(actor.role, "albums:manage"));
 
   const [photoPage, albumsPage] = await Promise.all([
     listPublicGalleryPhotosByCursor({ limit: 60 }),
-    listAlbums({ includeDrafts: canManageAlbums }),
+    listAlbums({ actor, includeDrafts: canManageAlbums }),
   ]);
 
   return (

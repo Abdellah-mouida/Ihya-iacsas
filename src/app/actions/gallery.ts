@@ -108,6 +108,12 @@ export async function createGalleryPhoto(formData: FormData) {
         error: "Both Arabic and English captions are required.",
       };
     }
+    if (captionAr.length > 500 || captionEn.length > 500) {
+      return {
+        success: false,
+        error: "Captions must be 500 characters or fewer.",
+      };
+    }
 
     if (file && file.size > 8 * 1024 * 1024) {
       return { success: false, error: "Image file size exceeds the 8MB limit." };
@@ -184,6 +190,12 @@ export async function updateGalleryPhoto(id: string, formData: FormData) {
       return {
         success: false,
         error: "Both Arabic and English captions are required.",
+      };
+    }
+    if (captionAr.length > 500 || captionEn.length > 500) {
+      return {
+        success: false,
+        error: "Captions must be 500 characters or fewer.",
       };
     }
 

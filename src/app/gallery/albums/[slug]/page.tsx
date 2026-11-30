@@ -17,9 +17,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const session = await auth().catch(() => null);
+  const actor =
+    session?.user?.id && !session.user.mustChangePassword
+      ? { id: session.user.id, role: session.user.role }
+      : null;
+  const canManageAlbums = Boolean(actor && can(actor.role, "albums:manage"));
   const res = await getAlbumBySlug({
     slug,
-    includeDrafts: can(session?.user?.role, "albums:manage"),
+    actor,
+    includeDrafts: canManageAlbums,
     limit: 1,
   }).catch(() => null);
 
@@ -42,9 +48,14 @@ export default async function AlbumDetailPage({
 }) {
   const { slug } = await params;
   const session = await auth().catch(() => null);
+  const actor =
+    session?.user?.id && !session.user.mustChangePassword
+      ? { id: session.user.id, role: session.user.role }
+      : null;
   const res = await getAlbumBySlug({
     slug,
-    includeDrafts: can(session?.user?.role, "albums:manage"),
+    actor,
+    includeDrafts: Boolean(actor && can(actor.role, "albums:manage")),
     limit: 60,
   });
 
