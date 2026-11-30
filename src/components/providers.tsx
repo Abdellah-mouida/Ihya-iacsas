@@ -43,7 +43,13 @@ function NetworkStatusListener() {
   return null;
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({
+  children,
+  nonce,
+}: {
+  children: ReactNode;
+  nonce?: string;
+}) {
   const [ToasterComp, setToasterComp] = useState<ComponentType<ToasterProps> | null>(null);
 
   // Load toast + toaster together after initial paint without blocking critical bundle
@@ -94,7 +100,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <SessionProvider refetchOnWindowFocus={false}>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
         <LocaleProvider>
           <NetworkStatusListener />
           {children}

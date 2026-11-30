@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Montserrat, Noto_Kufi_Arabic } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -39,6 +40,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const SpeedInsightsComp =
     process.env.VERCEL_ENV === "production"
       ? (await import("@vercel/speed-insights/next")).SpeedInsights
@@ -55,6 +57,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `(function(){try{
 var l=localStorage.getItem('ihyaa-locale');
@@ -90,14 +93,14 @@ if(!rm){
 }catch(e){}})();`,
           }}
         />
-        <DynamicThemeStyles />
+        <DynamicThemeStyles nonce={nonce} />
       </head>
       <body className="min-h-dvh bg-background text-foreground overflow-x-hidden">
         <ThemeMetaColor />
         <SiteAtmosphere />
         <SitePointerGlow />
         <div className="relative z-10">
-          <Providers>
+          <Providers nonce={nonce}>
             <RouteHistoryTracker />
             {children}
           </Providers>

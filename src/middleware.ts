@@ -124,6 +124,38 @@ function isCrossOriginApiMutation(request: NextRequest): boolean {
   }
 }
 
+function generateCspNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function buildPageCspHeader(request: NextRequest, nonce: string): string {
+  const isDev = process.env.NODE_ENV !== "production";
+  const isHttps =
+    request.nextUrl.protocol === "https:" ||
+    request.headers.get("x-forwarded-proto") === "https:" ||
+    process.env.VERCEL === "1";
+
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com",
+    "font-src 'self' data:",
+    "connect-src 'self' https://*.ably.io wss://*.ably.io https://*.ably-realtime.com wss://*.ably-realtime.com https://res.cloudinary.com",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https://accounts.google.com",
+    ...(isHttps ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -138,6 +170,34 @@ export async function middleware(request: NextRequest) {
     );
   }
 
+  const isApiRoute = pathname.startsWith("/api/");
+  const nonce = isApiRoute ? "" : generateCspNonce();
+  const cspHeader = isApiRoute ? "" : buildPageCspHeader(request, nonce);
+
+  const nextWithPageCsp = () => {
+    if (isApiRoute) return NextResponse.next();
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-nonce", nonce);
+    requestHeaders.set("Content-Security-Policy", cspHeader);
+    const response = NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    });
+    response.headers.set("Content-Security-Policy", cspHeader);
+    return response;
+  };
+
+  const redirectWithCsp = (url: URL | string, status?: number) => {
+    const response = status
+      ? NextResponse.redirect(url, status)
+      : NextResponse.redirect(url);
+    if (cspHeader) {
+      response.headers.set("Content-Security-Policy", cspHeader);
+    }
+    return response;
+  };
+
   // Legacy /account redirect -> /profile
   if (pathname === "/account" || pathname.startsWith("/account/")) {
     const profileUrl = new URL(
@@ -145,7 +205,7 @@ export async function middleware(request: NextRequest) {
       request.url,
     );
     profileUrl.search = request.nextUrl.search;
-    return NextResponse.redirect(profileUrl, 308);
+    return redirectWithCsp(profileUrl, 308);
   }
 
   // Legacy admin login URL redirect -> /login
@@ -156,10 +216,37 @@ export async function middleware(request: NextRequest) {
     const safeNext = isSafeRelativeUrl(rawNext) ? rawNext! : "/admin";
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("callbackUrl", safeNext);
-    return NextResponse.redirect(loginUrl);
+    return redirectWithCsp(loginUrl);
   }
 
   const token = await getAuthToken(request);
+
+  if (token?.mustChangePassword === true) {
+    if (isApiRoute) {
+      if (!pathname.startsWith("/api/auth")) {
+        return NextResponse.json(
+          { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" },
+          { status: 403 },
+        );
+      }
+      return NextResponse.next();
+    }
+
+    const isChangePasswordAllowedPage =
+      pathname === "/change-password" ||
+      pathname.startsWith("/change-password/") ||
+      pathname === "/403" ||
+      pathname === "/terms" ||
+      pathname === "/privacy" ||
+      pathname === "/signout" ||
+      pathname === "/sign-out";
+
+    if (!isChangePasswordAllowedPage) {
+      return redirectWithCsp(new URL("/change-password", request.url));
+    }
+    return nextWithPageCsp();
+  }
+
   const onboardingRedirect = decideOnboardingRedirect({
     pathname,
     search: request.nextUrl.search,
@@ -167,7 +254,7 @@ export async function middleware(request: NextRequest) {
     onboardingComplete: token?.onboardingComplete === true,
   });
   if (onboardingRedirect) {
-    return NextResponse.redirect(new URL(onboardingRedirect, request.url));
+    return redirectWithCsp(new URL(onboardingRedirect, request.url));
   }
 
   // 1. Check if user is already signed in on public auth routes
@@ -179,9 +266,9 @@ export async function middleware(request: NextRequest) {
     if (token) {
       const callbackUrl = request.nextUrl.searchParams.get("callbackUrl");
       const target = isSafeRelativeUrl(callbackUrl) ? callbackUrl! : "/";
-      return NextResponse.redirect(new URL(target, request.url));
+      return redirectWithCsp(new URL(target, request.url));
     }
-    return NextResponse.next();
+    return nextWithPageCsp();
   }
 
   // 2. Protected user routes (/settings, /profile, /change-password, /onboarding)
@@ -194,9 +281,9 @@ export async function middleware(request: NextRequest) {
       const loginUrl = new URL("/login", request.url);
       const callbackUrl = pathname + (request.nextUrl.search || "");
       loginUrl.searchParams.set("callbackUrl", callbackUrl);
-      return NextResponse.redirect(loginUrl);
+      return redirectWithCsp(loginUrl);
     }
-    return NextResponse.next();
+    return nextWithPageCsp();
   }
 
   // 3. Protected /admin routes
@@ -205,14 +292,14 @@ export async function middleware(request: NextRequest) {
       const loginUrl = new URL("/login", request.url);
       const callbackUrl = pathname + (request.nextUrl.search || "");
       loginUrl.searchParams.set("callbackUrl", callbackUrl);
-      return NextResponse.redirect(loginUrl);
+      return redirectWithCsp(loginUrl);
     }
 
     const role = token.role as string | undefined;
 
     // Regular users or unauthenticated roles cannot access admin -> real 403
     if (role !== "ADMIN" && role !== "MODERATOR") {
-      return NextResponse.redirect(new URL("/403", request.url));
+      return redirectWithCsp(new URL("/403", request.url));
     }
 
     // MODERATOR role has restricted access:
@@ -228,14 +315,14 @@ export async function middleware(request: NextRequest) {
         (r) => pathname === r || pathname.startsWith(r + "/"),
       );
       if (isRestricted) {
-        return NextResponse.redirect(new URL("/403", request.url));
+        return redirectWithCsp(new URL("/403", request.url));
       }
     }
 
-    return NextResponse.next();
+    return nextWithPageCsp();
   }
 
-  return NextResponse.next();
+  return nextWithPageCsp();
 }
 
 export const config = {
