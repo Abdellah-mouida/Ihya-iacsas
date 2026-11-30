@@ -91,7 +91,7 @@ All `/api/v1/*` responses default to `Cache-Control: no-store, max-age=0` except
        }
      }
      ```
-   - Note: If the user logged in with a temporary password issued by `/auth/forgot-password`, `mustChangePassword: true` is included. Prompt the user to call `POST /api/v1/auth/change-password`.
+   - Note: If the user logged in with a temporary password issued by `/auth/forgot-password`, `mustChangePassword: true`, `requiresPasswordChange: true`, and `refreshToken: null` are returned. The issued `accessToken` has `scope: "password_change_only"` (15m TTL) and is restricted to `POST /api/v1/auth/change-password` and `POST /api/v1/auth/logout`; all other `/api/v1/*` routes and `/api/v1/auth/refresh` return `403 PASSWORD_CHANGE_REQUIRED` until the user sets a new password and logs in again.
 4. **Google Native Sign-In (`POST /api/v1/auth/google`)**:
    - Obtain a Google OIDC `idToken` on-device via Credential Manager (Android) or GoogleSignIn SDK (iOS) using the **Web Client ID** as `serverClientId` / `requestIdToken` (or mobile client ID configured in `GOOGLE_ANDROID_CLIENT_ID` / `GOOGLE_IOS_CLIENT_ID` / `AUTH_GOOGLE_MOBILE_IDS`).
    - Request: `{ "idToken": "<google_id_token>", "deviceName": "iPhone 15", "platform": "ios" }`
@@ -181,7 +181,7 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 | `POST` | `/api/v1/auth/register` | Public | — | Body `{ name(2..100), email, password(8..200), termsAccepted(true), locale?("ar"\|"en") }` | `201` `{ registered: true, email, verificationRequired: true }` | `400`, `409`, `429`, `502` | `auth_signup:<ip>` / email |
 | `POST` | `/api/v1/auth/verify-email` | Public | — | Body `{ email, code(len 6), locale? }` | `200` `{ verified: true }` | `400`, `404`, `429` | IP + email OTP attempts |
 | `POST` | `/api/v1/auth/resend-otp` | Public | — | Body `{ email, locale? }` | `200` `{ sent: true }` | `400`, `404`, `429`, `502` | IP + email cooldown |
-| `POST` | `/api/v1/auth/login` | Public | Verified email | Body `{ email, password, deviceName?, platform?, locale? }` | `200` `{ tokenType, accessToken, accessTokenExpiresIn, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, sessionId, user, mustChangePassword? }` | `400`, `401`, `403`, `429` | `auth_login:<email>` `5/15m`; `api_login_ip:<ip>` `25/15m` |
+| `POST` | `/api/v1/auth/login` | Public | Verified email | Body `{ email, password, deviceName?, platform?, locale? }` | `200` `{ tokenType, accessToken, accessTokenExpiresIn, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, sessionId, user, mustChangePassword, requiresPasswordChange }` | `400`, `401`, `403`, `429` | `auth_login:<email>` `5/15m`; `api_login_ip:<ip>` `25/15m` |
 | `POST` | `/api/v1/auth/google` | Public | Google `email_verified` | Body `{ idToken, deviceName?, platform? }` | `200` `{ tokenType, accessToken, accessTokenExpiresIn, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, sessionId, user, isNewUser }` | `400`, `401`, `403`, `429`, `503` | `api_google_ip:<ip>` `20/15m` |
 | `POST` | `/api/v1/auth/refresh` | Refresh token | Active session | Body `{ refreshToken }` | `200` `{ tokenType, accessToken, accessTokenExpiresIn, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, sessionId }` | `400`, `401`, `429` | `api_refresh_ip:<ip>` `60/15m` |
 | `POST` | `/api/v1/auth/logout` | Optional Bearer | Own session | Body `{ refreshToken? }` | `200` `{ loggedOut: true }` | `400` | — |
@@ -332,8 +332,9 @@ To decrypt on-device:
    - Input bytes: `encryptedBytes || tagBytes` (concatenated ciphertext + 16-byte GCM auth tag, which is what Android `Cipher("AES/GCM/NoPadding")` and iOS `CryptoKit.AES.GCM.SealedBox` expect).
    - Fallback: If key lookup or decryption fails (e.g., key rotation race), fall back to `GET /api/v1/chat/messages/<id>`.
 
-### 5.3 Delivery & Read Acknowledgements
+### 5.3 Delivery, Read Acknowledgements & Send Queuing
 
+- **Ordered Queue & Burst Limits (`POST /api/v1/chat/messages`)**: Generate a stable `clientId` per outgoing message and send queued messages sequentially (FIFO) per conversation without blocking the composer while earlier messages are in flight. The server accepts idempotent `clientId` retries (`200`), enforces a per-(user, conversation) token bucket (`capacity: 10`, refill `~2/s`) plus `60/min` user cap, and enforces `12s` slow mode on `PUBLIC`.
 - When a non-`PUBLIC` message arrives over realtime (or is loaded on-device), call `POST /api/v1/chat/conversations/<id>/delivered` with `{ "at": "<iso>" }` (debounce ~200–500ms).
 - When the user opens/views the conversation, call `POST /api/v1/chat/conversations/<id>/read`.
 - For own messages in `DM` and `ROOM`:
@@ -344,6 +345,7 @@ To decrypt on-device:
 ### 5.4 Notifications
 
 - Poll `GET /api/v1/notifications/summary` on launch and listen on `user:<id>` for `notification.created` and `notifications.changed` events.
+- **Public chat activity**: `PUBLIC` chat messages never create `Notification` DB rows or push toasts; instead, `events:public` emits a coalesced `public.activity` signal (`<= 1` per 5s) to drive a lightweight unread dot.
 - Fetch paginated items with `GET /api/v1/notifications?cursor=<id>&limit=20&filter=all|unread`.
 - Mark single read (`PATCH /api/v1/notifications/<id>` `{ "read": true }`), mark all read (`PATCH /api/v1/notifications`), or delete (`DELETE /api/v1/notifications/<id>`).
 

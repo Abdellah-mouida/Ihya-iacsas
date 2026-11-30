@@ -54,7 +54,7 @@ All DB-backed user-facing surfaces stay live over the single per-tab realtime co
 | `conv:{id}` | Active members of conversation (DM/ROOM/PUBLIC) | `sendMessage`, `editMessage`, `deleteMessage`, `markConversationDelivered`, `markConversationRead`, `removeRoomMember`, `leaveRoom`, `setGlobalChatEnabled` | `ChatWorkspace`, `ChatConversationPane`, `NotificationRealtimeBridge` (grouped toast + delivery ack) |
 | `user:{id}` | Authenticated user (`id`) | `createMessageInvite`, `respondToMessageInvite`, `executeFriendAction` / `/api/chat/friends`, `setConversationMuted`, `notify`, `setNotificationReadState`, `markAllNotificationsRead`, booking mutations | `ChatWorkspace`, `NotificationsInbox`, `NotificationRealtimeBridge` (title + badges), `GlassNavbar`, `ProfileView`, `PublicProfileView` |
 | `presence:global` | Authenticated chat users | Connect/disconnect/heartbeat in `local-sse` or Ably | `ChatWorkspace`, `PublicProfileView` |
-| `events:public` | Authenticated sessions | `createEvent`, `updateEvent`, `toggleEventStatus`, `deleteEvent`, booking capacity changes | `OpenEvents`, `FeaturedEvent`, `GlassNavbar`, `ProfileView` |
+| `events:public` | Authenticated sessions | `createEvent`, `updateEvent`, `toggleEventStatus`, `deleteEvent`, booking capacity changes, coalesced public-chat `public.activity` (<=1 per 5s) | `OpenEvents`, `FeaturedEvent`, `GlassNavbar` (dot-only public chat indicator), `ProfileView` |
 | `admin:global` (topics `admin:bookings`, `admin:users`, `admin:moderation`) | `ADMIN` & `MODERATOR` sessions | Booking approvals/rejections/promotions/deletions, `updateUserRole`, `deleteOrAnonymizeUser`, `createMessageReport`, `resolveChatReport`, moderation actions, `setGlobalChatEnabled` | `/admin/bookings`, `/admin/users`, `/admin/moderation` |
 
 ---
@@ -121,7 +121,7 @@ ABLY_API_KEY=
   - Sensitive chat GET endpoints (`/api/chat/conversations`, `/api/chat/messages`, `/api/chat/messages/[id]`, `/api/chat/friends`, `/api/chat/users/search`, `/api/chat/realtime/token`, `/api/chat/realtime/backfill`, `/api/admin/moderation`) emit `Cache-Control: no-store, max-age=0`; `/u/[id]` and `/chat/invite/[token]` force dynamic rendering.
 - **Input Validation, XSS & Rate Limits**:
   - Strict `zod` schemas validate payloads and bounded IDs; `parseSafeMessageSegments` renders plain text + `http(s):` links only (`rel="noopener noreferrer"`), rejecting `javascript:` / `data:` / inline HTML.
-  - Atomic PostgreSQL `checkRateLimit` enforces friend request daily caps, prefix search limits (40/min), burst/minute message limits, `PUBLIC` slow mode (12s), invite brute-force throttling (30/5m), and report caps (15/24h).
+  - Atomic PostgreSQL `checkRateLimit` and `checkTokenBucket` enforce friend request daily caps, prefix search limits (40/min), burst token-bucket message limits (`MESSAGE_BUCKET_CAPACITY = 10`, refill `~2/s`, `60/min` user cap), `PUBLIC` slow mode (12s), invite brute-force throttling (30/5m), and report caps (15/24h). Client UI uses an ordered non-blocking per-conversation send queue with idempotent `clientId`s and warns on rapid bursts (`>= 10` sends in 3.5s).
 - **Secrets & Logs**:
   - `src/lib/chat/crypto.ts` is marked `import "server-only"`; message ciphertexts, nonces, invite tokens, and plaintexts are never logged to stdout or `AuditLog`.
 
@@ -156,4 +156,8 @@ All automated checks run exclusively against the Neon `dev` branch (`assertDevBr
 - `tests/chat-e2e-full.spec.ts` — Full 4-context multi-user E2E flow across desktop Amoled, 320px Arabic RTL phone, 2-core/2GB `data-perf="low"`, and Moderator sessions (1 test).
 - `tests/chat-realtime.spec.ts` — Two-context + Admin E2E suite verifying blind E2EE wire push latency, grouped chat toasts, document title unread prefix, live booking approval, delivered→seen ticks, live invite flip, and offline reconnect backfill (1 test).
 - `tests/chat-whatsapp-t4.spec.ts` — WhatsApp-grade UI suite verifying "Public chat" / "الدردشة العامة" rename, compact 320/360/390px DM headers, 5-min grouping + first-message tails, side action menu + Copy animation, self-hosted lazy emoji picker (`emoji-catalog.json`, 0 CDN requests), 1000-message windowing, and all 4 themes (1 test).
+- `tests/chat-dm-mobile-overflow.spec.ts` — Verifies 0 horizontal overflow on 320/360/390px viewports in DM conversations (long unbroken text, Arabic RTL, replies).
+- `tests/public-chat-dot-only-t7.spec.ts` — Verifies coalesced `public.activity` signal (`<= 1` per 5s), navbar dot-only indicator, zero toasts/title counts/DB notifications for public chat.
+- `tests/notifications-friend-actions-t9.spec.ts` — Verifies in-place friend-request Accept/Decline in notifications inbox with live state + unread count updates.
+- `tests/chat-send-queue-t10.spec.ts` — Verifies non-blocking FIFO per-conversation queue, offline burst recovery, idempotent `clientId`, and server token-bucket flood throttling.
 

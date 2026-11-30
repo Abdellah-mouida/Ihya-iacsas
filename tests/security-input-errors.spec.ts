@@ -63,6 +63,55 @@ test.describe("IHY-SEC-013: input bounds, contact rate limit, anti-enumeration, 
     }
   });
 
+  test("login and verify-email do not leak unverified or missing account status without valid credentials", async ({
+    request,
+  }) => {
+    const missingEmail = `enum-missing-${Date.now()}@example.test`;
+    const user = await createSyntheticUser("Unverified Enum User");
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerified: null },
+    });
+    const unverifiedEmail = user.email;
+    try {
+      const [missingLogin, unverifiedWrongPwLogin, unverifiedRightPwLogin] =
+        await Promise.all([
+          request.post("/api/v1/auth/login", {
+            data: { email: missingEmail, password: "WrongPassword123!" },
+          }),
+          request.post("/api/v1/auth/login", {
+            data: { email: unverifiedEmail, password: "WrongPassword123!" },
+          }),
+          request.post("/api/v1/auth/login", {
+            data: { email: unverifiedEmail, password: user.password },
+          }),
+        ]);
+
+      expect(missingLogin.status()).toBe(401);
+      expect(unverifiedWrongPwLogin.status()).toBe(401);
+      expect(await missingLogin.json()).toEqual(await unverifiedWrongPwLogin.json());
+
+      // Legitimate password still receives EMAIL_NOT_VERIFIED for verification flow
+      expect(unverifiedRightPwLogin.status()).toBe(403);
+      expect((await unverifiedRightPwLogin.json()).error.code).toBe("EMAIL_NOT_VERIFIED");
+
+      const [verifyMissing, verifyUnverified] = await Promise.all([
+        request.post("/api/v1/auth/verify-email", {
+          data: { email: missingEmail, code: "123456" },
+        }),
+        request.post("/api/v1/auth/verify-email", {
+          data: { email: unverifiedEmail, code: "123456" },
+        }),
+      ]);
+      expect(verifyMissing.status()).toBe(400);
+      expect(verifyUnverified.status()).toBe(400);
+      expect((await verifyMissing.json()).error.code).toBe("VERIFICATION_FAILED");
+      expect((await verifyUnverified.json()).error.code).toBe("VERIFICATION_FAILED");
+    } finally {
+      await removeSyntheticUser(user.id);
+    }
+  });
+
   test("contact form rejects oversized message and never stores it in DB", async ({ page }) => {
     const testEmail = `contact-sec-${Date.now()}@example.test`;
     try {

@@ -35,6 +35,7 @@ const SUITES = {
     "tests/security-otp-secret.spec.ts",
     "tests/security-rate-limit.spec.ts",
     "tests/security-session-revocation.spec.ts",
+    "tests/security-temp-password-bypass.spec.ts",
     "tests/security-upload-cloudinary.spec.ts",
   ],
   auth: [
