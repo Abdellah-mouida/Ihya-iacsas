@@ -40,7 +40,7 @@
     "react-day-picker": "^10.0.2",
     "react-dom": "19.2.8",
     "react-easy-crop": "^6.2.4",
-    "shadcn": "^4.19.0",
+    "shadcn": "^4.23.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.6.0",
     "three": "^0.185.1",
