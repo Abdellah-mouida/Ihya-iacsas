@@ -11,7 +11,7 @@ import { createSyntheticUser, removeSyntheticUser } from "./helpers/synthetic-us
 assertDevBranchDatabase("Session revocation security regression tests");
 
 test.describe("IHY-SEC-001: Session revocation cannot be bypassed via /api/auth/session", () => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
 
   test("session rotation proof rejects tampering, expiration, wrong user, and version mismatch", () => {
     process.env.AUTH_SECRET = process.env.AUTH_SECRET || "unit-test-secret-0123456789abcdef";

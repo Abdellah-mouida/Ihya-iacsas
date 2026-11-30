@@ -35,18 +35,20 @@ test.describe("IHY-SEC-013 & IHY-SEC-014: input bounds, contact rate limit, anti
       "x-vercel-forwarded-for": "203.0.113.5, 10.0.0.1",
       "x-forwarded-for": "1.2.3.4, 203.0.113.5",
     });
-    expect(extractClientIpFromHeaders(h1)).toBe("203.0.113.5");
+    // Without trusted-proxy opt-in, client-controlled forwarding headers are ignored.
+    expect(extractClientIpFromHeaders(h1)).toBe("127.0.0.1");
+    expect(extractClientIpFromHeaders(h1, { trustProxy: true })).toBe("203.0.113.5");
 
     const h2 = new Headers({
       "x-real-ip": "198.51.100.7",
       "x-forwarded-for": "1.2.3.4, 198.51.100.7",
     });
-    expect(extractClientIpFromHeaders(h2)).toBe("198.51.100.7");
+    expect(extractClientIpFromHeaders(h2, { trustProxy: true })).toBe("198.51.100.7");
 
     const h3 = new Headers({
       "x-forwarded-for": "9.9.9.9, 192.0.2.44",
     });
-    expect(extractClientIpFromHeaders(h3)).toBe("192.0.2.44");
+    expect(extractClientIpFromHeaders(h3, { trustProxy: true })).toBe("192.0.2.44");
 
     expect(extractClientIpFromHeaders(new Headers())).toBe("127.0.0.1");
   });
