@@ -11,6 +11,7 @@ import { findMoroccanCity } from "@/data/morocco";
 import { prisma } from "@/lib/prisma";
 import { safeRevalidatePath } from "@/lib/cache";
 import { cancelBookingForUser } from "@/lib/services/bookings";
+import { sanitizePlainText } from "@/lib/services/users";
 import {
   hasValidImageMagicBytes,
   isSafeLocalAssetPath,
@@ -75,23 +76,6 @@ export interface UserAccountData {
     friendCount: number;
   };
   bookings: AccountBookingItem[];
-}
-
-function sanitizePlainText(input: unknown, options?: { preserveNewlines?: boolean }): string {
-  if (typeof input !== "string") return "";
-  let cleaned = input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
-    .replace(/<[^>]*>/g, "");
-  if (options?.preserveNewlines) {
-    cleaned = cleaned
-      .replace(/\r\n?/g, "\n")
-      .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "")
-      .replace(/\n{4,}/g, "\n\n\n");
-  } else {
-    cleaned = cleaned.replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
-  }
-  return cleaned.trim();
 }
 
 function normalizeAsciiDigits(value: string): string {
