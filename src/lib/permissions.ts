@@ -11,6 +11,7 @@ export type Permission =
   | "bookings:manage"
   | "bookings:export"
   | "gallery:manage"
+  | "albums:manage"
   | "carousel:manage"
   | "contacts:view"
   | "contacts:manage"
@@ -32,6 +33,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "bookings:view",
     "bookings:manage",
     "gallery:manage",
+    "albums:manage",
     "carousel:manage",
     "contacts:view",
     "contacts:manage",
@@ -47,6 +49,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "bookings:manage",
     "bookings:export",
     "gallery:manage",
+    "albums:manage",
     "carousel:manage",
     "contacts:view",
     "contacts:manage",

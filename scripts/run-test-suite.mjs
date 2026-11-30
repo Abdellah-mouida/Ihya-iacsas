@@ -103,7 +103,7 @@ const SUITES = {
     "tests/error-pages.spec.ts",
     "tests/events-visual-fixes.spec.ts",
     "tests/four-themes-settings.spec.ts",
-    "tests/gallery-drift-columns.spec.ts",
+    "tests/gallery-albums-t4.spec.ts",
     "tests/gallery-low-power-t4.spec.ts",
     "tests/gallery-pagination.spec.ts",
     "tests/hero-image-shadow.spec.ts",

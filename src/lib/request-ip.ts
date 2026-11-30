@@ -120,3 +120,7 @@ export function extractClientIpFromHeaders(
 
   return peerIp ?? "127.0.0.1";
 }
+
+export function getClientIpFromRequest(request: Request): string {
+  return extractClientIpFromHeaders(request.headers);
+}

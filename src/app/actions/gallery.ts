@@ -10,6 +10,29 @@ import { resolveImageUrl } from "@/lib/content";
 import { readImageDimensions } from "@/lib/image-dimensions";
 import { safeActionError } from "@/lib/safe-error";
 import { hasValidImageMagicBytes, isSafePublicImageUrl } from "@/lib/upload-security";
+import { listPublicGalleryPhotosByCursor } from "@/lib/services/albums";
+
+export async function getPublicGalleryPhotosByCursor(cursor?: string | null, limit = 60) {
+  try {
+    const res = await listPublicGalleryPhotosByCursor({ cursor, limit });
+    return {
+      success: true as const,
+      photos: res.photos,
+      nextCursor: res.nextCursor,
+      hasMore: res.hasMore,
+      total: res.total,
+    };
+  } catch (error) {
+    console.error("Error fetching cursor gallery photos:", error);
+    return {
+      success: false as const,
+      photos: [],
+      nextCursor: null,
+      hasMore: false,
+      total: 0,
+    };
+  }
+}
 
 export async function getGalleryPhotos() {
   try {
@@ -137,6 +160,7 @@ export async function createGalleryPhoto(formData: FormData) {
 
     safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
 
@@ -253,6 +277,7 @@ export async function updateGalleryPhoto(id: string, formData: FormData) {
 
     safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
 
@@ -291,6 +316,7 @@ export async function deleteGalleryPhoto(id: string) {
 
     safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
 

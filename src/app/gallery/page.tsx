@@ -1,37 +1,54 @@
-import { randomInt } from "node:crypto";
 import type { Metadata } from "next";
 
 import { auth } from "@/auth";
-import { getPublicGalleryPhotos } from "@/app/actions/gallery";
 import { Footer } from "@/components/sections/footer";
-import { GalleryPageContent } from "@/components/sections/gallery-page-content";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
+import { PageTexture } from "@/components/common/page-texture";
+import { GalleryPageContent } from "@/components/sections/gallery-page-content";
+import { can } from "@/lib/permissions";
+import {
+  listAlbums,
+  listPublicGalleryPhotosByCursor,
+} from "@/lib/services/albums";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "معرض الصور — إحياء | Ihyaa Gallery",
-  description:
-    "توثيق بالصور لمسيرة وفعاليات برنامج إحياء الشبابي عبر فروع المملكة. Photo moments and activities of the Ihyaa youth program across Morocco.",
+  title: "المعرض | إحياء — Ihyaa Gallery",
+  description: "لحظات إحياء في مدن المغرب: لقاءات، ورشات، ورحلات شبابية.",
 };
 
-function createShuffleSeed() {
-  return randomInt(1, 1_000_000);
-}
+export default async function GalleryPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ view?: string }>;
+}) {
+  const params = (await searchParams) ?? {};
+  const initialView = params.view === "albums" ? "albums" : "photos";
 
-export default async function GalleryPage() {
-  const [session, gallery] = await Promise.all([auth(), getPublicGalleryPhotos(0, 60)]);
-  const shuffleSeed = createShuffleSeed();
+  const session = await auth().catch(() => null);
+  const canManageAlbums = can(session?.user?.role, "albums:manage");
+
+  const [photoPage, albumsPage] = await Promise.all([
+    listPublicGalleryPhotosByCursor({ limit: 60 }),
+    listAlbums({ includeDrafts: canManageAlbums }),
+  ]);
+
   return (
-    <>
-      <GlassNavbar initialSession={session} />
-      <main className="relative isolate flex min-h-screen flex-col overflow-hidden z-0">
-        <div className="relative z-10 flex flex-1 flex-col pt-24">
-          <GalleryPageContent
-            initialPhotos={gallery.success ? gallery.photos : []}
-            shuffleSeed={shuffleSeed}
-          />
-        </div>
+    <div className="relative isolate flex min-h-dvh flex-col bg-background text-foreground overflow-x-clip">
+      <PageTexture />
+      <GlassNavbar />
+      <main id="main-content" className="relative z-10 flex flex-1 flex-col pt-16">
+        <GalleryPageContent
+          initialPhotos={photoPage.photos}
+          initialCursor={photoPage.nextCursor}
+          initialHasMore={photoPage.hasMore}
+          totalPhotos={photoPage.total}
+          initialAlbums={albumsPage.albums}
+          initialView={initialView}
+        />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

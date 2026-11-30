@@ -81,16 +81,55 @@ model CarouselPost {
 }
 
 model GalleryPhoto {
-  id          String   @id @default(cuid())
-  imageUrl    String
-  imageWidth  Int?
-  imageHeight Int?
-  captionAr   String?
-  captionEn   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String       @id @default(cuid())
+  imageUrl       String
+  imageWidth     Int?
+  imageHeight    Int?
+  captionAr      String?
+  captionEn      String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  albums         AlbumPhoto[]
+  coverForAlbums Album[]      @relation("AlbumCoverPhoto")
 
   @@index([createdAt])
+  @@index([createdAt, id])
+}
+
+model Album {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  nameAr        String
+  nameEn        String?
+  descriptionAr String?       @db.Text
+  descriptionEn String?       @db.Text
+  coverPhotoId  String?
+  coverPhoto    GalleryPhoto? @relation("AlbumCoverPhoto", fields: [coverPhotoId], references: [id], onDelete: SetNull)
+  published     Boolean       @default(false)
+  sortOrder     Int           @default(0)
+  createdById   String?
+  createdBy     User?         @relation("AlbumsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  photos        AlbumPhoto[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([published, sortOrder, createdAt])
+  @@index([coverPhotoId])
+  @@index([createdById])
+}
+
+model AlbumPhoto {
+  id       String       @id @default(cuid())
+  albumId  String
+  photoId  String
+  position Int          @default(0)
+  addedAt  DateTime     @default(now())
+  album    Album        @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  photo    GalleryPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@unique([albumId, photoId])
+  @@index([albumId, position, addedAt])
+  @@index([photoId])
 }
 
 model Event {
@@ -216,6 +255,7 @@ model User {
   bookings                Booking[]
   auditLogs               AuditLog[]
   branchesCreated         Branch[]
+  albumsCreated           Album[]              @relation("AlbumsCreated")
   friendshipsSent         Friendship[]         @relation("FriendshipRequester")
   friendshipsReceived     Friendship[]         @relation("FriendshipAddressee")
   blocksInitiated         Block[]              @relation("BlockBlocker")

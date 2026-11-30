@@ -202,11 +202,11 @@ test.describe("Admin Polish, Contacts, Navbar Theme & Error Pages", () => {
     await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 10000 });
 
     // Verify at least one photo card is present
-    const photoButtons = page.locator("section button");
+    const photoButtons = page.locator('[data-testid="phone-gallery-root"] button[data-gallery-card]');
     await expect(photoButtons.first()).toBeVisible({ timeout: 15000 });
 
-    // Click photo to open lightbox (DriftColumns continuously animates)
-    await photoButtons.first().click({ force: true });
+    // Click photo to open lightbox
+    await photoButtons.first().click();
     const dialog = page.locator('[role="dialog"]');
     await expect(dialog).toBeVisible();
 

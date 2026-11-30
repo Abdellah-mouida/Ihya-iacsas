@@ -164,13 +164,13 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 1. **Page-based** (`/events`, `/gallery`, `/bookings?scope=admin`, `/admin/users`, `/admin/contacts`):
    - Query: `?page=1&limit=20` (clamped: `page >= 1`, `limit <= maxLimit`).
    - Response includes `pagination: { page, limit, total, totalPages }`.
-2. **Cursor-based** (`/notifications`, `/chat/messages`, `/chat/realtime/backfill`):
-   - Query: `?cursor=<id>&limit=30` (clamped).
+2. **Cursor-based** (`/gallery/photos`, `/gallery/albums/[slug]`, `/notifications`, `/chat/messages`, `/chat/realtime/backfill`):
+   - Query: `?cursor=<opaque>&limit=30` (clamped; `/gallery/*` max `60`).
    - Response includes `nextCursor` and `hasMore` (or `nextCursor` only on `/notifications`).
 
 ---
 
-## 4. Complete Endpoint Reference (73 `/api/v1/*` Routes + 2 App-Link Routes)
+## 4. Complete Endpoint Reference (76 `/api/v1/*` Routes + 2 App-Link Routes)
 
 > Note: Every `/api/v1/*` route also handles `OPTIONS` for CORS preflight.
 
@@ -227,7 +227,10 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 
 | Method | Path | Authentication | Permission | Request params and body | Response | Errors | Rate limit |
 |---|---|---|---|---|---|---|---|
-| `GET` | `/api/v1/gallery` | Public | Public | Query `?page=1&limit=12` (`max 48`) | `200` `{ photos, pagination }` (cached `60s`) | — | — |
+| `GET` | `/api/v1/gallery` | Public | Public | Query `?page=1&limit=12` (`max 48`) | `200` `{ photos, pagination }` (cached `60s`) | `429` | `gallery_public:<ip>` `120/60s` |
+| `GET` | `/api/v1/gallery/photos` | Public | Public | Query `?cursor=<opaque>&limit=60` (`max 60`, newest-first upload date) | `200` `{ photos, nextCursor, hasMore, total }` (cached `60s`) | `400`, `429` | `gallery_photos:<ip>` `120/60s` |
+| `GET` | `/api/v1/gallery/albums` | Public | Public (drafts hidden) | None | `200` `{ albums }` (cached `60s`) | `429` | `gallery_albums:<ip>` `120/60s` |
+| `GET` | `/api/v1/gallery/albums/[slug]` | Public | Public (published only) | Path `slug`, Query `?cursor=<opaque>&limit=60` (`max 60`) | `200` `{ album, photos, nextCursor, hasMore, total }` (cached `60s`) | `400`, `404`, `429` | `gallery_album_detail:<ip>` `120/60s` |
 | `GET` | `/api/v1/carousel` | Public | Public | None | `200` `{ posts }` (cached `60s`) | — | — |
 | `GET` | `/api/v1/branches` | Public | Public | None | `200` `{ branches }` (cached `120s`) | — | — |
 | `POST` | `/api/v1/contacts` | Public | Public | Body `{ name, email, message }` | `201` `{ contact }` | `400`, `429` | `contact:<ip>` `5/600s` |

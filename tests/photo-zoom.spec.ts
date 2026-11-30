@@ -16,7 +16,7 @@ test.describe("15-T2: PhotoZoom FLIP modal on Gallery & Home MorphSlider", () =>
     const page = await context.newPage();
     try {
       await page.goto("/gallery", { waitUntil: "domcontentloaded" });
-      const wall = page.locator('[data-rb="DriftColumns"]');
+      const wall = page.locator('[data-testid="phone-gallery-root"]');
       await expect(wall).toBeVisible({ timeout: 20_000 });
 
       const firstCard = wall.locator("button[data-gallery-card]").first();
@@ -43,8 +43,9 @@ test.describe("15-T2: PhotoZoom FLIP modal on Gallery & Home MorphSlider", () =>
       await expect(dialog).toBeVisible();
       await expect(dialog).toHaveAttribute("aria-modal", "true");
 
-      // Single photo alone: only 1 button (Close) inside dialog, no Next/Prev
-      await expect(dialog.locator("button")).toHaveCount(1);
+      // Multi-photo gallery list provides Close + Prev/Next navigation buttons
+      await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible();
+      await expect(dialog.locator('[data-testid="photo-zoom-next"]')).toBeVisible();
       await expect(dialog.locator("img")).toHaveCount(1);
 
       // Focus moved to close button

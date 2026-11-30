@@ -40,7 +40,7 @@ Defined in `src/lib/permissions.ts`:
 | Role | Granted Permissions |
 |---|---|
 | `USER` | `events:view` |
-| `MODERATOR` | `events:view`, `events:create`, `events:update`, `bookings:view`, `bookings:manage`, `gallery:manage`, `carousel:manage`, `contacts:view`, `contacts:manage`, `branches:manage`, `chat:moderate` |
+| `MODERATOR` | `events:view`, `events:create`, `events:update`, `bookings:view`, `bookings:manage`, `gallery:manage`, `albums:manage`, `carousel:manage`, `contacts:view`, `contacts:manage`, `branches:manage`, `chat:moderate` |
 | `ADMIN` | All `MODERATOR` permissions + `dashboard:stats`, `events:delete`, `bookings:export`, `users:view`, `users:manage_roles`, `users:delete`, `audit:view`, `settings:manage` |
 
 Role escalation protection:
@@ -59,7 +59,8 @@ Role escalation protection:
 | `/events/[slug]/book` | Public page (booking requires login + onboarding) | Booking gated | Event detail and booking form by slug |
 | `/events/majlis-ihyaa/book` | Public page (booking requires login + onboarding) | Booking gated | Dedicated booking route for Majlis Ihyaa |
 | `/book` | Public page (booking requires login + onboarding) | Booking gated | Direct booking page for the default/featured active event |
-| `/gallery` | Public | No | Full photo gallery |
+| `/gallery` | Public | No | Phone-style date-grouped photo gallery & albums (`?view=photos\|albums`) |
+| `/gallery/albums/[slug]` | Public (drafts require `albums:manage`) | No | Published album photo grid ordered by position |
 | `/privacy` | Public | No | Privacy policy |
 | `/terms` | Public | No | Terms of service |
 | `/403` | Public | No | Forbidden / insufficient permissions page |
@@ -152,7 +153,8 @@ Used by Next.js Client Components with NextAuth cookie session validation (`auth
 | `account.ts` | `getUserAccountData`, `updateUserProfile`, `updateUserAvatar`, `cancelUserBooking`, `deleteOwnAccount` | Authenticated owner only; `updateUserAvatar` validates magic bytes; `cancelUserBooking` uses `FOR UPDATE` waitlist promotion |
 | `bookings.ts` | `getBookingUserState`, `createAuthenticatedBooking`, `isEventBookedByVisitor`, `getBookings`, `approveBooking`, `rejectBooking`, `promoteWaitlistBooking`, `deleteBooking` | `createAuthenticatedBooking` requires auth + onboarding; admin actions require `bookings:view` / `bookings:manage` |
 | `events.ts` | `getEvents`, `getPublicEvents`, `getEventById`, `createEvent`, `updateEvent`, `toggleEventStatus`, `deleteEvent` | Public reads filtered; create/update/toggle require `events:create` / `events:update`; delete requires `events:delete` |
-| `gallery.ts` | `getGalleryPhotos`, `getPublicGalleryPhotos`, `createGalleryPhoto`, `updateGalleryPhoto`, `deleteGalleryPhoto` | Public reads; mutations require `gallery:manage` |
+| `gallery.ts` | `getGalleryPhotos`, `getPublicGalleryPhotos`, `getPublicGalleryPhotosByCursor`, `createGalleryPhoto`, `updateGalleryPhoto`, `deleteGalleryPhoto` | Public reads; mutations require `gallery:manage` |
+| `albums.ts` | `getPublicAlbums`, `getPublicAlbumDetail`, `getAdminAlbums`, `getAdminAlbumDetail`, `createAdminAlbum`, `updateAdminAlbum`, `updateAdminAlbumPhotos`, `deleteAdminAlbum`, `searchAdminGalleryPhotosForPicker` | Public published reads (drafts require `albums:manage`); all admin actions require `albums:manage` + audit logs |
 | `carousel.ts` | `getCarouselPosts`, `createCarouselPost`, `updateCarouselPost`, `toggleCarouselActive`, `deleteCarouselPost` | Active-only reads public; `onlyActive = false` & mutations require `carousel:manage` |
 | `contacts.ts` | `submitContactMessage`, `getContactMessages`, `deleteContactMessage` | `submitContactMessage` public + rate-limited (`5/600s`); list/delete require `contacts:view` / `contacts:manage` |
 | `users.ts` | `getAdminUsers`, `updateUserRole`, `deleteOrAnonymizeUser`, `getUserAuditLogs` | `users:view`, `users:manage_roles`, `users:delete`, `audit:view` (`ADMIN` only); atomic last-admin `FOR UPDATE` lock; revokes `ApiSession` on role change or anonymization |
@@ -185,7 +187,7 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
   - `X-Device-Name`, `X-Client-Platform` (optional device metadata on login/refresh; also parsed from JSON body `deviceName` / `platform`)
   - `X-Realtime-Token` (allowed in CORS for SSE stream subscriptions)
 
-### 6.2 Complete `/api/v1/*` Endpoint Table (73 Routes)
+### 6.2 Complete `/api/v1/*` Endpoint Table (76 Routes)
 
 #### A. Auth & Sessions (12 routes)
 
@@ -234,7 +236,10 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
 | Method(s) | Endpoint | Auth / Permission | Purpose |
 |---|---|---|---|
 | `POST`, `OPTIONS` | `/api/v1/contacts` | Public (rate-limited `5/600s`) | Submit contact form message |
-| `GET`, `OPTIONS` | `/api/v1/gallery` | Public | Paginated public gallery photos (`?skip=&take=`) |
+| `GET`, `OPTIONS` | `/api/v1/gallery` | Public (`120/60s` IP limit) | Paginated public gallery photos (`?skip=&take=`) |
+| `GET`, `OPTIONS` | `/api/v1/gallery/photos` | Public (`120/60s` IP limit) | Cursor-paginated public gallery photos newest-first (`?cursor=&limit=`) |
+| `GET`, `OPTIONS` | `/api/v1/gallery/albums` | Public (`120/60s` IP limit) | List published albums with cover & photo count (drafts hidden) |
+| `GET`, `OPTIONS` | `/api/v1/gallery/albums/[slug]` | Public (`120/60s` IP limit) | Published album details + cursor-paginated photos ordered by position |
 | `GET`, `OPTIONS` | `/api/v1/carousel` | Public | Active carousel slides (`listCarouselPostsService(true)`) |
 | `GET`, `OPTIONS` | `/api/v1/branches` | Public | Active branches |
 | `GET`, `PATCH`, `OPTIONS` | `/api/v1/notifications` | Bearer | List notifications / mark all read |
@@ -359,7 +364,8 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `GET` | `/events/[slug]/book` | Page | Public (action gated) | Authenticated + onboarded to submit | Slug booking page |
 | `GET` | `/events/majlis-ihyaa/book` | Page | Public (action gated) | Authenticated + onboarded to submit | Featured event booking page |
 | `GET` | `/book` | Page | Public (action gated) | Authenticated + onboarded to submit | Default event booking page |
-| `GET` | `/gallery` | Page | Public | None | Full photo gallery |
+| `GET` | `/gallery` | Page | Public | None | Phone-style date-grouped gallery & albums |
+| `GET` | `/gallery/albums/[slug]` | Page | Public (staff for drafts) | `albums:manage` for drafts | Album detail photo grid |
 | `GET` | `/privacy` | Page | Public | None | Privacy policy |
 | `GET` | `/terms` | Page | Public | None | Terms of service |
 | `GET` | `/403` | Page | Public | None | Forbidden error page |
@@ -379,7 +385,7 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `GET` | `/admin` | Page | Session + onboarded | `ADMIN` or `MODERATOR` (`ADMIN` sees `dashboard:stats`) | Admin overview |
 | `GET` | `/admin/bookings` | Page | Session + onboarded | `bookings:view` / `bookings:manage` | Bookings management |
 | `GET` | `/admin/events` | Page | Session + onboarded | `events:create` / `events:update` | Events management |
-| `GET` | `/admin/gallery` | Page | Session + onboarded | `gallery:manage` | Gallery management |
+| `GET` | `/admin/gallery` | Page | Session + onboarded | `gallery:manage` / `albums:manage` | Gallery photos & albums management |
 | `GET` | `/admin/carousel` | Page | Session + onboarded | `carousel:manage` | Carousel management |
 | `GET` | `/admin/contacts` | Page | Session + onboarded | `contacts:view` | Contact messages |
 | `GET` | `/admin/branches` | Page | Session + onboarded | `branches:manage` | Branches management |
@@ -458,7 +464,10 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `POST` | `/api/v1/bookings/[id]/reject` | REST v1 | Bearer (`full`) | `bookings:manage` | Reject booking |
 | `POST` | `/api/v1/bookings/[id]/promote` | REST v1 | Bearer (`full`) | `bookings:manage` | Promote waitlisted booking |
 | `POST` | `/api/v1/contacts` | REST v1 | Public | None (`5/600s` IP limit) | Submit contact message |
-| `GET` | `/api/v1/gallery` | REST v1 | Public | None | List gallery photos |
+| `GET` | `/api/v1/gallery` | REST v1 | Public | None | List gallery photos (page-based) |
+| `GET` | `/api/v1/gallery/photos` | REST v1 | Public | None | List gallery photos newest-first (cursor) |
+| `GET` | `/api/v1/gallery/albums` | REST v1 | Public | None | List published albums |
+| `GET` | `/api/v1/gallery/albums/[slug]` | REST v1 | Public | None | Album detail & cursor-paginated photos |
 | `GET` | `/api/v1/carousel` | REST v1 | Public | None | List active carousel slides |
 | `GET` | `/api/v1/branches` | REST v1 | Public | None | List active branches |
 | `GET/PATCH` | `/api/v1/notifications` | REST v1 | Bearer (`full`) | Self | List/mark all read |

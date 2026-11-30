@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("16-T4: Low-Power Gallery DriftColumns, 3-Tier MorphSlider & PhotoZoom", () => {
+test.describe("16-T4: Low-Power Phone Gallery, 3-Tier MorphSlider & PhotoZoom", () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test("under 6x CPU throttle + hardwareConcurrency=2 + data-perf=low, DriftColumns drifts, MorphSlider canvas renders at low tier, and PhotoZoom opens centered within 2px", async ({
+  test("under 6x CPU throttle + hardwareConcurrency=2 + data-perf=low, /gallery stays responsive, MorphSlider canvas renders at low tier, and PhotoZoom opens centered within 2px", async ({
     browser,
   }) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -27,48 +27,11 @@ test.describe("16-T4: Low-Power Gallery DriftColumns, 3-Tier MorphSlider & Photo
         .poll(() => page.evaluate(() => document.documentElement.getAttribute("data-perf")))
         .toBe("low");
 
-      const wall = page.locator('[data-rb="DriftColumns"]');
+      const wall = page.locator('[data-testid="phone-gallery-root"]');
       await expect(wall).toBeVisible({ timeout: 20_000 });
-      await expect(wall).toHaveAttribute("data-static", "false", { timeout: 15_000 });
-      await expect(wall.locator('[data-testid="gallery-drifting-viewport"]')).toBeVisible({
-        timeout: 15_000,
-      });
 
-      // Low tier enforces 2 columns even at 1280px, <= 12 primary tiles per column, no mask-image, content-visibility: auto
-      const colStats = await wall.evaluate((el) => {
-        const viewport = el.querySelector('[data-testid="gallery-drifting-viewport"]') as HTMLElement | null;
-        const cols = [...el.querySelectorAll(".drift-columns__col")];
-        const firstHalfTiles = cols.map(
-          (c) => c.querySelector(".drift-columns__half")?.querySelectorAll("[data-gallery-card]").length ?? 0,
-        );
-        const firstTile = el.querySelector(".drift-columns__tile") as HTMLElement | null;
-        const vpCs = viewport ? getComputedStyle(viewport) : null;
-        const tileCs = firstTile ? getComputedStyle(firstTile) : null;
-        return {
-          colCount: cols.length,
-          firstHalfTiles,
-          maskImage: vpCs?.maskImage || vpCs?.webkitMaskImage || "none",
-          contentVisibility: tileCs?.contentVisibility || "",
-        };
-      });
-      expect(colStats.colCount).toBe(2);
-      for (const n of colStats.firstHalfTiles) {
-        expect(n).toBeGreaterThan(0);
-        expect(n).toBeLessThanOrEqual(12);
-      }
-      expect(colStats.maskImage).toBe("none");
-      expect(colStats.contentVisibility).toBe("auto");
-
-      // Track transform actually changes over time (columns drift)
-      const track = wall.locator(".drift-columns__track").first();
-      const t1 = await track.evaluate((el) => getComputedStyle(el).transform);
-      await page.waitForTimeout(700);
-      const t2 = await track.evaluate((el) => getComputedStyle(el).transform);
-      expect(t2).not.toBe(t1);
-
-      // PhotoZoom opens from DriftColumns card with center within 2px of viewport center
-      // Focusing/hovering pauses drift so pointer click lands cleanly (just like real pointer interaction)
       const firstCard = wall.locator("button[data-gallery-card]").first();
+      await expect(firstCard).toBeVisible({ timeout: 15_000 });
       await firstCard.focus();
       await firstCard.click();
       const dialog = page.getByRole("dialog", { name: "Expanded photo view" });
