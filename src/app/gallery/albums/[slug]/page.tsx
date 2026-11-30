@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
-import { PageTexture } from "@/components/common/page-texture";
 import { Footer } from "@/components/sections/footer";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
 import { AlbumDetailContent } from "@/components/sections/album-detail-content";
@@ -54,8 +53,7 @@ export default async function AlbumDetailPage({
   }
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col bg-background text-foreground overflow-x-clip">
-      <PageTexture />
+    <div className="relative isolate flex min-h-dvh flex-col text-foreground overflow-x-clip">
       <GlassNavbar />
       <main id="main-content" className="relative z-10 flex flex-1 flex-col pt-16">
         <AlbumDetailContent

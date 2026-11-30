@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { Footer } from "@/components/sections/footer";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
-import { PageTexture } from "@/components/common/page-texture";
 import { GalleryPageContent } from "@/components/sections/gallery-page-content";
 import { can } from "@/lib/permissions";
 import {
@@ -35,8 +34,7 @@ export default async function GalleryPage({
   ]);
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col bg-background text-foreground overflow-x-clip">
-      <PageTexture />
+    <div className="relative isolate flex min-h-dvh flex-col text-foreground overflow-x-clip">
       <GlassNavbar />
       <main id="main-content" className="relative z-10 flex flex-1 flex-col pt-16">
         <GalleryPageContent
