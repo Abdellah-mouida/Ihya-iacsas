@@ -16,7 +16,7 @@ export interface GalleryDateGroup {
 }
 
 export function toGalleryThumbUrl(src: string, lowPower: boolean): string {
-  const maxWidth = lowPower ? 320 : 400;
+  const maxWidth = lowPower ? 360 : 480;
   if (src.startsWith("https://res.cloudinary.com/") && src.includes("/image/upload/")) {
     const [, after] = src.split("/image/upload/");
     if (after && !after.startsWith("w_") && !after.includes(",w_") && !after.includes(",c_")) {

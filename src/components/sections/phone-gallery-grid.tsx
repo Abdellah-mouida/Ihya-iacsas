@@ -57,7 +57,7 @@ export function PhoneGalleryGrid({
   const zoomList = allZoomItems ?? localZoomItems;
 
   return (
-    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2.5 md:grid-cols-5 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-3">
       {photos.map((photo, idx) => {
         const globalIdx = indexOffset + idx;
         const zoomItem = zoomList[globalIdx] ?? localZoomItems[idx];
@@ -79,15 +79,15 @@ export function PhoneGalleryGrid({
             }
             style={{
               contentVisibility: "auto",
-              containIntrinsicSize: "160px 160px",
+              containIntrinsicSize: "240px 240px",
             }}
-            className="group relative aspect-square w-full overflow-hidden rounded-lg border border-border/40 bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:rounded-xl"
+            className="group relative aspect-square w-full max-w-[300px] overflow-hidden rounded-lg border border-border/40 bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:rounded-xl"
           >
             <SmoothImage
               src={thumbSrc}
               alt={zoomItem.alt || t("gallery.view")}
               fill
-              sizes="(max-width: 640px) 33vw, (max-width: 768px) 25vw, (max-width: 1024px) 20vw, 16vw"
+              sizes="(max-width: 639px) 50vw, 300px"
               className="object-cover transition-transform duration-200 will-change-transform group-hover:scale-[1.03] group-active:scale-[0.98]"
             />
           </button>
