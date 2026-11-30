@@ -70,6 +70,7 @@ export async function requireChatActor(options?: {
       name: true,
       image: true,
       role: true,
+      mustChangePassword: true,
       onboardingCompletedAt: true,
       chatTermsAcceptedAt: true,
       chatPublicTimeoutUntil: true,
@@ -80,7 +81,24 @@ export async function requireChatActor(options?: {
     },
   });
 
-  if (!user || !user.onboardingCompletedAt) {
+  if (!user) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+
+  if (user.mustChangePassword) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" },
+        { status: 403 },
+      ),
+    };
+  }
+
+  if (!user.onboardingCompletedAt) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -143,6 +161,7 @@ export async function requireRealtimeActor(): Promise<
       id: true,
       name: true,
       role: true,
+      mustChangePassword: true,
       onboardingCompletedAt: true,
       chatTermsAcceptedAt: true,
       chatBannedAt: true,
@@ -154,6 +173,16 @@ export async function requireRealtimeActor(): Promise<
     return {
       ok: false,
       response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+
+  if (user.mustChangePassword) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" },
+        { status: 403 },
+      ),
     };
   }
 
@@ -192,8 +221,17 @@ export async function requireAdminApiPermission(
   }
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true },
+    select: { id: true, name: true, email: true, role: true, mustChangePassword: true },
   });
+  if (user?.mustChangePassword) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" },
+        { status: 403 },
+      ),
+    };
+  }
   if (!user || !can(user.role, permission)) {
     await logActivity({
       actorId: session.user.id,

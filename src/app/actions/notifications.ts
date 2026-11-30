@@ -56,13 +56,22 @@ export async function respondToFriendRequestNotification(input: {
       select: {
         id: true,
         name: true,
+        emailVerified: true,
+        mustChangePassword: true,
         onboardingCompletedAt: true,
         chatBannedAt: true,
       },
     }),
   ]);
 
-  if (!chatEnabled || !actor || !actor.onboardingCompletedAt || actor.chatBannedAt) {
+  if (
+    !chatEnabled ||
+    !actor ||
+    !actor.emailVerified ||
+    actor.mustChangePassword ||
+    !actor.onboardingCompletedAt ||
+    actor.chatBannedAt
+  ) {
     return { success: false, error: "Forbidden" };
   }
 

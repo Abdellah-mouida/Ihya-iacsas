@@ -17,7 +17,9 @@ export function OPTIONS(request: Request) {
 
 export async function POST(request: Request) {
   return withV1(request, async () => {
-    const actor = await requireApiActor(request);
+    const actor = await requireApiActor(request, {
+      allowMustChangePassword: true,
+    });
     const body = await parseJsonBody(request, changePasswordSchema);
 
     const result = await changePasswordForUser({

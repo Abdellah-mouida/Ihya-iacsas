@@ -52,11 +52,24 @@ export async function createBookingForUser(params: {
       email: true,
       city: true,
       age: true,
+      emailVerified: true,
+      mustChangePassword: true,
       onboardingCompletedAt: true,
     },
   });
 
-  if (!user || !user.onboardingCompletedAt || !user.city || !user.age || !user.email) {
+  if (!user || !user.emailVerified || user.mustChangePassword) {
+    return {
+      success: false as const,
+      passwordChangeRequired: Boolean(user?.mustChangePassword),
+      error:
+        locale === "ar"
+          ? "يرجى تغيير كلمة المرور المؤقتة أولاً"
+          : "Password change is required first",
+    };
+  }
+
+  if (!user.onboardingCompletedAt || !user.city || !user.age || !user.email) {
     return {
       success: false as const,
       needsOnboarding: true,

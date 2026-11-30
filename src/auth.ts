@@ -59,25 +59,39 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { email },
         });
 
+        const DUMMY_BCRYPT_HASH =
+          "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+
         if (!user) {
           // Dummy constant-time comparison to mitigate user enumeration timing
-          await bcrypt.compare(
-            password,
-            "$2a$12$e80yq5kZ9xVlF53rN7zG7.qK0N3sZ0sK1y5J5k5.3N3sZ0sK1y5J5",
-          );
+          await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
           throw new InvalidCredentialsError();
         }
 
-        // Unverified accounts cannot log in directly
-        if (!user.emailVerified) {
-          throw new UnverifiedEmailError();
-        }
-
-        // Check regular password first
+        // Check regular password first (before revealing unverified status)
         if (user.passwordHash) {
           const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
           if (isPasswordValid) {
+            if (!user.emailVerified) {
+              throw new UnverifiedEmailError();
+            }
             await clearRateLimit(rateLimitKey);
+            let mustChangePassword = user.mustChangePassword;
+            if (user.mustChangePassword && user.tempPasswordHash) {
+              try {
+                await prisma.user.update({
+                  where: { id: user.id },
+                  data: {
+                    tempPasswordHash: null,
+                    tempPasswordExpiresAt: null,
+                    mustChangePassword: false,
+                  },
+                });
+                mustChangePassword = false;
+              } catch (clearErr) {
+                console.warn("[auth] Failed to clear unused temp password:", clearErr);
+              }
+            }
             return {
               id: user.id,
               name: user.name,
@@ -85,7 +99,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               image: user.image,
               emailVerified: user.emailVerified,
               onboardingCompletedAt: user.onboardingCompletedAt,
-              mustChangePassword: user.mustChangePassword,
+              mustChangePassword,
               city: user.city,
               age: user.age,
               locale: user.locale,
@@ -105,6 +119,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         ) {
           const isTempValid = await bcrypt.compare(password, user.tempPasswordHash);
           if (isTempValid) {
+            if (!user.emailVerified) {
+              throw new UnverifiedEmailError();
+            }
             await clearRateLimit(rateLimitKey);
             // Flag user as mustChangePassword upon successful temp password login if not already set
             if (!user.mustChangePassword) {
@@ -135,6 +152,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               sessionVersion: user.sessionVersion,
             };
           }
+        }
+
+        if (!user.passwordHash && !user.tempPasswordHash) {
+          await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
         }
 
         throw new InvalidCredentialsError();
@@ -178,6 +199,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // If the user has no name yet, save the Google profile name
           if (!existingUser.name && user.name) {
             updates.name = user.name;
+          }
+
+          if (existingUser.mustChangePassword && existingUser.tempPasswordHash) {
+            updates.tempPasswordHash = null;
+            updates.tempPasswordExpiresAt = null;
+            updates.mustChangePassword = false;
+            (user as { mustChangePassword?: boolean }).mustChangePassword = false;
           }
 
           if (Object.keys(updates).length > 0) {

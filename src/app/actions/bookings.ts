@@ -44,12 +44,17 @@ export async function getBookingUserState(eventId?: string) {
         city: true,
         age: true,
         image: true,
+        mustChangePassword: true,
         onboardingCompletedAt: true,
       },
     });
 
     if (!user) {
       return { authenticated: false };
+    }
+
+    if (user.mustChangePassword) {
+      return { authenticated: true, mustChangePassword: true };
     }
 
     if (!user.onboardingCompletedAt || !user.city || !user.age) {
@@ -119,6 +124,17 @@ export async function createAuthenticatedBooking(data: {
           locale === "ar"
             ? "يرجى تسجيل الدخول أولاً لإتمام الحجز"
             : "Please sign in first to complete your booking",
+      };
+    }
+
+    if (session.user.mustChangePassword) {
+      return {
+        success: false,
+        mustChangePassword: true,
+        error:
+          locale === "ar"
+            ? "يرجى تغيير كلمة المرور المؤقتة أولاً"
+            : "Password change is required first",
       };
     }
 

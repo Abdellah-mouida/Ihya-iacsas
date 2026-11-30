@@ -98,13 +98,14 @@ export function ChangePasswordView() {
 
         toast.success(t("auth.changePasswordSuccess"));
 
-        // Route onwards to onboarding if incomplete, else account
-        if (!session?.user?.onboardingComplete) {
-          router.push("/onboarding");
+        // Route onwards to onboarding if incomplete, else profile (full navigation avoids stale Router Cache)
+        const target = !session?.user?.onboardingComplete ? "/onboarding" : "/profile";
+        if (typeof window !== "undefined") {
+          window.location.replace(target);
         } else {
-          router.push("/profile");
+          router.replace(target);
+          router.refresh();
         }
-        router.refresh();
       } catch (err) {
         const netMsg = getNetworkErrorMessage(err);
         if (netMsg) {
