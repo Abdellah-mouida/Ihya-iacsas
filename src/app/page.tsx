@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
 
 import { PageBackground } from "@/components/common/page-background";
+import { JsonLd } from "@/components/seo/json-ld";
 import { About } from "@/components/sections/about";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
 import { Hero } from "@/components/sections/hero";
@@ -11,7 +13,28 @@ import {
   getCachedHomeGalleryPhotos,
   getCachedPublicEventFlags,
 } from "@/lib/public-home-data";
+import {
+  buildBreadcrumbJsonLd,
+  buildOrganizationJsonLd,
+  buildPageMetadata,
+  buildWebsiteJsonLd,
+  getRequestLocale,
+  getSeoCopy,
+  getSiteUrl,
+} from "@/lib/seo";
 import deferred from "@/components/sections/home-deferred.module.css";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getRequestLocale();
+  const copy = getSeoCopy(locale);
+  return buildPageMetadata({
+    locale,
+    path: "/",
+    title: copy.homeTitle,
+    description: copy.homeDesc,
+    rawTitle: true,
+  });
+}
 
 const Branches = dynamic(() =>
   import("@/components/sections/branches").then((m) => m.Branches),
@@ -35,14 +58,25 @@ const Footer = dynamic(() =>
 export const revalidate = 300;
 
 export default async function Home() {
-  const [branches, carouselPosts, eventFlags, galleryPhotos] = await Promise.all([
+  const [branches, carouselPosts, eventFlags, galleryPhotos, locale] = await Promise.all([
     getPublicBranches(),
     getCachedActiveCarouselPosts(),
     getCachedPublicEventFlags(),
     getCachedHomeGalleryPhotos(10),
+    getRequestLocale(),
   ]);
+  const siteUrl = getSiteUrl();
   return (
     <PageBackground variant="default">
+      <JsonLd
+        data={[
+          buildOrganizationJsonLd(siteUrl),
+          buildWebsiteJsonLd(siteUrl, locale),
+          buildBreadcrumbJsonLd(siteUrl, [
+            { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
+          ]),
+        ]}
+      />
       <GlassNavbar
         initialBookable={eventFlags.hasBookable}
         initialHasNewEvent={eventFlags.hasNew}

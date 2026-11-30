@@ -6,8 +6,9 @@ import { IslamicLoader } from "@/components/common/islamic-loader";
 import { ChangePasswordView } from "@/components/auth/change-password-view";
 
 export const metadata: Metadata = {
-  title: "تعيين كلمة مرور جديدة — برنامج إحياء | Set New Password — Ihyaa Program",
+  title: "تعيين كلمة مرور جديدة | برنامج إحياء الشبابي",
   description: "تعيين كلمة مرور جديدة لحسابك في برنامج إحياء.",
+  robots: { index: false, follow: false },
 };
 
 export default function ChangePasswordPage() {

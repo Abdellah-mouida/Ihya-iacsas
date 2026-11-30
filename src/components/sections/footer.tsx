@@ -38,9 +38,9 @@ export function Footer() {
 
           {/* Quick links */}
           <div className="flex flex-col gap-3">
-            <h3 className="font-heading text-sm font-semibold uppercase tracking-wide text-primary dark:text-brass">
+            <h2 className="font-heading text-sm font-semibold uppercase tracking-wide text-primary dark:text-brass">
               {t("footer.quickLinks")}
-            </h3>
+            </h2>
             <ul className="flex flex-col gap-2">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.href}>
@@ -57,9 +57,9 @@ export function Footer() {
 
           {/* Contact */}
           <div className="flex flex-col gap-3">
-            <h3 className="font-heading text-sm font-semibold uppercase tracking-wide text-primary dark:text-brass">
+            <h2 className="font-heading text-sm font-semibold uppercase tracking-wide text-primary dark:text-brass">
               {t("footer.contactTitle")}
-            </h3>
+            </h2>
             <a
               href={EVENT.phoneHref}
               dir="ltr"

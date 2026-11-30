@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { AdminLayoutClient } from "@/components/admin/admin-layout-client";
+
+export const metadata: Metadata = {
+  title: "لوحة الإدارة | برنامج إحياء الشبابي",
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminLayout({
   children,

@@ -7,8 +7,9 @@ import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "الملف الشخصي | برنامج إحياء",
+  title: "الملف الشخصي | برنامج إحياء الشبابي",
   description: "الملف الشخصي والحجوزات والأنشطة",
+  robots: { index: false, follow: false },
 };
 
 export default async function ProfilePage() {

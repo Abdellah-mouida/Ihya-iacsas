@@ -8,6 +8,7 @@ import { ThemeMetaColor } from "@/components/common/theme-meta-color";
 import { DynamicThemeStyles } from "@/components/common/dynamic-theme-styles";
 import { SiteAtmosphere } from "@/components/common/site-atmosphere";
 import { SitePointerGlow } from "@/components/common/site-pointer-glow";
+import { buildPageMetadata, getRequestLocale, getSeoCopy } from "@/lib/seo";
 
 const montserrat = Montserrat({
   variable: "--font-montserrat",
@@ -25,11 +26,17 @@ const notoKufi = Noto_Kufi_Arabic({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "إحياء — Ihyaa Program",
-  description:
-    "برنامج إحياء الشبابي: لقاءات، أنشطة، ومحتوى هادف يجمع الشباب في مدن المغرب.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getRequestLocale();
+  const copy = getSeoCopy(locale);
+  return buildPageMetadata({
+    locale,
+    path: "/",
+    title: copy.homeTitle,
+    description: copy.homeDesc,
+    rawTitle: true,
+  });
+}
 
 export const viewport: Viewport = {
   themeColor: "#faf8f2",
@@ -40,15 +47,17 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const [headerList, locale] = await Promise.all([headers(), getRequestLocale()]);
+  const nonce = headerList.get("x-nonce") ?? undefined;
+  const dir = locale === "ar" ? "rtl" : "ltr";
   const SpeedInsightsComp =
     process.env.VERCEL_ENV === "production"
       ? (await import("@vercel/speed-insights/next")).SpeedInsights
       : null;
   return (
     <html
-      lang="ar"
-      dir="rtl"
+      lang={locale}
+      dir={dir}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${montserrat.variable} ${notoKufi.variable} antialiased`}
@@ -100,7 +109,7 @@ if(!rm){
         <SiteAtmosphere />
         <SitePointerGlow />
         <div className="relative z-10">
-          <Providers nonce={nonce}>
+          <Providers nonce={nonce} initialLocale={locale}>
             <RouteHistoryTracker />
             {children}
           </Providers>

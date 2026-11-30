@@ -57,6 +57,7 @@ export function EventsHeader({
       />
       <div className="mx-auto max-w-6xl px-5">
         <SectionHeading
+          as="h1"
           kicker={t("events.kicker")}
           title={t("events.title")}
           desc={t("events.desc")}

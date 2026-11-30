@@ -137,7 +137,7 @@ test.describe("19-T5: Gallery & albums draft visibility, mustChangePassword, and
           timeout: 15_000,
         });
         await modPage.goto(`/gallery/albums/${draftSlug}`, { waitUntil: "domcontentloaded" });
-        await expect(modPage.locator("main h2")).toContainText(`Draft ${suffix}`);
+        await expect(modPage.locator("main h1")).toContainText(`Draft ${suffix}`);
       } finally {
         await modCtx.close();
       }

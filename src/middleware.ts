@@ -331,9 +331,9 @@ export const config = {
      * Match all request paths except for:
      * - _next/static (static files)
      * - _next/image (image optimization files)
-     * - favicon.ico, icon.png, apple-icon.png, manifest.webmanifest
+     * - favicon.ico, icon.png, apple-icon.png, manifest.webmanifest, sitemap.xml, robots.txt
      * - public static images / media files
      */
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|manifest.webmanifest|images|icons|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|manifest.webmanifest|sitemap.xml|robots.txt|opengraph-image|twitter-image|images|icons|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|webmanifest)$).*)",
   ],
 };

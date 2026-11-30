@@ -132,6 +132,7 @@ export function AlbumDetailContent({
         </div>
 
         <SectionHeading
+          as="h1"
           kicker={t("gallery.albumsTab")}
           title={title}
           desc={desc || undefined}
@@ -147,9 +148,9 @@ export function AlbumDetailContent({
           <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-gold/25 to-emerald/20 text-brass">
             <FolderHeart className="size-7" />
           </span>
-          <h3 className="mt-4 font-heading text-xl font-semibold">
+          <h2 className="mt-4 font-heading text-xl font-semibold">
             {t("gallery.albumEmptyPhotosTitle")}
-          </h3>
+          </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {t("gallery.albumEmptyPhotosDesc")}
           </p>

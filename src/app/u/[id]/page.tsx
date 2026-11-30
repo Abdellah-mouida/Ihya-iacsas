@@ -9,8 +9,9 @@ import { PublicProfileView } from "@/components/profile/public-profile-view";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "الملف العام | برنامج إحياء",
+  title: "الملف العام | برنامج إحياء الشبابي",
   description: "الملف العام للعضو في مجتمع إحياء",
+  robots: { index: false, follow: false },
 };
 
 export default async function PublicProfilePage({

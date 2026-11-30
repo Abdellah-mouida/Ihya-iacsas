@@ -1248,5 +1248,23 @@
         "body": "{actorName} reported a message for moderation review."
       }
     }
+  },
+  "seo": {
+    "homeTitle": "Ihyaa Youth Program — برنامج إحياء الشبابي",
+    "homeDesc": "Ihyaa Youth Program is a community initiative in Morocco bringing youth together for educational gatherings, workshops, and purposeful trips.",
+    "eventsTitle": "Events & Gatherings",
+    "eventsDesc": "Explore upcoming and past events of Ihyaa Youth Program across Morocco, view event schedules, and reserve your spot in upcoming gatherings.",
+    "galleryTitle": "Photo Gallery & Albums",
+    "galleryDesc": "Browse captured moments from Ihyaa Youth Program across Moroccan cities, including educational majalis, youth workshops, and curated albums.",
+    "albumFallbackTitle": "Photo Album",
+    "albumDesc": "Explore photos from the {name} album in the official Ihyaa Youth Program gallery showcasing community gatherings across Morocco.",
+    "termsTitle": "Terms of Service",
+    "termsDesc": "Read the Terms of Service governing membership accounts, event reservations, community conduct, and messaging on the Ihyaa Youth Program platform.",
+    "privacyTitle": "Privacy Policy",
+    "privacyDesc": "Learn how Ihyaa Youth Program collects, protects, and processes personal account details, event registrations, and private messages securely.",
+    "loginTitle": "Sign In",
+    "loginDesc": "Sign in to your Ihyaa Youth Program account to manage event reservations, update your member profile, and connect with youth across Morocco.",
+    "signupTitle": "Create Account",
+    "signupDesc": "Create your Ihyaa Youth Program account in Morocco to reserve seats for upcoming gatherings, track your bookings, and join the community."
   }
 }

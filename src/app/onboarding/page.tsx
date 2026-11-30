@@ -11,8 +11,9 @@ import { OnboardingView } from "@/components/auth/onboarding-view";
 import { safeOnboardingCallbackUrl } from "@/lib/onboarding-guard";
 
 export const metadata: Metadata = {
-  title: "إعداد الملف الشخصي — برنامج إحياء | Profile Setup — Ihyaa Program",
+  title: "إعداد الملف الشخصي | برنامج إحياء الشبابي",
   description: "أكمل إعداد ملفك الشخصي في برنامج إحياء لتخصيص تجربتك والوصول إلى حجز الفعاليات.",
+  robots: { index: false, follow: false },
 };
 
 export default async function OnboardingPage({

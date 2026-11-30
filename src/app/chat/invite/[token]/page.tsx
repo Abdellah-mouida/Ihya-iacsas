@@ -9,8 +9,9 @@ import { InviteLandingView } from "@/components/chat/invite-landing-view";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "دعوة غرفة خاصة | برنامج إحياء",
+  title: "دعوة غرفة خاصة | برنامج إحياء الشبابي",
   description: "قبول أو رفض دعوة غرفة محادثة خاصة",
+  robots: { index: false, follow: false },
 };
 
 export default async function ChatInvitePage({

@@ -161,6 +161,7 @@ export function GalleryPageContent({
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeading
+            as="h1"
             kicker={t("gallery.pageKicker")}
             title={t("gallery.pageTitle")}
             desc={t("gallery.pageDesc")}
@@ -182,11 +183,11 @@ export function GalleryPageContent({
               className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:flex-initial ${
                 view === "photos"
                   ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-foreground/80 hover:text-foreground"
               }`}
             >
               {t("gallery.photosTab")}
-              <span className="ms-1.5 text-xs opacity-75 tabular-nums">
+              <span className="ms-1.5 text-xs tabular-nums">
                 ({totalPhotos})
               </span>
             </button>
@@ -199,11 +200,11 @@ export function GalleryPageContent({
               className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:flex-initial ${
                 view === "albums"
                   ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-foreground/80 hover:text-foreground"
               }`}
             >
               {t("gallery.albumsTab")}
-              <span className="ms-1.5 text-xs opacity-75 tabular-nums">
+              <span className="ms-1.5 text-xs tabular-nums">
                 ({initialAlbums.length})
               </span>
             </button>
@@ -220,9 +221,9 @@ export function GalleryPageContent({
             <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-gold/25 to-emerald/20 text-brass">
               <ImageIcon className="size-7" />
             </span>
-            <h3 className="mt-4 font-heading text-xl font-semibold">
+            <h2 className="mt-4 font-heading text-xl font-semibold">
               {t("gallery.emptyTitle")}
-            </h3>
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {t("gallery.emptyDesc")}
             </p>
@@ -291,9 +292,9 @@ export function GalleryPageContent({
           <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-gold/25 to-emerald/20 text-brass">
             <FolderHeart className="size-7" />
           </span>
-          <h3 className="mt-4 font-heading text-xl font-semibold">
+          <h2 className="mt-4 font-heading text-xl font-semibold">
             {t("gallery.albumsEmptyTitle")}
-          </h3>
+          </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {t("gallery.albumsEmptyDesc")}
           </p>
@@ -304,6 +305,7 @@ export function GalleryPageContent({
           data-testid="gallery-albums-section"
           className="relative z-10 mx-auto mt-6 w-full max-w-6xl flex-1 px-4 sm:mt-8 sm:px-6"
         >
+          <h2 className="sr-only">{t("gallery.albumsTab")}</h2>
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {initialAlbums.map((album) => (
               <AlbumStack key={album.id} album={album} showDescription />

@@ -13,9 +13,10 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "الدردشة العامة — إحياء | Ihyaa Public chat",
+  title: "الدردشة العامة | برنامج إحياء الشبابي",
   description:
     "الدردشة العامة لبرنامج إحياء الشبابي. Public chat for Ihyaa youth program members.",
+  robots: { index: false, follow: false },
 };
 
 export default async function ChatPage({

@@ -14,8 +14,9 @@ import { IMAGES } from "@/lib/content";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
-  title: "حجز — برنامج إحياء | Ihyaa Booking",
+  title: "حجز | برنامج إحياء الشبابي",
   description: "Booking page for Ihyaa Program events.",
+  robots: { index: false, follow: false },
 };
 
 export default async function BookPage({

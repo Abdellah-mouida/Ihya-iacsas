@@ -48,6 +48,36 @@ export const getCachedActiveCarouselPosts = unstable_cache(
   { revalidate: 3600, tags: [PUBLIC_CAROUSEL_CACHE_TAG] },
 );
 
+export const getCachedPublicEventsSummary = unstable_cache(
+  async () => {
+    const events = await prisma.event.findMany({
+      orderBy: { date: "desc" },
+      take: 25,
+      select: {
+        id: true,
+        slug: true,
+        titleAr: true,
+        titleEn: true,
+        descriptionAr: true,
+        descriptionEn: true,
+        date: true,
+        time: true,
+        location: true,
+        posterUrl: true,
+        bookingOpen: true,
+      },
+    });
+    return events.map((ev) => ({
+      ...ev,
+      date: ev.date.toISOString(),
+      posterUrl: resolveImageUrl(ev.posterUrl) ?? ev.posterUrl,
+      ended: isEventEnded(ev.date, ev.time),
+    }));
+  },
+  ["public-events-seo-summary-v1"],
+  { revalidate: 60, tags: [PUBLIC_EVENTS_CACHE_TAG] },
+);
+
 export const getCachedHomeGalleryPhotos = unstable_cache(
   async (limit = 10) => {
     const photos = await prisma.galleryPhoto.findMany({

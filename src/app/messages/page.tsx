@@ -14,9 +14,10 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "الرسائل الخاصة — إحياء | Ihyaa Private messages",
+  title: "الرسائل الخاصة | برنامج إحياء الشبابي",
   description:
     "الرسائل الخاصة والغرف المغلقة في برنامج إحياء. Private messages and invite-only rooms.",
+  robots: { index: false, follow: false },
 };
 
 export default async function MessagesPage({

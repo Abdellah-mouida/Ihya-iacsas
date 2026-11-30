@@ -6,7 +6,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import type { ToasterProps } from "sonner";
 
-import { LocaleProvider, useLocale } from "@/i18n/locale-provider";
+import { LocaleProvider, useLocale, type Locale } from "@/i18n/locale-provider";
 import {
   installGlobalNetworkListeners,
   setNetworkMessages,
@@ -46,9 +46,11 @@ function NetworkStatusListener() {
 export function Providers({
   children,
   nonce,
+  initialLocale = "ar",
 }: {
   children: ReactNode;
   nonce?: string;
+  initialLocale?: Locale;
 }) {
   const [ToasterComp, setToasterComp] = useState<ComponentType<ToasterProps> | null>(null);
 
@@ -101,7 +103,7 @@ export function Providers({
   return (
     <SessionProvider refetchOnWindowFocus={false}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
-        <LocaleProvider>
+        <LocaleProvider initialLocale={initialLocale}>
           <NetworkStatusListener />
           {children}
           <SignedInRealtimeBridge />

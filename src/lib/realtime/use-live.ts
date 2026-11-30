@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeEvent } from "@/lib/chat/realtime/types";
 
@@ -115,6 +116,9 @@ export function useLive<T>(
     onEvent,
   } = options;
 
+  const { status: sessionStatus } = useSession();
+  const isAuthenticated = sessionStatus === "authenticated";
+
   const [data, setData] = useState<T | undefined>(initialData);
   const [isLoading, setIsLoading] = useState<boolean>(
     enabled && refetchOnMount && initialData === undefined,
@@ -185,7 +189,7 @@ export function useLive<T>(
   }, [enabled, key, refetchOnMount, refresh]);
 
   useEffect(() => {
-    if (!enabled || !realtimeEnabled) return;
+    if (!enabled || !realtimeEnabled || !isAuthenticated) return;
     let disposed = false;
     let releaseFn: (() => void) | undefined;
     let unsubEvents: (() => void) | undefined;
@@ -227,7 +231,7 @@ export function useLive<T>(
       unsubReconnect?.();
       releaseFn?.();
     };
-  }, [enabled, realtimeEnabled, refetchOnReconnect, refresh]);
+  }, [enabled, realtimeEnabled, isAuthenticated, refetchOnReconnect, refresh]);
 
   useEffect(() => {
     if (!enabled || !refetchOnVisible || typeof document === "undefined") return;
