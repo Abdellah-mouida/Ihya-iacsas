@@ -11,6 +11,12 @@ export async function GET() {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (session.user.mustChangePassword) {
+    return NextResponse.json(
+      { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" },
+      { status: 403 },
+    );
+  }
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -31,6 +37,12 @@ export async function PATCH(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.user.mustChangePassword) {
+    return NextResponse.json(
+      { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" },
+      { status: 403 },
+    );
   }
 
   try {

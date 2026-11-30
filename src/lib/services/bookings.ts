@@ -50,9 +50,21 @@ export async function createBookingForUser(params: {
       email: true,
       city: true,
       age: true,
+      mustChangePassword: true,
       onboardingCompletedAt: true,
     },
   });
+
+  if (user?.mustChangePassword) {
+    return {
+      success: false as const,
+      passwordChangeRequired: true,
+      error:
+        locale === "ar"
+          ? "يجب تغيير كلمة المرور قبل المتابعة"
+          : "You must change your password before continuing",
+    };
+  }
 
   if (!user || !user.onboardingCompletedAt || !user.city || !user.age || !user.email) {
     return {

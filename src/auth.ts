@@ -62,81 +62,107 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // Dummy constant-time comparison to mitigate user enumeration timing
           await bcrypt.compare(
             password,
-            "$2a$12$e80yq5kZ9xVlF53rN7zG7.qK0N3sZ0sK1y5J5k5.3N3sZ0sK1y5J5",
+            "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
           );
           throw new InvalidCredentialsError();
         }
 
-        // Unverified accounts cannot log in directly
-        if (!user.emailVerified) {
-          throw new UnverifiedEmailError();
-        }
-
-        // Check regular password first
+        let matchedPermanent = false;
         if (user.passwordHash) {
-          const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-          if (isPasswordValid) {
-            await clearRateLimit(rateLimitKey);
-            return {
-              id: user.id,
-              name: user.name,
-              email: user.email,
-              image: user.image,
-              emailVerified: user.emailVerified,
-              onboardingCompletedAt: user.onboardingCompletedAt,
-              mustChangePassword: user.mustChangePassword,
-              city: user.city,
-              age: user.age,
-              locale: user.locale,
-              role: user.role,
-              lastLoginAt: user.lastLoginAt,
-              lastActiveAt: user.lastActiveAt,
-              sessionVersion: user.sessionVersion,
-            };
-          }
+          matchedPermanent = await bcrypt.compare(password, user.passwordHash);
         }
 
-        // Check temporary password (from forgot password flow)
+        let matchedTemp = false;
         if (
+          !matchedPermanent &&
           user.tempPasswordHash &&
           user.tempPasswordExpiresAt &&
           user.tempPasswordExpiresAt > new Date()
         ) {
-          const isTempValid = await bcrypt.compare(password, user.tempPasswordHash);
-          if (isTempValid) {
-            await clearRateLimit(rateLimitKey);
-            // Flag user as mustChangePassword upon successful temp password login if not already set
-            if (!user.mustChangePassword) {
-              try {
-                await prisma.user.update({
-                  where: { id: user.id },
-                  data: { mustChangePassword: true },
-                });
-              } catch (updateErr) {
-                console.warn("[auth] Failed to flag mustChangePassword:", updateErr);
-              }
-            }
+          matchedTemp = await bcrypt.compare(password, user.tempPasswordHash);
+        }
 
-            return {
-              id: user.id,
-              name: user.name,
-              email: user.email,
-              image: user.image,
-              emailVerified: user.emailVerified,
-              onboardingCompletedAt: user.onboardingCompletedAt,
-              mustChangePassword: true,
-              city: user.city,
-              age: user.age,
-              locale: user.locale,
-              role: user.role,
-              lastLoginAt: user.lastLoginAt,
-              lastActiveAt: user.lastActiveAt,
-              sessionVersion: user.sessionVersion,
-            };
+        if (!matchedPermanent && !matchedTemp) {
+          if (!user.passwordHash && !user.tempPasswordHash) {
+            await bcrypt.compare(
+              password,
+              "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
+            );
+          }
+          throw new InvalidCredentialsError();
+        }
+
+        // Unverified accounts cannot log in directly (checked only after password match)
+        if (!user.emailVerified) {
+          throw new UnverifiedEmailError();
+        }
+
+        if (matchedPermanent) {
+          await clearRateLimit(rateLimitKey);
+          let nextMustChangePassword = user.mustChangePassword;
+          // Logging in with permanent password cancels any unused pending reset
+          if (user.mustChangePassword && user.tempPasswordHash) {
+            try {
+              await prisma.user.update({
+                where: { id: user.id },
+                data: {
+                  tempPasswordHash: null,
+                  tempPasswordExpiresAt: null,
+                  mustChangePassword: false,
+                },
+              });
+              nextMustChangePassword = false;
+            } catch (updateErr) {
+              console.warn("[auth] Failed to clear pending temp password:", updateErr);
+            }
+          }
+          return {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image,
+            emailVerified: user.emailVerified,
+            onboardingCompletedAt: user.onboardingCompletedAt,
+            mustChangePassword: nextMustChangePassword,
+            city: user.city,
+            age: user.age,
+            locale: user.locale,
+            role: user.role,
+            lastLoginAt: user.lastLoginAt,
+            lastActiveAt: user.lastActiveAt,
+            sessionVersion: user.sessionVersion,
+          };
+        }
+
+        // matchedTemp === true
+        await clearRateLimit(rateLimitKey);
+        if (!user.mustChangePassword) {
+          try {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { mustChangePassword: true },
+            });
+          } catch (updateErr) {
+            console.warn("[auth] Failed to flag mustChangePassword:", updateErr);
           }
         }
 
-        throw new InvalidCredentialsError();
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+          emailVerified: user.emailVerified,
+          onboardingCompletedAt: user.onboardingCompletedAt,
+          mustChangePassword: true,
+          city: user.city,
+          age: user.age,
+          locale: user.locale,
+          role: user.role,
+          lastLoginAt: user.lastLoginAt,
+          lastActiveAt: user.lastActiveAt,
+          sessionVersion: user.sessionVersion,
+        };
       },
     }),
   ],
@@ -165,6 +191,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             updates.emailVerified = new Date();
           } else if (!existingUser.emailVerified) {
             updates.emailVerified = new Date();
+          }
+
+          if (existingUser.mustChangePassword && existingUser.tempPasswordHash) {
+            updates.tempPasswordHash = null;
+            updates.tempPasswordExpiresAt = null;
+            updates.mustChangePassword = false;
           }
 
           // If the user has no image yet, save the Google profile picture

@@ -10,6 +10,7 @@ import { ApiError } from "./errors";
 import {
   generateOpaqueRefreshToken,
   hashRefreshToken,
+  PASSWORD_CHANGE_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_TTL_DAYS,
   signApiAccessToken,
   verifyGoogleIdToken,
@@ -26,8 +27,9 @@ export interface TokenPairResult {
   tokenType: "Bearer";
   accessToken: string;
   expiresIn: number;
-  refreshToken: string;
-  refreshExpiresAt: string;
+  refreshToken: string | null;
+  refreshExpiresAt: string | null;
+  requiresPasswordChange: boolean;
   session: ApiSessionDTO;
 }
 
@@ -48,14 +50,53 @@ export async function createApiSessionWithTokens(params: {
     id: string;
     role: Role;
     sessionVersion: number;
+    mustChangePassword?: boolean;
   };
   device?: DeviceContext;
 }): Promise<TokenPairResult> {
+  const requiresPasswordChange = Boolean(params.user.mustChangePassword);
   const familyId = randomUUID();
+  const meta = sanitizeDeviceMeta(params.device);
+
+  if (requiresPasswordChange) {
+    const restrictedExpiresAt = new Date(
+      Date.now() + PASSWORD_CHANGE_TOKEN_TTL_SECONDS * 1000,
+    );
+    const session = await prisma.apiSession.create({
+      data: {
+        userId: params.user.id,
+        familyId,
+        deviceName: meta.deviceName,
+        platform: meta.platform,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        sessionVersion: params.user.sessionVersion,
+        expiresAt: restrictedExpiresAt,
+      },
+    });
+
+    const access = await signApiAccessToken({
+      userId: params.user.id,
+      sessionId: session.id,
+      role: params.user.role,
+      sessionVersion: params.user.sessionVersion,
+      scope: "password_change_only",
+    });
+
+    return {
+      tokenType: "Bearer",
+      accessToken: access.token,
+      expiresIn: access.expiresIn,
+      refreshToken: null,
+      refreshExpiresAt: null,
+      requiresPasswordChange: true,
+      session: toApiSessionDTO(session, session.id),
+    };
+  }
+
   const rawRefresh = generateOpaqueRefreshToken();
   const tokenHash = hashRefreshToken(rawRefresh);
   const expiresAt = computeRefreshExpiry();
-  const meta = sanitizeDeviceMeta(params.device);
 
   const session = await prisma.apiSession.create({
     data: {
@@ -82,6 +123,7 @@ export async function createApiSessionWithTokens(params: {
     sessionId: session.id,
     role: params.user.role,
     sessionVersion: params.user.sessionVersion,
+    scope: "full",
   });
 
   return {
@@ -90,6 +132,7 @@ export async function createApiSessionWithTokens(params: {
     expiresIn: access.expiresIn,
     refreshToken: rawRefresh,
     refreshExpiresAt: expiresAt.toISOString(),
+    requiresPasswordChange: false,
     session: toApiSessionDTO(session, session.id),
   };
 }
@@ -115,6 +158,17 @@ export async function refreshApiSessionTokens(
   rawRefreshToken: string,
   device?: DeviceContext,
 ): Promise<TokenPairResult> {
+  const ip = (device?.ipAddress || "127.0.0.1").slice(0, 64);
+  const ipRate = await checkRateLimit(`api_refresh_ip:${ip}`, 60, 15 * 60);
+  if (!ipRate.allowed) {
+    throw new ApiError(
+      429,
+      "RATE_LIMITED",
+      "Too many token refresh attempts. Please try again later.",
+      { headers: { "Retry-After": String(ipRate.retryAfter ?? 60) } },
+    );
+  }
+
   const tokenHash = hashRefreshToken(rawRefreshToken.trim());
   const existing = await prisma.apiRefreshToken.findUnique({
     where: { tokenHash },
@@ -127,6 +181,7 @@ export async function refreshApiSessionTokens(
               role: true,
               emailVerified: true,
               sessionVersion: true,
+              mustChangePassword: true,
             },
           },
         },
@@ -168,6 +223,15 @@ export async function refreshApiSessionTokens(
   ) {
     await revokeTokenFamily(existing.familyId, "SESSION_EXPIRED_OR_REVOKED");
     throw new ApiError(401, "SESSION_REVOKED", "Session has expired or been revoked");
+  }
+
+  if (user.mustChangePassword) {
+    await revokeTokenFamily(existing.familyId, "PASSWORD_CHANGE_REQUIRED");
+    throw new ApiError(
+      403,
+      "PASSWORD_CHANGE_REQUIRED",
+      "Password change is required before refreshing tokens",
+    );
   }
 
   const nextRawRefresh = generateOpaqueRefreshToken();
@@ -230,6 +294,7 @@ export async function refreshApiSessionTokens(
     sessionId: session.id,
     role: user.role,
     sessionVersion: user.sessionVersion,
+    scope: "full",
   });
 
   return {
@@ -238,6 +303,7 @@ export async function refreshApiSessionTokens(
     expiresIn: access.expiresIn,
     refreshToken: nextRawRefresh,
     refreshExpiresAt: nextRefreshExpiresAt.toISOString(),
+    requiresPasswordChange: false,
     session: toApiSessionDTO(rotated.updatedSession, rotated.updatedSession.id),
   };
 }
@@ -349,16 +415,12 @@ export async function loginWithPasswordForApi(params: {
     where: { email },
   });
 
-  if (!user) {
-    await bcrypt.compare(
-      params.password,
-      "$2a$12$e80yq5kZ9xVlF53rN7zG7.qK0N3sZ0sK1y5J5k5.3N3sZ0sK1y5J5",
-    );
-    throw new ApiError(401, "INVALID_CREDENTIALS", "Invalid email or password");
-  }
+  const DUMMY_BCRYPT_HASH =
+    "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
-  if (!user.emailVerified) {
-    throw new ApiError(403, "EMAIL_NOT_VERIFIED", "Email address is not verified");
+  if (!user) {
+    await bcrypt.compare(params.password, DUMMY_BCRYPT_HASH);
+    throw new ApiError(401, "INVALID_CREDENTIALS", "Invalid email or password");
   }
 
   let authenticated = false;
@@ -378,11 +440,23 @@ export async function loginWithPasswordForApi(params: {
     usedTempPassword = authenticated;
   }
 
+  if (!user.passwordHash && !user.tempPasswordHash) {
+    await bcrypt.compare(params.password, DUMMY_BCRYPT_HASH);
+  }
+
   if (!authenticated) {
     throw new ApiError(401, "INVALID_CREDENTIALS", "Invalid email or password");
   }
 
+  if (!user.emailVerified) {
+    throw new ApiError(403, "EMAIL_NOT_VERIFIED", "Email address is not verified");
+  }
+
   await clearRateLimit(`auth_login:${email}`);
+
+  const clearPendingTempReset = !usedTempPassword && Boolean(user.tempPasswordHash);
+  const nextMustChangePassword =
+    usedTempPassword || (user.mustChangePassword && !clearPendingTempReset);
 
   const now = new Date();
   const updatedUser = await prisma.user.update({
@@ -391,6 +465,13 @@ export async function loginWithPasswordForApi(params: {
       lastLoginAt: now,
       lastActiveAt: now,
       ...(usedTempPassword ? { mustChangePassword: true } : {}),
+      ...(clearPendingTempReset
+        ? {
+            tempPasswordHash: null,
+            tempPasswordExpiresAt: null,
+            mustChangePassword: false,
+          }
+        : {}),
     },
     select: {
       id: true,
@@ -398,6 +479,7 @@ export async function loginWithPasswordForApi(params: {
       email: true,
       role: true,
       sessionVersion: true,
+      mustChangePassword: true,
     },
   });
 
@@ -411,11 +493,20 @@ export async function loginWithPasswordForApi(params: {
     targetId: updatedUser.id,
     targetName: updatedUser.name,
     targetEmail: updatedUser.email,
-    details: { channel: "api_v1" },
+    details: {
+      channel: "api_v1",
+      usedTempPassword,
+      requiresPasswordChange: nextMustChangePassword,
+    },
   });
 
   const tokens = await createApiSessionWithTokens({
-    user: updatedUser,
+    user: {
+      id: updatedUser.id,
+      role: updatedUser.role,
+      sessionVersion: updatedUser.sessionVersion,
+      mustChangePassword: nextMustChangePassword,
+    },
     device: params.device,
   });
 
@@ -457,6 +548,11 @@ export async function loginWithGoogleForApi(params: {
     }
     if (!user.name && identity.name) {
       updates.name = identity.name;
+    }
+    if (user.mustChangePassword && user.tempPasswordHash) {
+      updates.tempPasswordHash = null;
+      updates.tempPasswordExpiresAt = null;
+      updates.mustChangePassword = false;
     }
 
     user = await prisma.user.update({
@@ -511,6 +607,7 @@ export async function loginWithGoogleForApi(params: {
       id: user.id,
       role: user.role,
       sessionVersion: user.sessionVersion,
+      mustChangePassword: user.mustChangePassword,
     },
     device: params.device,
   });

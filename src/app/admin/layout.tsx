@@ -13,6 +13,10 @@ export default async function AdminLayout({
     redirect(`/login?callbackUrl=${encodeURIComponent("/admin")}`);
   }
 
+  if (session.user.mustChangePassword) {
+    redirect("/change-password");
+  }
+
   if (session.user.role !== "ADMIN" && session.user.role !== "MODERATOR") {
     redirect("/403");
   }

@@ -13,6 +13,7 @@ export interface ApiActor {
   role: Role;
   sessionId: string;
   sessionVersion: number;
+  mustChangePassword: boolean;
   showOnlineStatus: boolean;
   onboardingCompletedAt: Date | null;
   chatTermsAcceptedAt: Date | null;
@@ -29,10 +30,13 @@ function extractBearerToken(request: Request): string | null {
 
 export async function getOptionalApiActor(
   request: Request,
+  options?: {
+    allowMustChangePassword?: boolean;
+  },
 ): Promise<ApiActor | null> {
   const token = extractBearerToken(request);
   if (!token) return null;
-  return requireApiActor(request);
+  return requireApiActor(request, options);
 }
 
 export async function requireApiActor(
@@ -42,6 +46,7 @@ export async function requireApiActor(
     requireOnboarding?: boolean;
     requireChatEnabled?: boolean;
     requireChatTerms?: boolean;
+    allowMustChangePassword?: boolean;
   },
 ): Promise<ApiActor> {
   const token = extractBearerToken(request);
@@ -61,6 +66,7 @@ export async function requireApiActor(
         role: true,
         emailVerified: true,
         sessionVersion: true,
+        mustChangePassword: true,
         showOnlineStatus: true,
         onboardingCompletedAt: true,
         chatTermsAcceptedAt: true,
@@ -93,6 +99,17 @@ export async function requireApiActor(
     session.sessionVersion !== user.sessionVersion
   ) {
     throw new ApiError(401, "SESSION_REVOKED", "Session is invalid or revoked");
+  }
+
+  if (
+    !options?.allowMustChangePassword &&
+    (verified.scope === "password_change_only" || user.mustChangePassword)
+  ) {
+    throw new ApiError(
+      403,
+      "PASSWORD_CHANGE_REQUIRED",
+      "Password change is required before accessing this resource",
+    );
   }
 
   if (options?.permission && !can(user.role, options.permission)) {
@@ -139,6 +156,7 @@ export async function requireApiActor(
     role: user.role,
     sessionId: session.id,
     sessionVersion: user.sessionVersion,
+    mustChangePassword: user.mustChangePassword,
     showOnlineStatus: user.showOnlineStatus,
     onboardingCompletedAt: user.onboardingCompletedAt,
     chatTermsAcceptedAt: user.chatTermsAcceptedAt,

@@ -6,8 +6,12 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { TERMS_VERSION } from "@/lib/terms";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { generateNumericOtp, hashOtp, verifyOtpConstantTime } from "@/lib/otp";
 import { sendAccountVerificationEmail, sendTempPasswordEmail } from "@/lib/email";
+import { generateNumericOtp, hashOtp } from "@/lib/otp";
+import {
+  resendAccountVerificationOtpService,
+  verifyAccountEmailWithOtp,
+} from "@/lib/services/auth";
 import { generateTempPassword } from "@/lib/password";
 import { validatePasswordStrength } from "@/lib/password-strength";
 import { uploadImageToCloudinaryDetailed, deleteImageFromCloudinary } from "@/lib/cloudinary";
@@ -188,106 +192,17 @@ export async function verifyAccountEmail(
   code: string,
   locale: string = "ar",
 ): Promise<VerifyResult> {
-  const isAr = locale === "ar";
-  const cleanEmail = email?.trim().toLowerCase();
-  const cleanCode = code?.trim();
-
-  if (!cleanEmail || !cleanCode || cleanCode.length !== 6) {
-    return {
-      success: false,
-      error: isAr ? "يرجى إدخال رمز التحقق المكون من 6 أرقام" : "Please enter the 6-digit verification code",
-    };
-  }
-
-  const rateCheck = await checkRateLimit(`verify_acc_${cleanEmail}`, 10, 900);
-  if (!rateCheck.allowed) {
-    return {
-      success: false,
-      error: isAr ? "تم تجاوز حد محاولات التحقق، يرجى المحاولة لاحقاً" : "Too many verification attempts, please try again later",
-    };
-  }
-
-  const otpRecord = await prisma.otpVerification.findFirst({
-    where: {
-      email: cleanEmail,
-      purpose: "ACCOUNT_VERIFY",
-      usedAt: null,
-      expiresAt: { gt: new Date() },
-    },
-    orderBy: { createdAt: "desc" },
+  const clientIp = await getClientIp();
+  const result = await verifyAccountEmailWithOtp({
+    email,
+    code,
+    locale,
+    clientIp,
   });
-
-  if (!otpRecord) {
-    return {
-      success: false,
-      error: isAr ? "رمز التحقق غير صالح أو انتهت صلاحيته" : "Verification code is invalid or has expired",
-    };
-  }
-
-  if (otpRecord.attempts >= 5) {
-    await prisma.otpVerification.update({
-      where: { id: otpRecord.id },
-      data: { usedAt: new Date() },
-    });
-    return {
-      success: false,
-      error: isAr ? "تم تجاوز الحد الأقصى للمحاولات لهذا الرمز" : "Maximum attempts exceeded for this code",
-    };
-  }
-
-  const isValid = verifyOtpConstantTime(cleanCode, otpRecord.otpHash, cleanEmail);
-
-  if (!isValid) {
-    await prisma.otpVerification.update({
-      where: { id: otpRecord.id },
-      data: { attempts: { increment: 1 } },
-    });
-    return {
-      success: false,
-      error: isAr ? "رمز التحقق غير صحيح" : "Invalid verification code",
-    };
-  }
-
-  // Mark OTP used
-  await prisma.otpVerification.update({
-    where: { id: otpRecord.id },
-    data: { usedAt: new Date() },
-  });
-
-  // Verify User
-  const user = await prisma.user.findUnique({
-    where: { email: cleanEmail },
-  });
-
-  if (!user) {
-    return {
-      success: false,
-      error: isAr ? "لم يتم العثور على الحساب" : "User account not found",
-    };
-  }
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      emailVerified: new Date(),
-      mustChangePassword: false,
-    },
-  });
-
-  // CRITICAL Task 3 requirement: Link any legacy unassigned bookings matching this email
-  await prisma.booking.updateMany({
-    where: {
-      email: cleanEmail,
-      userId: null,
-    },
-    data: {
-      userId: user.id,
-    },
-  });
-
   return {
-    success: true,
-    verified: true,
+    success: result.success,
+    error: result.error,
+    verified: result.verified,
   };
 }
 
@@ -295,60 +210,16 @@ export async function resendAccountVerificationOtp(
   email: string,
   locale: string = "ar",
 ): Promise<{ success: boolean; error?: string }> {
-  const isAr = locale === "ar";
-  const cleanEmail = email?.trim().toLowerCase();
-
-  if (!cleanEmail) {
-    return { success: false, error: isAr ? "البريد الإلكتروني مطلوب" : "Email is required" };
-  }
-
-  const rateCheck = await checkRateLimit(`resend_acc_${cleanEmail}`, 1, 60);
-  if (!rateCheck.allowed) {
-    return {
-      success: false,
-      error: isAr ? "يرجى الانتظار دقيقة قبل طلب رمز جديد" : "Please wait one minute before requesting a new code",
-    };
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { email: cleanEmail },
+  const clientIp = await getClientIp();
+  const result = await resendAccountVerificationOtpService({
+    email,
+    locale,
+    clientIp,
   });
-
-  if (!user || user.emailVerified) {
-    return { success: true };
-  }
-
-  // Invalidate old OTPs
-  await prisma.otpVerification.updateMany({
-    where: {
-      email: cleanEmail,
-      purpose: "ACCOUNT_VERIFY",
-      usedAt: null,
-    },
-    data: { usedAt: new Date() },
-  });
-
-  const otp = generateNumericOtp();
-  const otpHash = hashOtp(otp, cleanEmail);
-
-  await prisma.otpVerification.create({
-    data: {
-      email: cleanEmail,
-      otpHash,
-      purpose: "ACCOUNT_VERIFY",
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-    },
-  });
-
-  const emailRes = await sendAccountVerificationEmail(cleanEmail, otp, locale);
-  if (!emailRes.success) {
-    return {
-      success: false,
-      error: isAr ? "فشل إرسال رمز التحقق" : "Failed to send verification email",
-    };
-  }
-
-  return { success: true };
+  return {
+    success: result.success,
+    error: result.error,
+  };
 }
 
 export interface PasswordResetResult {
@@ -538,29 +409,28 @@ export async function changePassword(
 
   const newPasswordHash = await bcrypt.hash(newPassword, 12);
 
-  // Increment sessionVersion to invalidate all other active sessions across devices
-  const updatedUser = await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      passwordHash: newPasswordHash,
-      tempPasswordHash: null,
-      tempPasswordExpiresAt: null,
-      mustChangePassword: false,
-      sessionVersion: { increment: 1 },
-    },
-  });
-
   const now = new Date();
-  await prisma.$transaction([
-    prisma.apiSession.updateMany({
+  const updatedUser = await prisma.$transaction(async (tx) => {
+    const nextUser = await tx.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash: newPasswordHash,
+        tempPasswordHash: null,
+        tempPasswordExpiresAt: null,
+        mustChangePassword: false,
+        sessionVersion: { increment: 1 },
+      },
+    });
+    await tx.apiSession.updateMany({
       where: { userId: user.id, revokedAt: null },
       data: { revokedAt: now, revokedReason: "PASSWORD_CHANGED" },
-    }),
-    prisma.apiRefreshToken.updateMany({
+    });
+    await tx.apiRefreshToken.updateMany({
       where: { session: { userId: user.id }, revokedAt: null },
       data: { revokedAt: now },
-    }),
-  ]);
+    });
+    return nextUser;
+  });
 
   await logActivity({
     actorId: user.id,
@@ -615,12 +485,13 @@ export async function getOnboardingProfile(): Promise<{
       city: true,
       age: true,
       image: true,
+      mustChangePassword: true,
       termsAcceptedAt: true,
       onboardingCompletedAt: true,
     },
   });
 
-  if (!user) {
+  if (!user || user.mustChangePassword) {
     return { success: false, unauthorized: true };
   }
 
@@ -659,6 +530,15 @@ export async function completeOnboarding(
     return {
       success: false,
       error: isAr ? "لم يتم العثور على الحساب" : "User account not found",
+    };
+  }
+
+  if (user.mustChangePassword) {
+    return {
+      success: false,
+      error: isAr
+        ? "يجب تغيير كلمة المرور المؤقتة قبل المتابعة"
+        : "You must change your temporary password before continuing",
     };
   }
 

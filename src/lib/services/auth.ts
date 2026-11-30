@@ -179,12 +179,13 @@ export async function verifyAccountEmailWithOtp(params: {
   email: string;
   code: string;
   locale?: string;
+  clientIp?: string;
 }): Promise<{ success: boolean; error?: string; verified?: boolean; status?: number }> {
   const isAr = (params.locale ?? "ar") === "ar";
   const cleanEmail = params.email?.trim().toLowerCase();
   const cleanCode = params.code?.trim();
 
-  if (!cleanEmail || !cleanCode || cleanCode.length !== 6) {
+  if (!cleanEmail || !cleanCode || !/^\d{6}$/.test(cleanCode)) {
     return {
       success: false,
       status: 400,
@@ -205,12 +206,26 @@ export async function verifyAccountEmailWithOtp(params: {
     };
   }
 
+  if (params.clientIp) {
+    const ipRate = await checkRateLimit(`verify_acc_ip_${params.clientIp}`, 30, 900);
+    if (!ipRate.allowed) {
+      return {
+        success: false,
+        status: 429,
+        error: isAr
+          ? "تم تجاوز حد محاولات التحقق، يرجى المحاولة لاحقاً"
+          : "Too many verification attempts, please try again later",
+      };
+    }
+  }
+
+  const now = new Date();
   const otpRecord = await prisma.otpVerification.findFirst({
     where: {
       email: cleanEmail,
       purpose: "ACCOUNT_VERIFY",
       usedAt: null,
-      expiresAt: { gt: new Date() },
+      expiresAt: { gt: now },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -226,9 +241,9 @@ export async function verifyAccountEmailWithOtp(params: {
   }
 
   if (otpRecord.attempts >= 5) {
-    await prisma.otpVerification.update({
-      where: { id: otpRecord.id },
-      data: { usedAt: new Date() },
+    await prisma.otpVerification.updateMany({
+      where: { id: otpRecord.id, usedAt: null },
+      data: { usedAt: now },
     });
     return {
       success: false,
@@ -241,8 +256,8 @@ export async function verifyAccountEmailWithOtp(params: {
 
   const isValid = verifyOtpConstantTime(cleanCode, otpRecord.otpHash, cleanEmail);
   if (!isValid) {
-    await prisma.otpVerification.update({
-      where: { id: otpRecord.id },
+    await prisma.otpVerification.updateMany({
+      where: { id: otpRecord.id, usedAt: null, attempts: { lt: 5 } },
       data: { attempts: { increment: 1 } },
     });
     return {
@@ -252,40 +267,57 @@ export async function verifyAccountEmailWithOtp(params: {
     };
   }
 
-  await prisma.otpVerification.update({
-    where: { id: otpRecord.id },
-    data: { usedAt: new Date() },
+  const txResult = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.otpVerification.updateMany({
+      where: {
+        id: otpRecord.id,
+        usedAt: null,
+        attempts: { lt: 5 },
+        expiresAt: { gt: now },
+      },
+      data: { usedAt: now },
+    });
+
+    if (claimed.count !== 1) {
+      return { ok: false as const, reason: "CONCURRENT_OR_EXPIRED" as const };
+    }
+
+    const user = await tx.user.findUnique({
+      where: { email: cleanEmail },
+      select: { id: true },
+    });
+
+    if (!user) {
+      return { ok: false as const, reason: "NO_USER" as const };
+    }
+
+    await tx.user.update({
+      where: { id: user.id },
+      data: { emailVerified: now },
+    });
+
+    await tx.booking.updateMany({
+      where: {
+        email: cleanEmail,
+        userId: null,
+      },
+      data: {
+        userId: user.id,
+      },
+    });
+
+    return { ok: true as const };
   });
 
-  const user = await prisma.user.findUnique({
-    where: { email: cleanEmail },
-  });
-
-  if (!user) {
+  if (!txResult.ok) {
     return {
       success: false,
-      status: 404,
-      error: isAr ? "لم يتم العثور على الحساب" : "User account not found",
+      status: 400,
+      error: isAr
+        ? "رمز التحقق غير صالح أو انتهت صلاحيته"
+        : "Verification code is invalid or has expired",
     };
   }
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      emailVerified: new Date(),
-      mustChangePassword: false,
-    },
-  });
-
-  await prisma.booking.updateMany({
-    where: {
-      email: cleanEmail,
-      userId: null,
-    },
-    data: {
-      userId: user.id,
-    },
-  });
 
   return { success: true, verified: true };
 }

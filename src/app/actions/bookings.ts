@@ -42,11 +42,12 @@ export async function getBookingUserState(eventId?: string) {
         city: true,
         age: true,
         image: true,
+        mustChangePassword: true,
         onboardingCompletedAt: true,
       },
     });
 
-    if (!user) {
+    if (!user || user.mustChangePassword) {
       return { authenticated: false };
     }
 
@@ -104,7 +105,7 @@ export async function createAuthenticatedBooking(data: {
     const { eventId, motive, locale = "ar" } = data;
     const session = await auth();
 
-    if (!session?.user?.id || !session.user.email) {
+    if (!session?.user?.id || !session.user.email || session.user.mustChangePassword) {
       return {
         success: false,
         unauthenticated: true,

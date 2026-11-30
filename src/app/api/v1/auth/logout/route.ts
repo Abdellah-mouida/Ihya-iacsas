@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { handleCorsPreflight, withV1 } from "@/lib/api/v1/cors";
-import { ApiError, jsonOk } from "@/lib/api/v1/errors";
+import { ApiError, jsonOk, parseOptionalJsonBody } from "@/lib/api/v1/errors";
 import { getOptionalApiActor } from "@/lib/api/v1/guard";
 import {
   revokeApiSessionByRefreshToken,
@@ -17,23 +17,12 @@ export function OPTIONS(request: Request) {
 
 export async function POST(request: Request) {
   return withV1(request, async () => {
-    const actor = await getOptionalApiActor(request);
+    const actor = await getOptionalApiActor(request, {
+      allowMustChangePassword: true,
+    });
 
-    let refreshToken: string | undefined;
-    const rawText = await request.text();
-    if (rawText.trim()) {
-      let parsedJson: unknown;
-      try {
-        parsedJson = JSON.parse(rawText);
-      } catch {
-        throw new ApiError(400, "INVALID_JSON", "Request body must be valid JSON");
-      }
-      const parsed = logoutSchema.safeParse(parsedJson);
-      if (!parsed.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid logout payload");
-      }
-      refreshToken = parsed.data.refreshToken;
-    }
+    const body = await parseOptionalJsonBody(request, logoutSchema);
+    const refreshToken = body?.refreshToken;
 
     if (!actor && !refreshToken) {
       throw new ApiError(

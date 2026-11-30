@@ -97,12 +97,8 @@ export function ChangePasswordView() {
       toast.success(t("auth.changePasswordSuccess"));
 
       // Route onwards to onboarding if incomplete, else account
-      if (!session?.user?.onboardingComplete) {
-        router.push("/onboarding");
-      } else {
-        router.push("/profile");
-      }
-      router.refresh();
+      const target = !session?.user?.onboardingComplete ? "/onboarding" : "/profile";
+      window.location.replace(target);
     });
   };
 

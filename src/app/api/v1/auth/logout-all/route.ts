@@ -9,7 +9,9 @@ export function OPTIONS(request: Request) {
 
 export async function POST(request: Request) {
   return withV1(request, async () => {
-    const actor = await requireApiActor(request);
+    const actor = await requireApiActor(request, {
+      allowMustChangePassword: true,
+    });
     await revokeAllApiSessionsForUser(actor.id, "LOGOUT_ALL");
     return jsonOk({ loggedOutAll: true });
   });

@@ -17,6 +17,12 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/j
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (session.user.mustChangePassword) {
+    return NextResponse.json(
+      { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" },
+      { status: 403 },
+    );
+  }
 
   const rl = await checkRateLimit(`upload:${session.user.id}`, 20, 3600);
   if (!rl.allowed) {

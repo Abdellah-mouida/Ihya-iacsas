@@ -82,6 +82,9 @@ export async function POST(request: Request) {
     });
 
     if (!result.success) {
+      if (result.passwordChangeRequired) {
+        throw new ApiError(403, "PASSWORD_CHANGE_REQUIRED", result.error);
+      }
       if (result.needsOnboarding) {
         throw new ApiError(403, "ONBOARDING_REQUIRED", result.error);
       }
