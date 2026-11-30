@@ -127,7 +127,7 @@ export function AlbumDetailContent({
             </span>
           ) : null}
           <span className="text-xs font-medium text-muted-foreground tabular-nums">
-            {album.photoCount} {t("gallery.photosCount")}
+            {t("gallery.photosCount", { count: album.photoCount })}
           </span>
         </div>
 

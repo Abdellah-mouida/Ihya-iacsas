@@ -7,7 +7,6 @@ import {
   Eye,
   EyeOff,
   FolderHeart,
-  Image as ImageIcon,
   Images,
   Pencil,
   Plus,
@@ -28,6 +27,7 @@ import {
 } from "@/app/actions/albums";
 import { useConfirmDialog } from "@/components/common/confirm-dialog";
 import { SmoothImage } from "@/components/common/smooth-image";
+import { AlbumStack, type AlbumStackPhoto } from "@/components/gallery/album-stack";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/locale-provider";
 import { toGalleryThumbUrl } from "@/lib/gallery-date-groups";
@@ -42,6 +42,10 @@ interface AdminAlbumRow {
   descriptionEn: string | null;
   coverPhotoId: string | null;
   coverUrl: string | null;
+  coverWidth?: number | null;
+  coverHeight?: number | null;
+  previewUrls?: string[];
+  previewPhotos?: AlbumStackPhoto[];
   published: boolean;
   sortOrder: number;
   photoCount: number;
@@ -325,91 +329,64 @@ export function AdminAlbumsPanel() {
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {albums.map((album) => {
-            const title = isAr ? album.nameAr : album.nameEn || album.nameAr;
             return (
               <div
                 key={album.id}
                 data-testid={`admin-album-card-${album.slug}`}
-                className="flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm"
+                className="flex flex-col justify-between gap-3 rounded-2xl border bg-card p-3 shadow-sm"
               >
-                <div className="relative aspect-[16/10] w-full bg-muted/40">
-                  {album.coverUrl ? (
-                    <SmoothImage
-                      src={toGalleryThumbUrl(album.coverUrl, false)}
-                      alt={title}
-                      fill
-                      sizes="(max-width: 768px) 92vw, 33vw"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center text-muted-foreground/50">
-                      <ImageIcon className="size-8" />
-                    </div>
-                  )}
-                  <span className="absolute top-2.5 start-2.5 rounded-full border border-border/60 bg-card/90 px-2.5 py-0.5 text-xs font-semibold">
-                    {album.published
-                      ? isAr
-                        ? "منشور"
-                        : "Published"
-                      : t("gallery.albumDraftBadge")}
-                  </span>
-                  <span className="absolute bottom-2.5 end-2.5 rounded-full border border-border/60 bg-card/90 px-2.5 py-0.5 text-xs font-medium tabular-nums">
-                    {album.photoCount}
-                  </span>
-                </div>
+                <AlbumStack
+                  album={album}
+                  showStatusBadge
+                  showSlug
+                  testId={`admin-album-stack-link-${album.slug}`}
+                />
 
-                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-                  <div>
-                    <h3 className="font-semibold line-clamp-1">{title}</h3>
-                    <p className="mt-0.5 text-xs text-muted-foreground">/{album.slug}</p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void openPhotoPicker(album)}
-                      data-testid={`admin-album-photos-${album.slug}`}
-                    >
-                      <Images className="me-1.5 size-3.5" />
-                      {t("gallery.adminAlbums.managePhotos")}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openEditModal(album)}
-                      data-testid={`admin-album-edit-${album.slug}`}
-                    >
-                      <Pencil className="me-1.5 size-3.5" />
-                      {isAr ? "تعديل" : "Edit"}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void handleTogglePublished(album)}
-                      data-testid={`admin-album-toggle-publish-${album.slug}`}
-                      aria-label={album.published ? "Unpublish" : "Publish"}
-                    >
-                      {album.published ? (
-                        <EyeOff className="size-3.5" />
-                      ) : (
-                        <Eye className="size-3.5" />
-                      )}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => void handleDeleteAlbum(album)}
-                      data-testid={`admin-album-delete-${album.slug}`}
-                      aria-label={t("gallery.adminAlbums.deleteTitle")}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
+                <div className="flex flex-wrap gap-2 px-1 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void openPhotoPicker(album)}
+                    data-testid={`admin-album-photos-${album.slug}`}
+                  >
+                    <Images className="me-1.5 size-3.5" />
+                    {t("gallery.adminAlbums.managePhotos")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openEditModal(album)}
+                    data-testid={`admin-album-edit-${album.slug}`}
+                  >
+                    <Pencil className="me-1.5 size-3.5" />
+                    {isAr ? "تعديل" : "Edit"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handleTogglePublished(album)}
+                    data-testid={`admin-album-toggle-publish-${album.slug}`}
+                    aria-label={album.published ? "Unpublish" : "Publish"}
+                  >
+                    {album.published ? (
+                      <EyeOff className="size-3.5" />
+                    ) : (
+                      <Eye className="size-3.5" />
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => void handleDeleteAlbum(album)}
+                    data-testid={`admin-album-delete-${album.slug}`}
+                    aria-label={t("gallery.adminAlbums.deleteTitle")}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
                 </div>
               </div>
             );

@@ -1,36 +1,23 @@
 "use client";
 
 import { FolderHeart, Image as ImageIcon, Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getPublicGalleryPhotosByCursor } from "@/app/actions/gallery";
 import { PhotoZoom, usePhotoZoom } from "@/components/common/photo-zoom";
 import { SectionHeading } from "@/components/common/section-heading";
-import { SmoothImage } from "@/components/common/smooth-image";
+import { AlbumStack, type AlbumStackItem } from "@/components/gallery/album-stack";
 import { PhoneGalleryGrid, toZoomItems } from "@/components/sections/phone-gallery-grid";
 import { Button } from "@/components/ui/button";
-import { useLowPower } from "@/hooks/use-low-power";
 import { useLocale } from "@/i18n/locale-provider";
 import {
   groupGalleryPhotosByDate,
-  toGalleryThumbUrl,
   type GalleryPhotoEntry,
 } from "@/lib/gallery-date-groups";
 
-export interface PublicAlbumSummary {
-  id: string;
-  slug: string;
-  nameAr: string;
-  nameEn: string | null;
-  descriptionAr: string | null;
-  descriptionEn: string | null;
-  published: boolean;
+export type PublicAlbumSummary = AlbumStackItem & {
   sortOrder: number;
-  photoCount: number;
-  coverUrl: string | null;
-  previewUrls: string[];
-}
+};
 
 export function GalleryPageContent({
   initialPhotos,
@@ -48,7 +35,6 @@ export function GalleryPageContent({
   initialView?: "photos" | "albums";
 }) {
   const { t, locale } = useLocale();
-  const lowPower = useLowPower();
   const [view, setView] = useState<"photos" | "albums">(initialView);
   const [photos, setPhotos] = useState<GalleryPhotoEntry[]>(initialPhotos);
   const [cursor, setCursor] = useState<string | null>(initialCursor);
@@ -318,73 +304,10 @@ export function GalleryPageContent({
           data-testid="gallery-albums-section"
           className="relative z-10 mx-auto mt-6 w-full max-w-6xl flex-1 px-4 sm:mt-8 sm:px-6"
         >
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {initialAlbums.map((album) => {
-              const title =
-                locale === "ar"
-                  ? album.nameAr
-                  : album.nameEn || album.nameAr;
-              const desc =
-                locale === "ar"
-                  ? album.descriptionAr || album.descriptionEn
-                  : album.descriptionEn || album.descriptionAr;
-              const coverSrc = album.coverUrl
-                ? toGalleryThumbUrl(album.coverUrl, lowPower)
-                : null;
-
-              return (
-                <Link
-                  key={album.id}
-                  href={`/gallery/albums/${encodeURIComponent(album.slug)}`}
-                  data-testid={`album-card-${album.slug}`}
-                  className="group relative flex flex-col rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                >
-                  {/* Soft stacked-photos backing cards */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none mx-3 h-2 rounded-t-xl border border-b-0 border-border/50 bg-card/70 transition-transform duration-200 group-hover:-translate-y-0.5"
-                  />
-                  <div className="glass relative overflow-hidden rounded-2xl border border-border/60 bg-card/90 shadow-sm transition-transform duration-200 group-hover:-translate-y-0.5">
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted/50">
-                      {coverSrc ? (
-                        <SmoothImage
-                          src={coverSrc}
-                          alt={title}
-                          fill
-                          sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 30vw"
-                          className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="grid h-full w-full place-items-center text-muted-foreground/60">
-                          <FolderHeart className="size-10" />
-                        </div>
-                      )}
-
-                      {!album.published ? (
-                        <span className="absolute top-3 start-3 z-10 rounded-full border border-border/60 bg-card/90 px-2.5 py-0.5 text-xs font-semibold text-foreground backdrop-blur-sm">
-                          {t("gallery.albumDraftBadge")}
-                        </span>
-                      ) : null}
-
-                      <span className="absolute bottom-3 end-3 z-10 rounded-full border border-border/60 bg-card/85 px-2.5 py-0.5 text-xs font-semibold text-foreground backdrop-blur-sm tabular-nums">
-                        {album.photoCount}
-                      </span>
-                    </div>
-
-                    <div className="p-4">
-                      <h3 className="font-heading text-base font-bold text-foreground line-clamp-1">
-                        {title}
-                      </h3>
-                      {desc ? (
-                        <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
-                          {desc}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {initialAlbums.map((album) => (
+              <AlbumStack key={album.id} album={album} showDescription />
+            ))}
           </div>
         </section>
       )}

@@ -23,6 +23,13 @@ export interface GalleryPhotoItem {
   createdAt: string;
 }
 
+export interface AlbumPreviewPhoto {
+  id: string;
+  imageUrl: string;
+  imageWidth: number | null;
+  imageHeight: number | null;
+}
+
 export interface PublicAlbumSummary {
   id: string;
   slug: string;
@@ -38,6 +45,7 @@ export interface PublicAlbumSummary {
   coverHeight: number | null;
   coverPhotoId: string | null;
   previewUrls: string[];
+  previewPhotos: AlbumPreviewPhoto[];
   createdAt: string;
   updatedAt: string;
 }
@@ -191,12 +199,14 @@ function mapAlbumSummary(album: {
   createdAt: Date;
   updatedAt: Date;
   coverPhoto: {
+    id: string;
     imageUrl: string;
     imageWidth: number | null;
     imageHeight: number | null;
   } | null;
   photos: Array<{
     photo: {
+      id: string;
       imageUrl: string;
       imageWidth: number | null;
       imageHeight: number | null;
@@ -204,15 +214,36 @@ function mapAlbumSummary(album: {
   }>;
   _count: { photos: number };
 }): PublicAlbumSummary {
-  const resolvedCover =
-    (album.coverPhoto?.imageUrl ? resolveImageUrl(album.coverPhoto.imageUrl) ?? album.coverPhoto.imageUrl : null) ??
-    (album.photos[0]?.photo?.imageUrl
-      ? resolveImageUrl(album.photos[0].photo.imageUrl) ?? album.photos[0].photo.imageUrl
-      : null);
+  const previewPhotos: AlbumPreviewPhoto[] = [];
+  const seenIds = new Set<string>();
 
-  const previewUrls = album.photos
-    .map((p) => resolveImageUrl(p.photo.imageUrl) ?? p.photo.imageUrl)
-    .filter((u): u is string => Boolean(u));
+  const primary = album.coverPhoto ?? album.photos[0]?.photo ?? null;
+  if (primary?.imageUrl) {
+    const url = resolveImageUrl(primary.imageUrl) ?? primary.imageUrl;
+    previewPhotos.push({
+      id: primary.id,
+      imageUrl: url,
+      imageWidth: primary.imageWidth,
+      imageHeight: primary.imageHeight,
+    });
+    seenIds.add(primary.id);
+  }
+
+  for (const item of album.photos) {
+    if (previewPhotos.length >= 4) break;
+    const p = item.photo;
+    if (!p?.imageUrl || seenIds.has(p.id)) continue;
+    seenIds.add(p.id);
+    previewPhotos.push({
+      id: p.id,
+      imageUrl: resolveImageUrl(p.imageUrl) ?? p.imageUrl,
+      imageWidth: p.imageWidth,
+      imageHeight: p.imageHeight,
+    });
+  }
+
+  const resolvedCover = previewPhotos[0]?.imageUrl ?? null;
+  const previewUrls = previewPhotos.map((p) => p.imageUrl);
 
   return {
     id: album.id,
@@ -225,10 +256,11 @@ function mapAlbumSummary(album: {
     sortOrder: album.sortOrder,
     photoCount: album._count.photos,
     coverUrl: resolvedCover,
-    coverWidth: album.coverPhoto?.imageWidth ?? album.photos[0]?.photo.imageWidth ?? null,
-    coverHeight: album.coverPhoto?.imageHeight ?? album.photos[0]?.photo.imageHeight ?? null,
+    coverWidth: previewPhotos[0]?.imageWidth ?? null,
+    coverHeight: previewPhotos[0]?.imageHeight ?? null,
     coverPhotoId: album.coverPhotoId,
     previewUrls,
+    previewPhotos,
     createdAt: album.createdAt.toISOString(),
     updatedAt: album.updatedAt.toISOString(),
   };
@@ -309,14 +341,14 @@ export async function listAlbums(params?: {
       take,
       include: {
         coverPhoto: {
-          select: { imageUrl: true, imageWidth: true, imageHeight: true },
+          select: { id: true, imageUrl: true, imageWidth: true, imageHeight: true },
         },
         photos: {
-          take: 3,
+          take: 4,
           orderBy: [{ position: "asc" }, { addedAt: "asc" }, { id: "asc" }],
           select: {
             photo: {
-              select: { imageUrl: true, imageWidth: true, imageHeight: true },
+              select: { id: true, imageUrl: true, imageWidth: true, imageHeight: true },
             },
           },
         },
@@ -354,14 +386,14 @@ export async function getAlbumBySlug(params: {
     where: { slug },
     include: {
       coverPhoto: {
-        select: { imageUrl: true, imageWidth: true, imageHeight: true },
+        select: { id: true, imageUrl: true, imageWidth: true, imageHeight: true },
       },
       photos: {
-        take: 3,
+        take: 4,
         orderBy: [{ position: "asc" }, { addedAt: "asc" }, { id: "asc" }],
         select: {
           photo: {
-            select: { imageUrl: true, imageWidth: true, imageHeight: true },
+            select: { id: true, imageUrl: true, imageWidth: true, imageHeight: true },
           },
         },
       },
@@ -438,7 +470,7 @@ export async function getAdminAlbumDetailForActor(
     where: { id: albumId },
     include: {
       coverPhoto: {
-        select: { imageUrl: true, imageWidth: true, imageHeight: true },
+        select: { id: true, imageUrl: true, imageWidth: true, imageHeight: true },
       },
       photos: {
         orderBy: [{ position: "asc" }, { addedAt: "asc" }, { id: "asc" }],
@@ -464,8 +496,9 @@ export async function getAdminAlbumDetailForActor(
 
   const summary = mapAlbumSummary({
     ...album,
-    photos: album.photos.slice(0, 3).map((p) => ({
+    photos: album.photos.slice(0, 4).map((p) => ({
       photo: {
+        id: p.photo.id,
         imageUrl: p.photo.imageUrl,
         imageWidth: p.photo.imageWidth,
         imageHeight: p.photo.imageHeight,

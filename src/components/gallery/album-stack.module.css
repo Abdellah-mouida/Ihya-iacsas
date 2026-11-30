@@ -1,0 +1,116 @@
+.stage {
+  --stack-dir: 1;
+}
+
+:global([dir="rtl"]) .stage {
+  --stack-dir: -1;
+}
+
+.cardSurface {
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+  background: var(--card);
+  box-shadow: 0 8px 20px -12px color-mix(in oklch, var(--foreground) 24%, transparent);
+  transform-origin: center center;
+}
+
+.frontCard {
+  z-index: 4;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.backCard {
+  pointer-events: none;
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 250ms ease;
+}
+
+.depth1 {
+  z-index: 3;
+  opacity: 0.6;
+  transform: translate3d(calc(var(--stack-dir) * 8px), -8px, 0) scale(0.96)
+    rotate(calc(var(--stack-dir) * 2deg));
+}
+
+.depth2 {
+  z-index: 2;
+  opacity: 0.4;
+  transform: translate3d(calc(var(--stack-dir) * 16px), -16px, 0) scale(0.92)
+    rotate(calc(var(--stack-dir) * 2.5deg));
+}
+
+.depth3 {
+  z-index: 1;
+  opacity: 0.25;
+  transform: translate3d(calc(var(--stack-dir) * 22px), -22px, 0) scale(0.88)
+    rotate(calc(var(--stack-dir) * 3deg));
+}
+
+.cardLink:not([data-low-power="true"]):focus-visible .depth1 {
+  transform: translate3d(calc(var(--stack-dir) * 11px), -11px, 0) scale(0.96)
+    rotate(calc(var(--stack-dir) * 2.75deg));
+  opacity: 0.68;
+}
+
+.cardLink:not([data-low-power="true"]):focus-visible .depth2 {
+  transform: translate3d(calc(var(--stack-dir) * 21px), -21px, 0) scale(0.92)
+    rotate(calc(var(--stack-dir) * 3.25deg));
+  opacity: 0.48;
+}
+
+.cardLink:not([data-low-power="true"]):focus-visible .depth3 {
+  transform: translate3d(calc(var(--stack-dir) * 29px), -29px, 0) scale(0.88)
+    rotate(calc(var(--stack-dir) * 4deg));
+  opacity: 0.32;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardLink:not([data-low-power="true"]):hover .depth1 {
+    transform: translate3d(calc(var(--stack-dir) * 11px), -11px, 0) scale(0.96)
+      rotate(calc(var(--stack-dir) * 2.75deg));
+    opacity: 0.68;
+  }
+
+  .cardLink:not([data-low-power="true"]):hover .depth2 {
+    transform: translate3d(calc(var(--stack-dir) * 21px), -21px, 0) scale(0.92)
+      rotate(calc(var(--stack-dir) * 3.25deg));
+    opacity: 0.48;
+  }
+
+  .cardLink:not([data-low-power="true"]):hover .depth3 {
+    transform: translate3d(calc(var(--stack-dir) * 29px), -29px, 0) scale(0.88)
+      rotate(calc(var(--stack-dir) * 4deg));
+    opacity: 0.32;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frontCard,
+  .backCard {
+    transition: none;
+  }
+
+  .cardLink:focus-visible .depth1,
+  .cardLink:hover .depth1 {
+    transform: translate3d(calc(var(--stack-dir) * 8px), -8px, 0) scale(0.96)
+      rotate(calc(var(--stack-dir) * 2deg));
+  }
+
+  .cardLink:focus-visible .depth2,
+  .cardLink:hover .depth2 {
+    transform: translate3d(calc(var(--stack-dir) * 16px), -16px, 0) scale(0.92)
+      rotate(calc(var(--stack-dir) * 2.5deg));
+  }
+
+  .cardLink:focus-visible .depth3,
+  .cardLink:hover .depth3 {
+    transform: translate3d(calc(var(--stack-dir) * 22px), -22px, 0) scale(0.88)
+      rotate(calc(var(--stack-dir) * 3deg));
+  }
+}
