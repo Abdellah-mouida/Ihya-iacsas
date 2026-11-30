@@ -124,6 +124,67 @@ function isCrossOriginApiMutation(request: NextRequest): boolean {
   }
 }
 
+function buildPageCspHeader(nonce: string): string {
+  const isDev = process.env.NODE_ENV !== "production";
+  const isVercelProd = process.env.VERCEL === "1";
+
+  const scriptSrc = [
+    "'self'",
+    `'nonce-${nonce}'`,
+    "'strict-dynamic'",
+    ...(isDev ? ["'unsafe-eval'"] : []),
+    "https://accounts.google.com",
+    "https://*.vercel-scripts.com",
+    "https://va.vercel-scripts.com",
+  ].join(" ");
+
+  const directives = [
+    "default-src 'self'",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com https://*.googleusercontent.com",
+    "media-src 'self' blob: https://res.cloudinary.com",
+    "connect-src 'self' https://api.cloudinary.com https://res.cloudinary.com https://*.ably.io https://*.ably-realtime.com wss://*.ably.io wss://*.ably-realtime.com https://accounts.google.com https://vitals.vercel-insights.com",
+    "frame-src 'self' https://accounts.google.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https://accounts.google.com",
+    "frame-ancestors 'none'",
+    ...(isVercelProd ? ["upgrade-insecure-requests"] : []),
+  ];
+
+  return directives.join("; ");
+}
+
+function nextWithPageCsp(request: NextRequest, nonce: string): NextResponse {
+  const requestHeaders = new Headers(request.headers);
+  const csp = buildPageCspHeader(nonce);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
+}
+
+const PASSWORD_CHANGE_ALLOWED_PAGES = [
+  "/change-password",
+  "/403",
+  "/terms",
+  "/privacy",
+  "/signout",
+  "/sign-out",
+];
+
+function isPasswordChangeAllowedPage(pathname: string): boolean {
+  return PASSWORD_CHANGE_ALLOWED_PAGES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -137,6 +198,8 @@ export async function middleware(request: NextRequest) {
       { status: 403 },
     );
   }
+
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
 
   // Legacy /account redirect -> /profile
   if (pathname === "/account" || pathname.startsWith("/account/")) {
@@ -160,6 +223,23 @@ export async function middleware(request: NextRequest) {
   }
 
   const token = await getAuthToken(request);
+
+  if (token?.mustChangePassword === true) {
+    if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth")) {
+      return NextResponse.json(
+        {
+          error: "Password change required before accessing this resource",
+          code: "PASSWORD_CHANGE_REQUIRED",
+        },
+        { status: 403 },
+      );
+    }
+
+    if (!pathname.startsWith("/api/") && !isPasswordChangeAllowedPage(pathname)) {
+      return NextResponse.redirect(new URL("/change-password", request.url));
+    }
+  }
+
   const onboardingRedirect = decideOnboardingRedirect({
     pathname,
     search: request.nextUrl.search,
@@ -181,7 +261,7 @@ export async function middleware(request: NextRequest) {
       const target = isSafeRelativeUrl(callbackUrl) ? callbackUrl! : "/";
       return NextResponse.redirect(new URL(target, request.url));
     }
-    return NextResponse.next();
+    return nextWithPageCsp(request, nonce);
   }
 
   // 2. Protected user routes (/settings, /profile, /change-password, /onboarding)
@@ -196,7 +276,7 @@ export async function middleware(request: NextRequest) {
       loginUrl.searchParams.set("callbackUrl", callbackUrl);
       return NextResponse.redirect(loginUrl);
     }
-    return NextResponse.next();
+    return nextWithPageCsp(request, nonce);
   }
 
   // 3. Protected /admin routes
@@ -232,10 +312,10 @@ export async function middleware(request: NextRequest) {
       }
     }
 
-    return NextResponse.next();
+    return nextWithPageCsp(request, nonce);
   }
 
-  return NextResponse.next();
+  return nextWithPageCsp(request, nonce);
 }
 
 export const config = {

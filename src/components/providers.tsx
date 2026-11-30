@@ -9,7 +9,13 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast } from "@/lib/toast";
 import { NotificationRealtimeBridge } from "@/components/notifications/notification-realtime-bridge";
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({
+  children,
+  nonce,
+}: {
+  children: ReactNode;
+  nonce?: string;
+}) {
   // Ensure toast is accessible in browser runtime / testing
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -27,7 +33,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <SessionProvider>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
         <LocaleProvider>
           {children}
           <NotificationRealtimeBridge />

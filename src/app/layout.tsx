@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Montserrat, Noto_Kufi_Arabic } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -33,11 +34,13 @@ export const viewport: Viewport = {
   themeColor: "#faf8f2",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const nonce = (await headers()).get("x-nonce") || undefined;
+
   return (
     <html
       lang="ar"
@@ -48,6 +51,7 @@ export default function RootLayout({
     >
       <head>
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `(function(){try{
 var l=localStorage.getItem('ihyaa-locale');
@@ -83,14 +87,14 @@ if(!rm){
 }catch(e){}})();`,
           }}
         />
-        <DynamicThemeStyles />
+        <DynamicThemeStyles nonce={nonce} />
       </head>
       <body className="min-h-dvh bg-background text-foreground overflow-x-hidden">
         <ThemeMetaColor />
         <SiteAtmosphere />
         <SitePointerGlow />
         <div className="relative z-10">
-          <Providers>
+          <Providers nonce={nonce}>
             <RouteHistoryTracker />
             {children}
           </Providers>
