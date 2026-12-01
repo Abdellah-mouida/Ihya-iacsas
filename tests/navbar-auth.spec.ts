@@ -99,8 +99,8 @@ test.describe("Task 8: Navbar Auth State & Entry Points", () => {
     await page.fill('[data-testid="login-password-input"]', testUser.password);
     await page.click('[data-testid="login-submit-btn"]');
 
-    // Wait for redirect to /account
-    await page.waitForURL((url) => url.pathname.includes("/account") || url.pathname.includes("/onboarding"), {
+    // Wait for redirect to /profile
+    await page.waitForURL((url) => url.pathname.includes("/profile") || url.pathname.includes("/onboarding"), {
       timeout: 20000,
     });
     await page.goto("/");
@@ -117,7 +117,7 @@ test.describe("Task 8: Navbar Auth State & Entry Points", () => {
     await userMenuBtn.click();
 
     // Verify user info and menu items
-    const accountLink = page.locator('[data-testid="navbar-account-link"]');
+    const accountLink = page.locator('[data-testid="navbar-profile-link"]');
     const bookingsLink = page.locator('[data-testid="navbar-bookings-link"]');
     const logoutBtn = page.locator('[data-testid="navbar-logout-btn"]');
 
@@ -126,9 +126,9 @@ test.describe("Task 8: Navbar Auth State & Entry Points", () => {
     await expect(logoutBtn).toBeVisible();
     await expect(page.getByText(testUser.email)).toBeVisible();
 
-    // Clicking account link navigates to /account
+    // Clicking profile link navigates to /profile
     await accountLink.click();
-    await expect(page).toHaveURL(/\/account/);
+    await expect(page).toHaveURL(/\/profile/);
   });
 
   test("4. Authenticated mobile visitor sees user card and logout in hamburger menu", async ({
@@ -141,7 +141,7 @@ test.describe("Task 8: Navbar Auth State & Entry Points", () => {
     await page.fill('[data-testid="login-email-input"]', testUser.email);
     await page.fill('[data-testid="login-password-input"]', testUser.password);
     await page.click('[data-testid="login-submit-btn"]');
-    await page.waitForURL((url) => url.pathname.includes("/account") || url.pathname.includes("/onboarding"), {
+    await page.waitForURL((url) => url.pathname.includes("/profile") || url.pathname.includes("/onboarding"), {
       timeout: 20000,
     });
 
@@ -154,7 +154,7 @@ test.describe("Task 8: Navbar Auth State & Entry Points", () => {
     await menuBtn.click();
 
     // Mobile user profile card is visible
-    const mobileAccountLink = page.locator('[data-testid="navbar-mobile-account-link"]');
+    const mobileAccountLink = page.locator('[data-testid="navbar-mobile-profile-link"]');
     await expect(mobileAccountLink).toBeVisible({ timeout: 10000 });
     await expect(mobileAccountLink.getByText(testUser.fullName)).toBeVisible();
     await expect(mobileAccountLink.getByText(testUser.email)).toBeVisible();
@@ -178,7 +178,7 @@ test.describe("Task 8: Navbar Auth State & Entry Points", () => {
     await page.fill('[data-testid="login-email-input"]', testUser.email);
     await page.fill('[data-testid="login-password-input"]', testUser.password);
     await page.click('[data-testid="login-submit-btn"]');
-    await page.waitForURL((url) => url.pathname.includes("/account") || url.pathname.includes("/onboarding"), {
+    await page.waitForURL((url) => url.pathname.includes("/profile") || url.pathname.includes("/onboarding"), {
       timeout: 20000,
     });
 

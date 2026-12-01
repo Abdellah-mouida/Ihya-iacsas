@@ -6,11 +6,14 @@ import { revalidatePath } from "next/cache";
 
 import { isAuditPermissionError, logAuditFailure } from "@/lib/audit-errors";
 import { AUDIT_LOG_ACTOR_INCLUDE, buildUserAuditLogWhere, type AuditLogWithActor } from "@/lib/audit-query";
-import { logActivity } from "@/lib/audit";
 import { requirePermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { deleteUserAccount } from "@/lib/user-deletion";
-import { notify } from "@/lib/notifications";
+import { adminChannel } from "@/lib/chat/realtime/types";
+import { publishChange } from "@/lib/realtime/publish";
+import {
+  deleteOrAnonymizeUserForActor,
+  updateUserRoleForActor,
+} from "@/lib/services/users";
 
 export interface GetAdminUsersParams {
   page?: number;
@@ -128,83 +131,14 @@ export async function updateUserRole({
   reason?: string;
 }) {
   const actor = await requirePermission("users:manage_roles");
-
-  if (!Object.values(Role).includes(newRole)) {
-    throw new Error("Invalid role specified.");
-  }
-
-  if (actor.id === userId) {
-    throw new Error("You cannot change your own administrative role.");
-  }
-
-  const targetUser = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, email: true, role: true, name: true },
-  });
-
-  if (!targetUser) {
-    throw new Error("User not found.");
-  }
-
-  // Prevent demoting the last remaining ADMIN
-  if (targetUser.role === Role.ADMIN && newRole !== Role.ADMIN) {
-    const adminCount = await prisma.user.count({
-      where: { role: Role.ADMIN },
-    });
-    if (adminCount <= 1) {
-      throw new Error("Cannot demote the only remaining administrator.");
-    }
-  }
-
-  const updated = await prisma.user.update({
-    where: { id: userId },
-    data: {
-      role: newRole,
-      sessionVersion: { increment: 1 },
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      updatedAt: true,
-    },
-  });
-
-  const now = new Date();
-  await prisma.$transaction([
-    prisma.apiSession.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: now, revokedReason: "ROLE_CHANGED" },
-    }),
-    prisma.apiRefreshToken.updateMany({
-      where: { session: { userId }, revokedAt: null },
-      data: { revokedAt: now },
-    }),
-  ]);
-
-  await logActivity({
-    actorId: actor.id,
-    actorName: actor.name,
-    actorEmail: actor.email,
-    action: "USER_ROLE_UPDATE",
-    targetType: "USER",
-    targetId: userId,
-    targetName: updated.name,
-    targetEmail: updated.email,
-    details: {
-      targetEmail: targetUser.email,
-      previousRole: targetUser.role,
-      newRole,
-      reason: reason?.trim() || "Role updated in admin panel",
-    },
-  });
+  const updated = await updateUserRoleForActor(actor, { userId, newRole, reason });
 
   revalidatePath("/admin/users");
-  await notify(userId, "ADMIN_ROLE_CHANGED", {
-    params: { role: newRole },
-    data: { role: newRole },
-    dedupeKey: `role:${userId}:${newRole}:${actor.id}`,
+  await publishChange([adminChannel()], {
+    type: "admin.changed",
+    area: "users",
+    action: "role_updated",
+    targetId: userId,
   });
   return { success: true, user: updated };
 }
@@ -219,80 +153,15 @@ export async function deleteOrAnonymizeUser({
   reason?: string;
 }) {
   const actor = await requirePermission("users:delete");
-
-  if (actor.id === userId) {
-    throw new Error("You cannot delete or anonymize your own account.");
-  }
-
-  const targetUser = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, email: true, role: true, name: true },
-  });
-
-  if (!targetUser) {
-    throw new Error("User not found.");
-  }
-
-  // Prevent deleting the last remaining ADMIN
-  if (targetUser.role === Role.ADMIN) {
-    const adminCount = await prisma.user.count({
-      where: { role: Role.ADMIN },
-    });
-    if (adminCount <= 1) {
-      throw new Error("Cannot remove the only remaining administrator.");
-    }
-  }
-
-  if (action === "anonymize") {
-    await prisma.$transaction(async (tx) => {
-      // Remove linked accounts and active sessions
-      await tx.account.deleteMany({ where: { userId } });
-      await tx.session.deleteMany({ where: { userId } });
-      await tx.apiRefreshToken.deleteMany({ where: { session: { userId } } });
-      await tx.apiSession.deleteMany({ where: { userId } });
-
-      // Anonymize user details but preserve ID so existing bookings/stats remain valid
-      await tx.user.update({
-        where: { id: userId },
-        data: {
-          name: "Anonymous User",
-          email: `anonymized-${userId}@ihyaa.internal`,
-          emailVerified: null,
-          image: null,
-          passwordHash: null,
-          city: null,
-          age: null,
-          imagePublicId: null,
-          role: Role.USER,
-          sessionVersion: { increment: 1 },
-        },
-      });
-    });
-    await logActivity({
-      actorId: actor.id,
-      actorName: actor.name,
-      actorEmail: actor.email,
-      action: "USER_ANONYMIZE",
-      targetType: "USER",
-      targetId: userId,
-      targetName: targetUser.name,
-      targetEmail: targetUser.email,
-      details: {
-        targetRole: targetUser.role,
-        action,
-        reason: reason?.trim() || "User anonymized via admin panel",
-      },
-    });
-  } else {
-    await deleteUserAccount({
-      targetUserId: userId,
-      actorId: actor.id,
-      action: "USER_DELETE",
-      reason: reason?.trim() || "User deleted via admin panel",
-    });
-  }
+  await deleteOrAnonymizeUserForActor(actor, { userId, action, reason });
 
   revalidatePath("/admin/users");
+  await publishChange([adminChannel()], {
+    type: "admin.changed",
+    area: "users",
+    action,
+    targetId: userId,
+  });
   return { success: true };
 }
 

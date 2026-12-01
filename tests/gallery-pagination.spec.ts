@@ -5,9 +5,9 @@ import { assertDevBranchDatabase } from "./helpers/dev-guard";
 
 const prisma = new PrismaClient();
 
-test("gallery renders database photos randomly in DriftWall without borders", async ({ page }) => {
+test("gallery renders database photos newest-first in phone gallery grid", async ({ page }) => {
   test.setTimeout(60_000);
-  assertDevBranchDatabase("Gallery DriftWall integration test");
+  assertDevBranchDatabase("Gallery phone grid integration test");
 
   const marker = `gallery-pagination-${Date.now()}`;
   await prisma.galleryPhoto.createMany({
@@ -29,7 +29,7 @@ test("gallery renders database photos randomly in DriftWall without borders", as
       document.cookie = "ihyaa-theme=light; path=/";
     });
     await page.goto("/gallery");
-    const wall = page.locator('[data-rb="DriftColumns"]');
+    const wall = page.locator('[data-testid="phone-gallery-root"]');
     await expect(wall).toBeVisible();
     await expect(page.getByRole("button", { name: `${marker}-0` }).first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("button", { name: `${marker}-12` }).first()).toBeVisible({ timeout: 20_000 });

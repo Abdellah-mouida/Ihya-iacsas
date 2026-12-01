@@ -11,6 +11,7 @@ export type Permission =
   | "bookings:manage"
   | "bookings:export"
   | "gallery:manage"
+  | "albums:manage"
   | "carousel:manage"
   | "contacts:view"
   | "contacts:manage"
@@ -20,6 +21,7 @@ export type Permission =
   | "audit:view"
   | "branches:manage"
   | "settings:manage"
+  | "dashboard:stats"
   | "chat:moderate";
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
@@ -31,6 +33,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "bookings:view",
     "bookings:manage",
     "gallery:manage",
+    "albums:manage",
     "carousel:manage",
     "contacts:view",
     "contacts:manage",
@@ -46,6 +49,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "bookings:manage",
     "bookings:export",
     "gallery:manage",
+    "albums:manage",
     "carousel:manage",
     "contacts:view",
     "contacts:manage",
@@ -55,6 +59,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "audit:view",
     "branches:manage",
     "settings:manage",
+    "dashboard:stats",
     "chat:moderate",
   ],
 } as const;
@@ -128,6 +133,22 @@ export async function requirePermission(
       redirect("/login");
     }
     throw new UnauthorizedError();
+  }
+
+  if (session.user.mustChangePassword) {
+    await logActivity({
+      actorId: session.user.id,
+      actorName: session.user.name,
+      actorEmail: session.user.email,
+      action: "ACCESS_DENIED",
+      targetType: "Permission",
+      targetName: permission,
+      details: { permission, reason: "PASSWORD_CHANGE_REQUIRED" },
+    });
+    if (options.redirectOnFail) {
+      redirect("/change-password");
+    }
+    throw new ForbiddenError("Password change is required");
   }
 
   const role = session.user.role as Role;

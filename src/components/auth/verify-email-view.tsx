@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, Loader2, Mail, RefreshCw, Sparkles } from "lucide-react";
 import { useLocale } from "@/i18n/locale-provider";
+import { getNetworkErrorMessage } from "@/lib/network-status";
 import { toast } from "@/lib/toast";
 import { SegmentedOtpInput } from "@/components/common/segmented-otp-input";
 import { resendAccountVerificationOtp, verifyAccountEmail } from "@/app/actions/auth";
@@ -52,15 +53,20 @@ export function VerifyEmailView() {
     }
 
     startTransition(async () => {
-      const res = await verifyAccountEmail(email, codeToVerify, locale);
+      try {
+        const res = await verifyAccountEmail(email, codeToVerify, locale);
 
-      if (!res.success) {
-        toast.error(res.error || t("auth.errInvalidOtp"));
-        return;
+        if (!res.success) {
+          toast.error(res.error || t("auth.errInvalidOtp"));
+          return;
+        }
+
+        toast.success(t("auth.emailVerifiedSuccess"));
+        router.push(`/login?verified=true&email=${encodeURIComponent(email)}`);
+      } catch (err) {
+        if (getNetworkErrorMessage(err)) return;
+        toast.error(t("auth.errInvalidOtp"));
       }
-
-      toast.success(t("auth.emailVerifiedSuccess"));
-      router.push(`/login?verified=true&email=${encodeURIComponent(email)}`);
     });
   };
 
@@ -82,7 +88,8 @@ export function VerifyEmailView() {
 
       toast.success(t("auth.codeResent"));
       setCountdown(60);
-    } catch {
+    } catch (err) {
+      if (getNetworkErrorMessage(err)) return;
       toast.error(t("auth.errRateLimited"));
     } finally {
       setIsResending(false);

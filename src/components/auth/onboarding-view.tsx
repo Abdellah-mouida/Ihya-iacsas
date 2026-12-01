@@ -21,6 +21,7 @@ import {
 
 import { useLocale } from "@/i18n/locale-provider";
 import { CityCombobox } from "@/components/common/city-combobox";
+import { getNetworkErrorMessage } from "@/lib/network-status";
 import { notify } from "@/lib/toast";
 import { completeOnboarding, getOnboardingProfile } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
@@ -205,12 +206,13 @@ export function OnboardingView({ initialProfile }: OnboardingViewProps) {
             image: imagePreview,
           });
 
-          // Redirect to user's destination
-          router.replace(callbackUrl);
+          // Full navigation clears any pre-onboarding Router Cache redirects on destination links
+          window.location.replace(callbackUrl);
         } else {
           notify.error(res.error || t("onboarding.errFailed"));
         }
       } catch (err) {
+        if (getNetworkErrorMessage(err)) return;
         console.error("[onboarding] submit error:", err);
         notify.error(t("onboarding.errFailed"));
       }

@@ -2,7 +2,12 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 
 import { prisma } from "../../src/lib/prisma";
+import { TERMS_VERSION } from "../../src/lib/terms";
 import { assertDevBranchDatabase } from "./dev-guard";
+
+export function createRuntimeTestPassword(): string {
+  return randomBytes(18).toString("base64url") + String.fromCharCode(65, 97, 49, 33);
+}
 
 /** Creates a throwaway credential account in the explicitly guarded Neon dev branch. */
 export async function createSyntheticUser(context = "Synthetic test account") {
@@ -16,7 +21,7 @@ export async function createSyntheticUser(context = "Synthetic test account") {
       passwordHash: await bcrypt.hash(password, 12),
       emailVerified: new Date(),
       termsAcceptedAt: new Date(),
-      termsVersion: "2026-10-11",
+      termsVersion: TERMS_VERSION,
       onboardingCompletedAt: null,
       role: "USER",
       sessionVersion: 1,

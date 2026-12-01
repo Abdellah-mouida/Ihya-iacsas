@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { getGalleryPhotos } from "@/app/actions/gallery";
-import { MorphCrossfade } from "@/components/morph-crossfade";
 import { useLowPower } from "@/hooks/use-low-power";
 import { useLocale } from "@/i18n/locale-provider";
 import { GALLERY } from "@/lib/content";
@@ -29,14 +28,14 @@ function getIsMobileSnapshot() {
   return window.innerWidth <= 640;
 }
 
-function toSliderImageUrl(src: string, mobile: boolean): string {
-  const width = mobile ? 828 : 1200;
+function toSliderImageUrl(src: string, mobile: boolean, lowPower: boolean): string {
+  const width = lowPower ? 640 : mobile ? 828 : 1200;
   if (src.startsWith("https://res.cloudinary.com/") && src.includes("/image/upload/")) {
     const [, after] = src.split("/image/upload/");
     if (after && !after.startsWith("w_") && !after.includes(",w_")) {
       return src.replace(
         "/image/upload/",
-        `/image/upload/f_auto,q_auto,c_limit,w_${mobile ? 800 : 1280}/`,
+        `/image/upload/f_auto,q_auto,c_limit,w_${lowPower ? 640 : mobile ? 800 : 1280}/`,
       );
     }
     return src;
@@ -47,13 +46,29 @@ function toSliderImageUrl(src: string, mobile: boolean): string {
   return src;
 }
 
-export function HomeGallerySlider({ limit = 10 }: { limit?: number }) {
+export type InitialHomeGalleryPhoto = {
+  imageUrl: string;
+  imageWidth?: number | null;
+  imageHeight?: number | null;
+  captionAr: string | null;
+  captionEn: string | null;
+  createdAt?: Date | string | null;
+};
+
+export function HomeGallerySlider({
+  limit = 10,
+  initialPhotos,
+}: {
+  limit?: number;
+  initialPhotos?: InitialHomeGalleryPhoto[];
+}) {
   const { t, locale, dir } = useLocale();
   const lowPower = useLowPower();
   const isMobile = useSyncExternalStore(subscribeViewport, getIsMobileSnapshot, () => false);
-  const [dbPhotos, setDbPhotos] = useState<RawPhoto[]>([]);
+  const [dbPhotos, setDbPhotos] = useState<RawPhoto[]>(() => initialPhotos ?? []);
 
   useEffect(() => {
+    if (initialPhotos) return;
     let active = true;
     getGalleryPhotos().then((res) => {
       if (!active || !res.success || !res.photos || res.photos.length === 0) return;
@@ -62,7 +77,7 @@ export function HomeGallerySlider({ limit = 10 }: { limit?: number }) {
     return () => {
       active = false;
     };
-  }, [limit]);
+  }, [initialPhotos, limit]);
 
   const items = useMemo(() => {
     const dateFormatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "en-US", {
@@ -83,7 +98,7 @@ export function HomeGallerySlider({ limit = 10 }: { limit?: number }) {
             ? dateFormatter.format(parsedDate)
             : undefined;
         return {
-          image: toSliderImageUrl(photo.imageUrl, isMobile),
+          image: toSliderImageUrl(photo.imageUrl, isMobile, lowPower),
           rawImage: photo.imageUrl,
           alt: caption,
           caption,
@@ -97,7 +112,7 @@ export function HomeGallerySlider({ limit = 10 }: { limit?: number }) {
     return GALLERY.slice(0, limit).map((item) => {
       const caption = t(item.altKey);
       return {
-        image: toSliderImageUrl(item.src, isMobile),
+        image: toSliderImageUrl(item.src, isMobile, lowPower),
         rawImage: item.src,
         alt: caption,
         caption,
@@ -105,7 +120,7 @@ export function HomeGallerySlider({ limit = 10 }: { limit?: number }) {
         height: item.h,
       };
     });
-  }, [dbPhotos, isMobile, limit, locale, t]);
+  }, [dbPhotos, isMobile, limit, locale, lowPower, t]);
 
   const labels = useMemo(
     () => ({
@@ -120,32 +135,21 @@ export function HomeGallerySlider({ limit = 10 }: { limit?: number }) {
 
   return (
     <div className="relative aspect-square max-h-[80svh] w-full sm:aspect-video">
-      {lowPower ? (
-        <MorphCrossfade
-          items={items}
-          autoplay
-          autoplayDelay={3}
-          dir={dir}
-          labels={labels}
-          className="!absolute inset-0"
-        />
-      ) : (
-        <MorphSlider
-          items={items}
-          transition="melt"
-          duration={1.0}
-          intensity={0.38}
-          scale={2.2}
-          aberration={0.22}
-          drift={0.25}
-          autoplay
-          autoplayDelay={3}
-          lowPower={lowPower}
-          dir={dir}
-          labels={labels}
-          className="!absolute inset-0"
-        />
-      )}
+      <MorphSlider
+        items={items}
+        transition="melt"
+        duration={1.0}
+        intensity={0.38}
+        scale={2.2}
+        aberration={0.22}
+        drift={0.25}
+        autoplay
+        autoplayDelay={3}
+        lowPower={lowPower}
+        dir={dir}
+        labels={labels}
+        className="!absolute inset-0"
+      />
     </div>
   );
 }

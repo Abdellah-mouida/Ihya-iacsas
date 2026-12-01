@@ -6,8 +6,9 @@ import { IslamicLoader } from "@/components/common/islamic-loader";
 import { ForgotPasswordView } from "@/components/auth/forgot-password-view";
 
 export const metadata: Metadata = {
-  title: "إعادة تعيين كلمة المرور — برنامج إحياء | Reset Password — Ihyaa Program",
+  title: "إعادة تعيين كلمة المرور | برنامج إحياء الشبابي",
   description: "إعادة تعيين كلمة المرور لحسابك في برنامج إحياء.",
+  robots: { index: false, follow: false },
 };
 
 export default function ForgotPasswordPage() {

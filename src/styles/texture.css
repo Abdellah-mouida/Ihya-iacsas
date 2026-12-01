@@ -62,7 +62,8 @@ html[data-theme="dark"],
 }
 
 .site-atmosphere {
-  contain: paint;
+  contain: strict;
+  transform: translateZ(0);
 }
 
 .site-atmosphere-glow {

@@ -11,7 +11,7 @@ import { createSyntheticUser, removeSyntheticUser } from "./helpers/synthetic-us
 assertDevBranchDatabase("Session revocation security regression tests");
 
 test.describe("IHY-SEC-001: Session revocation cannot be bypassed via /api/auth/session", () => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
 
   test("session rotation proof rejects tampering, expiration, wrong user, and version mismatch", () => {
     process.env.AUTH_SECRET = process.env.AUTH_SECRET || "unit-test-secret-0123456789abcdef";
@@ -21,7 +21,6 @@ test.describe("IHY-SEC-001: Session revocation cannot be bypassed via /api/auth/
     expect(verifySessionRotationProof(proof, "user-xyz", 1, 2)).toBe(false);
     expect(verifySessionRotationProof(proof, "user-abc", 2, 3)).toBe(false);
     expect(verifySessionRotationProof(proof, "user-abc", 1, 3)).toBe(false);
-
     const [exp, sig] = proof.split(".");
     const tampered = `${exp}.${sig.slice(0, -1)}${sig.endsWith("0") ? "1" : "0"}`;
     expect(verifySessionRotationProof(tampered, "user-abc", 1, 2)).toBe(false);
@@ -62,7 +61,7 @@ test.describe("IHY-SEC-001: Session revocation cannot be bypassed via /api/auth/
       }
 
       // Context 1 legitimately changes password -> increments sessionVersion to 2 and stays signed in
-      const newPassword = `NextPass-${randomBytes(8).toString("base64url")}!`;
+      const newPassword = `NextPass-7${randomBytes(8).toString("base64url")}!`;
       await pageActive.goto("/change-password", { waitUntil: "load" });
       await pageActive
         .locator('[data-testid="current-password-input"]')

@@ -220,8 +220,10 @@ export function DateTimePicker({
               </Button>
             </PopoverTrigger>
             <PopoverContent
-              className="w-auto p-2 rounded-2xl"
+              className="w-auto max-h-[min(var(--radix-popover-content-available-height,420px),420px)] overflow-y-auto p-2 rounded-2xl"
               align={isAr ? "end" : "start"}
+              collisionPadding={12}
+              sticky="always"
             >
               {calendarContent}
             </PopoverContent>
@@ -253,8 +255,10 @@ export function DateTimePicker({
             </Button>
           </PopoverTrigger>
           <PopoverContent
-            className="w-72 p-3 rounded-2xl flex flex-col gap-3"
+            className="w-72 max-h-[min(var(--radix-popover-content-available-height,420px),420px)] overflow-y-auto p-3 rounded-2xl flex flex-col gap-3"
             align={isAr ? "end" : "start"}
+            collisionPadding={12}
+            sticky="always"
           >
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold font-heading text-muted-foreground">

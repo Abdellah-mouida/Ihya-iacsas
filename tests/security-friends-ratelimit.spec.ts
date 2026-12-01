@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { prisma } from "../src/lib/prisma";
 import { assertDevBranchDatabase } from "./helpers/dev-guard";
 import { createSyntheticUser, removeSyntheticUser } from "./helpers/synthetic-user";
@@ -39,27 +40,22 @@ test.describe("IHY-SEC-004: friend request & user search rate limits", () => {
       create: { key: "chatEnabled", value: "true" },
     });
 
-    const futureReset = new Date(Date.now() + 60_000);
-    await prisma.rateLimit.upsert({
-      where: { key: `friend-req:${userA.id}` },
-      update: { count: FRIEND_REQUEST_DAILY_LIMIT, expiresAt: futureReset },
-      create: {
-        key: `friend-req:${userA.id}`,
-        count: FRIEND_REQUEST_DAILY_LIMIT,
-        expiresAt: futureReset,
-      },
-    });
-    await prisma.rateLimit.upsert({
-      where: { key: `user-search:${userA.id}` },
-      update: { count: USER_SEARCH_PER_MIN_LIMIT, expiresAt: futureReset },
-      create: {
-        key: `user-search:${userA.id}`,
-        count: USER_SEARCH_PER_MIN_LIMIT,
-        expiresAt: futureReset,
-      },
-    });
+    const exhaustRateLimits = async () => {
+      await prisma.$executeRaw`
+        INSERT INTO "RateLimit" ("id", "key", "count", "expiresAt", "createdAt", "updatedAt")
+        VALUES
+          (${randomUUID()}, ${`friend-req:${userA.id}`}, ${FRIEND_REQUEST_DAILY_LIMIT}, NOW() + interval '86400 seconds', NOW(), NOW()),
+          (${randomUUID()}, ${`user-search:${userA.id}`}, ${USER_SEARCH_PER_MIN_LIMIT}, NOW() + interval '60 seconds', NOW(), NOW())
+        ON CONFLICT ("key") DO UPDATE SET
+          "count" = EXCLUDED."count",
+          "expiresAt" = EXCLUDED."expiresAt",
+          "updatedAt" = NOW()
+      `;
+    };
 
     try {
+      await exhaustRateLimits();
+
       await expect(sendFriendRequest(userA.id, userC.id)).rejects.toMatchObject({
         status: 429,
         code: "RATE_LIMITED",
@@ -91,10 +87,16 @@ test.describe("IHY-SEC-004: friend request & user search rate limits", () => {
         timeout: 20_000,
       });
 
+      // Re-exhaust right after dual browser login so GCRA 1.5s/token refill during login doesn't allow userA
+      await exhaustRateLimits();
+
       const reqA = await pageA.request.post("/api/chat/friends", {
         data: { action: "send", targetUserId: userC.id },
       });
       expect(reqA.status()).toBe(429);
+
+      // Re-exhaust user-search right before the HTTP search call (1 token refills every 1.5s under GCRA)
+      await exhaustRateLimits();
 
       const searchA = await pageA.request.get("/api/chat/users/search?q=RateLimit");
       expect(searchA.status()).toBe(429);

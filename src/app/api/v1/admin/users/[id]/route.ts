@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { handleCorsPreflight, withV1 } from "@/lib/api/v1/cors";
-import { ApiError, jsonOk } from "@/lib/api/v1/errors";
+import { ApiError, jsonOk, parseOptionalJsonBody } from "@/lib/api/v1/errors";
 import { requireApiActor } from "@/lib/api/v1/guard";
 import { deleteOrAnonymizeUserForActor } from "@/lib/services/users";
 
@@ -21,23 +21,9 @@ export async function DELETE(
     const actor = await requireApiActor(request, { permission: "users:delete" });
     const { id } = await context.params;
 
-    let action: "delete" | "anonymize" = "delete";
-    let reason: string | undefined;
-    const rawText = await request.text();
-    if (rawText.trim()) {
-      let rawJson: unknown;
-      try {
-        rawJson = JSON.parse(rawText);
-      } catch {
-        throw new ApiError(400, "INVALID_JSON", "Request body must be valid JSON");
-      }
-      const parsed = deleteSchema.safeParse(rawJson);
-      if (!parsed.success) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Invalid payload");
-      }
-      action = parsed.data.action;
-      reason = parsed.data.reason;
-    }
+    const parsed = await parseOptionalJsonBody(request, deleteSchema);
+    const action: "delete" | "anonymize" = parsed?.action ?? "delete";
+    const reason = parsed?.reason;
 
     try {
       await deleteOrAnonymizeUserForActor(actor, {
@@ -47,11 +33,17 @@ export async function DELETE(
       });
       return jsonOk({ success: true, id, action });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to remove user";
+      const msg = err instanceof Error ? err.message : "";
       if (msg === "User not found.") {
         throw new ApiError(404, "NOT_FOUND", msg);
       }
-      throw new ApiError(400, "USER_DELETE_REJECTED", msg);
+      if (
+        msg === "You cannot delete or anonymize your own account." ||
+        msg === "Cannot remove the only remaining administrator."
+      ) {
+        throw new ApiError(400, "USER_DELETE_REJECTED", msg);
+      }
+      throw new ApiError(500, "INTERNAL_ERROR", "Failed to remove user");
     }
   });
 }

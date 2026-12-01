@@ -2,7 +2,7 @@
 
 import { SmoothImage } from "@/components/common/smooth-image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, Info } from "lucide-react";
 
 import styles from "./hero.module.css";
@@ -33,6 +33,15 @@ export function Hero() {
 
   const handleHeroImageLoad = useCallback(() => {
     setHeroImageLoaded(true);
+  }, []);
+
+  useLayoutEffect(() => {
+    const img = sectionRef.current?.querySelector<HTMLImageElement>(
+      "[data-testid='hero-photo-frame'] img",
+    );
+    if (img?.complete && img.naturalWidth > 0) {
+      setHeroImageLoaded(true);
+    }
   }, []);
 
   const handleFoldStateChange = useCallback((state: string) => {
@@ -83,6 +92,7 @@ export function Hero() {
           </p>
 
           <FoldText
+            key={locale}
             as="h1"
             data-rb="FoldText"
             text={headline}
@@ -109,10 +119,10 @@ export function Hero() {
             onStateChange={handleFoldStateChange}
             wordTestId="hero-heading-word"
             pieceTestId="hero-fold-piece"
-            className={`${styles.heroTitle} mt-1.5 sm:mt-3 block w-full max-w-[21ch] text-balance font-heading text-[clamp(1.55rem,7.8vw,3rem)] font-extrabold ${locale === "ar" ? "min-h-[2.6em] leading-[1.28]" : "min-h-[3.4em] leading-[1.12]"} lg:min-h-[2.3em] lg:max-w-none lg:text-[clamp(3rem,4.2vw,4.25rem)]`}
+            className={`${styles.heroTitle} mt-1.5 sm:mt-3 block w-full max-w-[21ch] text-balance font-heading text-[clamp(1.55rem,7.8vw,3rem)] font-extrabold min-h-[3.4em] ${locale === "ar" ? "leading-[1.28]" : "leading-[1.12]"} lg:min-h-[2.3em] lg:max-w-none lg:text-[clamp(3rem,4.2vw,4.25rem)]`}
           />
 
-          <p className="mt-2.5 sm:mt-5 min-h-[2.5em] sm:min-h-[3em] w-full max-w-[30rem] text-pretty text-base leading-relaxed text-foreground sm:text-lg">
+          <p className="mt-2.5 sm:mt-5 min-h-[4.9em] sm:min-h-[3.3em] w-full max-w-[30rem] text-pretty text-base leading-relaxed text-foreground sm:text-lg">
             {t("hero.subtitle")}
           </p>
           <div className="mt-4 sm:mt-7 flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
@@ -146,7 +156,7 @@ export function Hero() {
 
         <div
           data-testid="hero-frame"
-          className={`${styles.frameWrap} order-1 lg:order-2`}
+          className={`${styles.frameWrap} order-1 mx-auto w-full max-w-[760px] lg:order-2`}
         >
           <svg
             aria-hidden="true"

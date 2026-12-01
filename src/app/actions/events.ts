@@ -1,6 +1,7 @@
 "use server";
 
-import { safeRevalidatePath } from "@/lib/cache";
+import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { PUBLIC_EVENTS_CACHE_TAG } from "@/lib/public-home-data";
 import { auth } from "@/auth";
 import { deleteImageFromCloudinary, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { isEventEnded, isEventRegistrationOpen } from "@/lib/event-time";
@@ -12,6 +13,8 @@ import { logActivity } from "@/lib/audit";
 import { resolveImageUrl } from "@/lib/content";
 import { readImageDimensions } from "@/lib/image-dimensions";
 import { safeActionError } from "@/lib/safe-error";
+import { eventsChannel } from "@/lib/chat/realtime/types";
+import { publishChange } from "@/lib/realtime/publish";
 import {
   hasValidImageMagicBytes,
   isSafePublicImageUrl,
@@ -289,10 +292,17 @@ export async function createEvent(formData: FormData) {
       details: { titleAr: event.titleAr, titleEn: event.titleEn },
     });
 
+    safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/events");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/events");
+
+    await publishChange([eventsChannel()], {
+      type: "events.changed",
+      eventId: event.id,
+      action: "created",
+    });
 
     return { success: true, event };
   } catch (error) {
@@ -427,10 +437,17 @@ export async function updateEvent(id: string, formData: FormData) {
       });
     }
 
+    safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/events");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/events");
+
+    await publishChange([eventsChannel()], {
+      type: "events.changed",
+      eventId: event.id,
+      action: "updated",
+    });
 
     return { success: true, event };
   } catch (error) {
@@ -458,10 +475,17 @@ export async function toggleEventStatus(id: string, field: "isNew" | "bookingOpe
       details: { field, value },
     });
 
+    safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/events");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/events");
+
+    await publishChange([eventsChannel()], {
+      type: "events.changed",
+      eventId: event.id,
+      action: "updated",
+    });
 
     return { success: true, event };
   } catch (error) {
@@ -497,10 +521,17 @@ export async function deleteEvent(id: string) {
       targetId: id,
     });
 
+    safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/events");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/events");
+
+    await publishChange([eventsChannel()], {
+      type: "events.changed",
+      eventId: id,
+      action: "deleted",
+    });
 
     return { success: true };
   } catch (error) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -13,10 +13,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { useLowPower } from "@/hooks/use-low-power";
 import { useLocale } from "@/i18n/locale-provider";
 
 export interface PhotoZoomItem {
+  id?: string;
   src: string;
   alt?: string;
   caption?: string;
@@ -36,9 +36,12 @@ export interface PhotoZoomState {
   item: PhotoZoomItem;
   sourceEl: HTMLElement | null;
   initialRect: PhotoZoomRect | null;
+  items?: PhotoZoomItem[];
+  index?: number;
 }
 
 const DRAG_THRESHOLD_PX = 6;
+const SWIPE_THRESHOLD_PX = 48;
 const FLIP_DURATION_MS = 450;
 const REDUCED_DURATION_MS = 180;
 
@@ -50,7 +53,10 @@ function subscribeReducedMotion(cb: () => void) {
 }
 
 function getReducedMotionSnapshot() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 const emptySubscribe = () => () => {};
@@ -67,16 +73,46 @@ export function usePhotoZoom() {
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
 
   const openZoom = useCallback(
-    (item: PhotoZoomItem, sourceEl?: HTMLElement | null) => {
+    (
+      item: PhotoZoomItem,
+      sourceEl?: HTMLElement | null,
+      listOptions?: { items?: PhotoZoomItem[]; index?: number },
+    ) => {
       const initialRect = measureElementRect(sourceEl);
       setZoomState({
         item,
         sourceEl: sourceEl ?? null,
         initialRect,
+        items: listOptions?.items,
+        index: listOptions?.index,
       });
     },
     [],
   );
+
+  const navigateZoom = useCallback((delta: number) => {
+    setZoomState((prev) => {
+      if (!prev?.items || prev.items.length <= 1 || typeof prev.index !== "number") {
+        return prev;
+      }
+      const nextIndex = prev.index + delta;
+      if (nextIndex < 0 || nextIndex >= prev.items.length) {
+        return prev;
+      }
+      return {
+        ...prev,
+        item: prev.items[nextIndex],
+        index: nextIndex,
+      };
+    });
+  }, []);
+
+  const syncZoomItems = useCallback((items: PhotoZoomItem[]) => {
+    setZoomState((prev) => {
+      if (!prev || !prev.items) return prev;
+      return { ...prev, items };
+    });
+  }, []);
 
   const closeZoom = useCallback(() => {
     setZoomState(null);
@@ -94,9 +130,13 @@ export function usePhotoZoom() {
   }, []);
 
   const onTriggerClick = useCallback(
-    (item: PhotoZoomItem, e: ReactMouseEvent<HTMLElement>) => {
+    (
+      item: PhotoZoomItem,
+      e: ReactMouseEvent<HTMLElement>,
+      listOptions?: { items?: PhotoZoomItem[]; index?: number },
+    ) => {
       if (isDragClick(e)) return;
-      openZoom(item, e.currentTarget);
+      openZoom(item, e.currentTarget, listOptions);
     },
     [isDragClick, openZoom],
   );
@@ -105,6 +145,8 @@ export function usePhotoZoom() {
     zoomState,
     isOpen: zoomState !== null,
     openZoom,
+    navigateZoom,
+    syncZoomItems,
     closeZoom,
     onTriggerPointerDown,
     onTriggerClick,
@@ -119,8 +161,8 @@ function computeFittedBox(
   if (typeof window === "undefined") return { width: 640, height: 480 };
   const safeAspect = Number.isFinite(aspect) && aspect > 0.1 ? aspect : 4 / 3;
   const maxW = Math.max(200, window.innerWidth * 0.9);
-  const reserveForMeta = hasMeta ? 72 : 0;
-  const maxH = Math.max(180, window.innerHeight * 0.85 - reserveForMeta);
+  const reserveForMeta = hasMeta ? 78 : 0;
+  const maxH = Math.max(180, window.innerHeight * 0.84 - reserveForMeta);
   if (maxW / maxH > safeAspect) {
     const height = maxH;
     return { width: Math.round(height * safeAspect), height: Math.round(height) };
@@ -132,28 +174,50 @@ function computeFittedBox(
 function PhotoZoomModal({
   zoomState,
   onClose,
+  onNavigate,
+  onEndReached,
 }: {
   zoomState: PhotoZoomState;
   onClose: () => void;
+  onNavigate?: (delta: number) => void;
+  onEndReached?: () => void;
 }) {
-  const { t } = useLocale();
-  const lowPower = useLowPower();
+  const { t, locale } = useLocale();
+  const isRtl = locale === "ar";
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
     () => false,
   );
-  const simpleFade = reducedMotion || lowPower;
+  const simpleFade = reducedMotion;
 
-  const [naturalAspect, setNaturalAspect] = useState<number | null>(null);
+  const [aspectState, setAspectState] = useState<{ src: string; aspect: number } | null>(null);
   const [closing, setClosing] = useState(false);
 
   const backdropRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const prevBtnRef = useRef<HTMLButtonElement>(null);
+  const nextBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const closingRef = useRef(false);
+  const didEntranceRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const hasList = Boolean(
+    zoomState.items && zoomState.items.length > 1 && typeof zoomState.index === "number",
+  );
+  const totalCount = zoomState.items?.length ?? 1;
+  const currentIndex = zoomState.index ?? 0;
+  const canPrev = hasList && currentIndex > 0;
+  const canNext = hasList && currentIndex < totalCount - 1;
+
+  useEffect(() => {
+    if (hasList && onEndReached && totalCount - currentIndex <= 5) {
+      onEndReached();
+    }
+  }, [hasList, currentIndex, totalCount, onEndReached]);
 
   useEffect(() => {
     previousFocusRef.current =
@@ -170,18 +234,11 @@ function PhotoZoomModal({
 
   useEffect(() => {
     const html = document.documentElement;
-    const scrollbarWidth = window.innerWidth - html.clientWidth;
     const prevOverflow = html.style.overflow;
-    const prevPaddingRight = html.style.paddingRight;
-
     html.style.overflow = "hidden";
-    if (scrollbarWidth > 0) {
-      html.style.paddingRight = `${scrollbarWidth}px`;
-    }
 
     return () => {
       html.style.overflow = prevOverflow;
-      html.style.paddingRight = prevPaddingRight;
     };
   }, []);
 
@@ -247,22 +304,49 @@ function PhotoZoomModal({
     };
   }, []);
 
+  const stepPrev = useCallback(() => {
+    if (canPrev) onNavigate?.(-1);
+  }, [canPrev, onNavigate]);
+
+  const stepNext = useCallback(() => {
+    if (canNext) onNavigate?.(1);
+  }, [canNext, onNavigate]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         requestClose();
+      } else if (e.key === "ArrowRight") {
+        if (!hasList) return;
+        e.preventDefault();
+        if (isRtl) stepPrev();
+        else stepNext();
+      } else if (e.key === "ArrowLeft") {
+        if (!hasList) return;
+        e.preventDefault();
+        if (isRtl) stepNext();
+        else stepPrev();
       } else if (e.key === "Tab") {
         e.preventDefault();
-        closeBtnRef.current?.focus({ preventScroll: true });
+        const focusables = [closeBtnRef.current, prevBtnRef.current, nextBtnRef.current].filter(
+          (btn): btn is HTMLButtonElement => Boolean(btn && !btn.disabled),
+        );
+        if (focusables.length === 0) return;
+        const activeIdx = focusables.indexOf(document.activeElement as HTMLButtonElement);
+        const nextIdx = e.shiftKey
+          ? (activeIdx - 1 + focusables.length) % focusables.length
+          : (activeIdx + 1) % focusables.length;
+        focusables[nextIdx].focus({ preventScroll: true });
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [requestClose]);
+  }, [hasList, isRtl, requestClose, stepNext, stepPrev]);
 
   useLayoutEffect(() => {
-    if (closingRef.current) return;
+    if (closingRef.current || didEntranceRef.current) return;
+    didEntranceRef.current = true;
     const frameEl = frameRef.current;
     const backdropEl = backdropRef.current;
     if (!frameEl || !backdropEl) return;
@@ -310,7 +394,8 @@ function PhotoZoomModal({
   }, [simpleFade, zoomState]);
 
   const { item } = zoomState;
-  const hasMeta = Boolean(item.caption || item.date);
+  const hasMeta = Boolean(item.caption || item.date || hasList);
+  const naturalAspect = aspectState?.src === item.src ? aspectState.aspect : null;
   const storedAspect =
     item.width && item.height && item.width > 0 && item.height > 0
       ? item.width / item.height
@@ -334,7 +419,28 @@ function PhotoZoomModal({
         e.stopPropagation();
         requestClose();
       }}
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center p-4"
+      onPointerDown={(e) => {
+        if (hasList) {
+          swipeStartRef.current = { x: e.clientX, y: e.clientY };
+        }
+      }}
+      onPointerUp={(e) => {
+        if (!hasList || !swipeStartRef.current) return;
+        const dx = e.clientX - swipeStartRef.current.x;
+        const dy = e.clientY - swipeStartRef.current.y;
+        swipeStartRef.current = null;
+        if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          e.stopPropagation();
+          if (dx < 0) {
+            if (isRtl) stepPrev();
+            else stepNext();
+          } else {
+            if (isRtl) stepNext();
+            else stepPrev();
+          }
+        }
+      }}
+      className="fixed top-0 left-0 z-[100] flex h-dvh w-screen flex-col items-center justify-center p-4 touch-pan-y"
     >
       <div
         ref={backdropRef}
@@ -355,7 +461,51 @@ function PhotoZoomModal({
         <X className="size-5" aria-hidden="true" />
       </button>
 
-      <figure className="relative z-10 flex max-h-[90vh] max-w-[92vw] flex-col items-center">
+      {hasList ? (
+        <>
+          <button
+            ref={prevBtnRef}
+            type="button"
+            data-testid="photo-zoom-prev"
+            aria-label={t("gallery.previousImage")}
+            disabled={!canPrev}
+            onClick={(e) => {
+              e.stopPropagation();
+              stepPrev();
+            }}
+            className="absolute top-1/2 start-3 sm:start-6 z-20 -translate-y-1/2 grid size-11 place-items-center rounded-full border border-border/60 bg-card/90 text-card-foreground shadow-lg transition-opacity hover:bg-card disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {isRtl ? (
+              <ChevronRight className="size-5" aria-hidden="true" />
+            ) : (
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            )}
+          </button>
+          <button
+            ref={nextBtnRef}
+            type="button"
+            data-testid="photo-zoom-next"
+            aria-label={t("gallery.nextImage")}
+            disabled={!canNext}
+            onClick={(e) => {
+              e.stopPropagation();
+              stepNext();
+            }}
+            className="absolute top-1/2 end-3 sm:end-6 z-20 -translate-y-1/2 grid size-11 place-items-center rounded-full border border-border/60 bg-card/90 text-card-foreground shadow-lg transition-opacity hover:bg-card disabled:opacity-35 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {isRtl ? (
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="size-5" aria-hidden="true" />
+            )}
+          </button>
+        </>
+      ) : null}
+
+      <figure
+        onClick={(e) => e.stopPropagation()}
+        className="relative z-10 flex max-h-[90vh] max-w-[92vw] flex-col items-center"
+      >
         <div
           ref={frameRef}
           data-testid="photo-zoom-frame"
@@ -369,7 +519,10 @@ function PhotoZoomModal({
             onLoad={(e) => {
               const img = e.currentTarget;
               if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                setNaturalAspect(img.naturalWidth / img.naturalHeight);
+                setAspectState({
+                  src: item.src,
+                  aspect: img.naturalWidth / img.naturalHeight,
+                });
               }
             }}
             className="h-full w-full object-contain select-none"
@@ -379,12 +532,23 @@ function PhotoZoomModal({
 
         {hasMeta ? (
           <figcaption
+            data-testid="photo-zoom-meta"
             style={{ opacity: closing ? 0 : 1, transition: "opacity 220ms ease-out" }}
-            className="mt-3 flex max-w-[min(90vw,42rem)] flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-border/60 bg-card/90 px-4 py-1.5 text-center text-sm text-card-foreground shadow-md"
+            className="absolute top-full left-1/2 mt-3 flex w-max max-w-[min(90vw,42rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-border/60 bg-card/90 px-4 py-1.5 text-center text-sm text-card-foreground shadow-md"
           >
             {item.caption ? <span className="font-medium">{item.caption}</span> : null}
             {item.date ? (
               <time className="text-xs text-muted-foreground">{item.date}</time>
+            ) : null}
+            {hasList ? (
+              <span
+                data-testid="photo-zoom-counter"
+                className="text-xs font-medium text-muted-foreground tabular-nums"
+              >
+                {t("gallery.photoCounter")
+                  .replace("{current}", String(currentIndex + 1))
+                  .replace("{total}", String(totalCount))}
+              </span>
             ) : null}
           </figcaption>
         ) : null}
@@ -397,9 +561,13 @@ function PhotoZoomModal({
 export function PhotoZoom({
   zoomState,
   onClose,
+  onNavigate,
+  onEndReached,
 }: {
   zoomState: PhotoZoomState | null;
   onClose: () => void;
+  onNavigate?: (delta: number) => void;
+  onEndReached?: () => void;
 }) {
   const isClient = useSyncExternalStore(
     emptySubscribe,
@@ -408,5 +576,13 @@ export function PhotoZoom({
   );
 
   if (!isClient || !zoomState) return null;
-  return <PhotoZoomModal key={zoomState.item.src} zoomState={zoomState} onClose={onClose} />;
+  return (
+    <PhotoZoomModal
+      key="photo-zoom-modal"
+      zoomState={zoomState}
+      onClose={onClose}
+      onNavigate={onNavigate}
+      onEndReached={onEndReached}
+    />
+  );
 }

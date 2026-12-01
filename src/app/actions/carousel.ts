@@ -1,6 +1,7 @@
 "use server";
 
-import { safeRevalidatePath } from "@/lib/cache";
+import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { PUBLIC_CAROUSEL_CACHE_TAG } from "@/lib/public-home-data";
 import { deleteImageFromCloudinary, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
@@ -15,6 +16,9 @@ import {
 
 export async function getCarouselPosts(onlyActive = false) {
   try {
+    if (!onlyActive) {
+      await requirePermission("carousel:manage");
+    }
     const posts = await prisma.carouselPost.findMany({
       where: onlyActive ? { active: true } : undefined,
       orderBy: { order: "asc" },
@@ -79,7 +83,10 @@ export async function createCarouselPost(formData: FormData) {
       return { success: false, error: "Please select an image file to upload or enter an Image URL." };
     }
 
-    const order = orderStr ? parseInt(orderStr, 10) : 0;
+    const order = orderStr && orderStr.trim() ? Number.parseInt(orderStr.trim(), 10) : 0;
+    if (!Number.isInteger(order) || order < 0) {
+      return { success: false, error: "Invalid order value" };
+    }
     const active = activeStr === "true" || activeStr === "on";
 
     const post = await prisma.carouselPost.create({
@@ -99,6 +106,7 @@ export async function createCarouselPost(formData: FormData) {
       details: { imageUrl, order, active },
     });
 
+    safeRevalidateTag(PUBLIC_CAROUSEL_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/carousel");
@@ -149,8 +157,12 @@ export async function updateCarouselPost(id: string, formData: FormData) {
       imageHeight?: number | null;
     } = {};
 
-    if (orderStr !== null && orderStr !== undefined && orderStr !== "") {
-      dataToUpdate.order = parseInt(orderStr, 10);
+    if (orderStr !== null && orderStr !== undefined && orderStr.trim() !== "") {
+      const parsedOrder = Number.parseInt(orderStr.trim(), 10);
+      if (!Number.isInteger(parsedOrder) || parsedOrder < 0) {
+        return { success: false, error: "Invalid order value" };
+      }
+      dataToUpdate.order = parsedOrder;
     }
 
     if (activeStr !== null && activeStr !== undefined) {
@@ -211,6 +223,7 @@ export async function updateCarouselPost(id: string, formData: FormData) {
       details: dataToUpdate,
     });
 
+    safeRevalidateTag(PUBLIC_CAROUSEL_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/carousel");
@@ -241,6 +254,7 @@ export async function toggleCarouselActive(id: string, active: boolean) {
       details: { active },
     });
 
+    safeRevalidateTag(PUBLIC_CAROUSEL_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/carousel");
@@ -278,6 +292,7 @@ export async function deleteCarouselPost(id: string) {
       targetId: id,
     });
 
+    safeRevalidateTag(PUBLIC_CAROUSEL_CACHE_TAG);
     safeRevalidatePath("/");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/carousel");

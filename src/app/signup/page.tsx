@@ -2,12 +2,19 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/sections/footer";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
 import { SignUpView } from "@/components/auth/signup-view";
+import { buildPageMetadata, getRequestLocale, getSeoCopy } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "إنشاء حساب جديد — إحياء | Sign Up — Ihyaa",
-  description:
-    "أنشئ حسابك في برنامج إحياء لتتمكن من حجز مقاعدك في الفعاليات والمجالس ومتابعة التسجيلات.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getRequestLocale();
+  const copy = getSeoCopy(locale);
+  return buildPageMetadata({
+    locale,
+    path: "/signup",
+    title: copy.signupTitle,
+    description: copy.signupDesc,
+    robots: { index: false, follow: true },
+  });
+}
 
 export default function SignUpPage() {
   return (

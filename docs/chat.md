@@ -35,9 +35,27 @@ Active transport selection:
   - A **per-conversation 256-bit subkey** derived with HKDF-SHA256 (`info = "ihyaa-chat-v1:" + conversationId`).
   - A fresh random 12-byte nonce (`iv`) per message.
   - **Associated Authenticated Data (AAD)** binding `${conversationId}:${messageId}:${senderId}:${keyVersion}` so ciphertext cannot be transplanted across conversations, messages, or senders without failing authentication.
-- **Zero-content realtime channels:** Realtime events carry **only IDs and event types** (e.g., `message:new` with `{ messageId, conversationId }`, `typing`, `read`, `member:changed`, `friend:updated`, `invite:updated`). Message bodies are **never** published to the realtime provider; clients fetch ciphertext-decrypted messages only from our authenticated HTTPS API after server membership checks.
-- **Not true end-to-end encryption (E2EE):** Device-only E2EE (Signal/MLS key exchange, multi-device backup, key recovery) is intentionally out of scope because it prevents server-side moderation of reported messages and reliable multi-device web access.
+- **Blind encrypted realtime push (`WireEncryptedMessagePayload`):** Realtime events never carry plaintext message bodies. `message.created` and `message.updated` push the AES-256-GCM encrypted payload (`ciphertext`, `nonce`, `keyVersion`, `keyEpoch`, sender/reply/invite metadata) on `conv:{id}` / `user:{id}` channels. Authorized members fetch per-conversation HKDF keys (`keyVersion` + `keyEpoch`, kept in browser memory only with `15m` TTL and `Cache-Control: no-store`) via `GET /api/chat/conversations/[id]/key` and decrypt locally with WebCrypto (`src/lib/chat/client-crypto.ts`), falling back to `GET /api/chat/messages/[id]` on key miss or rotation. Leaving or removing a room member atomically increments `Conversation.keyEpoch`.
+- **Delivery & read receipts:** `ConversationMember.lastDeliveredAt` tracks device delivery; receiving clients batch-ack via `POST /api/chat/conversations/[id]/delivered`, which publishes `delivered` events. In DM and ROOM chats, messages progress through sending (spinner) → sent (single check) → delivered (muted double-check when every other member's `lastDeliveredAt >= msg.createdAt`) → seen (double blue check via `--chat-seen` when every other member's `lastReadAt >= msg.createdAt`), or failed (retry trigger). No ticks are shown in `PUBLIC`.
+- **Measured Local-Transport Latency (`local-sse` + Neon dev):**
+  - *T0 Baseline (signal-then-fetch, 30 alternating DM messages):* `min=4382.5ms`, `p50=6030.9ms`, `p95=8509.6ms`, `max=9061.0ms` (end-to-end click-to-render, dominated by sequential DB roundtrips + `/api/chat/messages/[id]` fetch).
+  - *T3 Blind E2EE Wire Push (after commit):* post-commit wire E2EE render **`p50=91.0ms`, `p95=115.4ms`, `max=115.4ms`** (10 messages; target `p50 < 150ms`, `p95 < 400ms`), and end-to-end click-to-render **`p50=3423.6ms`, `p95=4354.9ms`**.
+- **Not true end-to-end encryption (E2EE):** Server-derived HKDF keys are intentional because server-side moderation of reported messages and multi-device web access require server decryption on authorized HTTPS routes.
 - **Staff access policy:** Staff and administrators **cannot** browse private conversations (DMs or private rooms). Only messages explicitly reported by a user create an encrypted `Report` snapshot visible to `ADMIN` / `MODERATOR` in the moderation queue.
+
+---
+
+## 2.5. Unified Live Sync (`publishChange` & `useLive`)
+
+All DB-backed user-facing surfaces stay live over the single per-tab realtime connection (`src/lib/realtime/publish.ts` on the server, `src/lib/realtime/use-live.ts` on the client), with automatic reconciliation on reconnect, `visibilitychange`, and a 60-second visible-only safety heartbeat.
+
+| Channel / Topic | Subscribers | Triggered By (Server Mutations) | Client Surfaces Updated |
+|---|---|---|---|
+| `conv:{id}` | Active members of conversation (DM/ROOM/PUBLIC) | `sendMessage`, `editMessage`, `deleteMessage`, `markConversationDelivered`, `markConversationRead`, `removeRoomMember`, `leaveRoom`, `setGlobalChatEnabled` | `ChatWorkspace`, `ChatConversationPane`, `NotificationRealtimeBridge` (grouped toast + delivery ack) |
+| `user:{id}` | Authenticated user (`id`) | `createMessageInvite`, `respondToMessageInvite`, `executeFriendAction` / `/api/chat/friends`, `setConversationMuted`, `notify`, `setNotificationReadState`, `markAllNotificationsRead`, booking mutations | `ChatWorkspace`, `NotificationsInbox`, `NotificationRealtimeBridge` (title + badges), `GlassNavbar`, `ProfileView`, `PublicProfileView` |
+| `presence:global` | Authenticated chat users | Connect/disconnect/heartbeat in `local-sse` or Ably | `ChatWorkspace`, `PublicProfileView` |
+| `events:public` | Authenticated sessions | `createEvent`, `updateEvent`, `toggleEventStatus`, `deleteEvent`, booking capacity changes, coalesced public-chat `public.activity` (<=1 per 5s) | `OpenEvents`, `FeaturedEvent`, `GlassNavbar` (dot-only public chat indicator), `ProfileView` |
+| `admin:global` (topics `admin:bookings`, `admin:users`, `admin:moderation`) | `ADMIN` & `MODERATOR` sessions | Booking approvals/rejections/promotions/deletions, `updateUserRole`, `deleteOrAnonymizeUser`, `createMessageReport`, `resolveChatReport`, moderation actions, `setGlobalChatEnabled` | `/admin/bookings`, `/admin/users`, `/admin/moderation` |
 
 ---
 
@@ -103,7 +121,7 @@ ABLY_API_KEY=
   - Sensitive chat GET endpoints (`/api/chat/conversations`, `/api/chat/messages`, `/api/chat/messages/[id]`, `/api/chat/friends`, `/api/chat/users/search`, `/api/chat/realtime/token`, `/api/chat/realtime/backfill`, `/api/admin/moderation`) emit `Cache-Control: no-store, max-age=0`; `/u/[id]` and `/chat/invite/[token]` force dynamic rendering.
 - **Input Validation, XSS & Rate Limits**:
   - Strict `zod` schemas validate payloads and bounded IDs; `parseSafeMessageSegments` renders plain text + `http(s):` links only (`rel="noopener noreferrer"`), rejecting `javascript:` / `data:` / inline HTML.
-  - Atomic PostgreSQL `checkRateLimit` enforces friend request daily caps, prefix search limits (40/min), burst/minute message limits, `PUBLIC` slow mode (12s), invite brute-force throttling (30/5m), and report caps (15/24h).
+  - Atomic PostgreSQL `checkRateLimit` and `checkTokenBucket` enforce friend request daily caps, prefix search limits (40/min), burst token-bucket message limits (`MESSAGE_BUCKET_CAPACITY = 10`, refill `~2/s`, `60/min` user cap), `PUBLIC` slow mode (12s), invite brute-force throttling (30/5m), and report caps (15/24h). Client UI uses an ordered non-blocking per-conversation send queue with idempotent `clientId`s and warns on rapid bursts (`>= 10` sends in 3.5s).
 - **Secrets & Logs**:
   - `src/lib/chat/crypto.ts` is marked `import "server-only"`; message ciphertexts, nonces, invite tokens, and plaintexts are never logged to stdout or `AuditLog`.
 
@@ -128,12 +146,18 @@ ABLY_API_KEY=
 
 All automated checks run exclusively against the Neon `dev` branch (`assertDevBranchDatabase()`):
 
-- `tests/chat-crypto.unit.spec.ts` — AES-256-GCM + HKDF round trip, tamper detection, AAD binding, `keyVersion` rotation, `server-only` guard (6 tests).
-- `tests/chat-realtime.unit.spec.ts` — 10-minute scoped token signing/expiry, Ably capability scoping, SSE ID-only delivery, membership/block revocation (3 tests).
+- `tests/chat-crypto.unit.spec.ts` — AES-256-GCM + HKDF round trip, tamper detection, AAD binding, `keyVersion` + `keyEpoch` rotation, `server-only` guard (7 tests).
+- `tests/chat-realtime.unit.spec.ts` — 10-minute scoped token signing/expiry, Ably capability scoping, SSE blind wire delivery, membership/block revocation (3 tests).
 - `tests/chat-friends.spec.ts` — Friend state transitions, mutual auto-accept, duplicate/block guards, `/u/[id]` `CountUp` & privacy controls, `chatEnabled` 404 flag (2 tests).
 - `tests/chat-idor.spec.ts` — Safe `http(s)` linkifier, Public/DM/Room pipeline, cursor pagination, idempotent `clientId`, slow mode, HTTP 404 IDOR matrix (3 tests).
 - `tests/chat-rooms.spec.ts` — Private rooms, `ROOM_INVITE` DM cards, SHA-256 link invites, `O -> A -> B` invite chains, `membersCanInvite` toggle, stranger 404 rejection (2 tests).
 - `tests/chat-ui.spec.ts` — Guidelines gate, `data-rb` markers (`AnimatedList`, `ClickSpark`, `SpotlightCard`, `ShinyText`, `CountUp`), realtime DM/typing/seen, 320px phone 2-pane nav, Amoled & English checks (1 test).
 - `tests/chat-moderation.spec.ts` — Encrypted report snapshots, `/admin/moderation` report resolve, public delete/timeout/ban, global `chatEnabled` toggle, `/privacy#messaging`, account deletion anonymization (2 tests).
 - `tests/chat-e2e-full.spec.ts` — Full 4-context multi-user E2E flow across desktop Amoled, 320px Arabic RTL phone, 2-core/2GB `data-perf="low"`, and Moderator sessions (1 test).
+- `tests/chat-realtime.spec.ts` — Two-context + Admin E2E suite verifying blind E2EE wire push latency, grouped chat toasts, document title unread prefix, live booking approval, delivered→seen ticks, live invite flip, and offline reconnect backfill (1 test).
+- `tests/chat-whatsapp-t4.spec.ts` — WhatsApp-grade UI suite verifying "Public chat" / "الدردشة العامة" rename, compact 320/360/390px DM headers, 5-min grouping + first-message tails, side action menu + Copy animation, self-hosted lazy emoji picker (`emoji-catalog.json`, 0 CDN requests), 1000-message windowing, and all 4 themes (1 test).
+- `tests/chat-dm-mobile-overflow.spec.ts` — Verifies 0 horizontal overflow on 320/360/390px viewports in DM conversations (long unbroken text, Arabic RTL, replies).
+- `tests/public-chat-dot-only-t7.spec.ts` — Verifies coalesced `public.activity` signal (`<= 1` per 5s), navbar dot-only indicator, zero toasts/title counts/DB notifications for public chat.
+- `tests/notifications-friend-actions-t9.spec.ts` — Verifies in-place friend-request Accept/Decline in notifications inbox with live state + unread count updates.
+- `tests/chat-send-queue-t10.spec.ts` — Verifies non-blocking FIFO per-conversation queue, offline burst recovery, idempotent `clientId`, and server token-bucket flood throttling.
 

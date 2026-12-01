@@ -44,13 +44,6 @@ export function InViewReveal({
     const observer = getObserver();
     if (!observer) return;
 
-    const rect = element.getBoundingClientRect();
-    const nearViewport = rect.top < window.innerHeight + 48 && rect.bottom > -48;
-    if (nearViewport) {
-      element.setAttribute("data-reveal-state", "visible");
-      return;
-    }
-
     element.setAttribute("data-reveal-state", "pending");
     observed.set(element, observer);
     observer.observe(element);

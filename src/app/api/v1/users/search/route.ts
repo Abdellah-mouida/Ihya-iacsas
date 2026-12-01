@@ -9,7 +9,7 @@ export function OPTIONS(request: Request) {
 
 export async function GET(request: Request) {
   return withV1(request, async () => {
-    const actor = await requireApiActor(request, { requireOnboarding: true });
+    const actor = await requireApiActor(request, { requireChatEnabled: true });
     const url = new URL(request.url);
     const q = url.searchParams.get("q") ?? "";
     if (!q.trim()) {

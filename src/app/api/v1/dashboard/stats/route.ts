@@ -9,8 +9,8 @@ export function OPTIONS(request: Request) {
 
 export async function GET(request: Request) {
   return withV1(request, async () => {
-    const actor = await requireApiActor(request, { permission: "bookings:view" });
-    const stats = await fetchDashboardStatsForActor(actor);
-    return jsonOk({ stats });
+    const actor = await requireApiActor(request, { permission: "dashboard:stats" });
+    const data = await fetchDashboardStatsForActor(actor);
+    return jsonOk(data);
   });
 }

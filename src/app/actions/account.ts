@@ -11,6 +11,7 @@ import { findMoroccanCity } from "@/data/morocco";
 import { prisma } from "@/lib/prisma";
 import { safeRevalidatePath } from "@/lib/cache";
 import { cancelBookingForUser } from "@/lib/services/bookings";
+import { sanitizePlainText } from "@/lib/services/users";
 import {
   hasValidImageMagicBytes,
   isSafeLocalAssetPath,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/upload-security";
 import { deleteUserAccount } from "@/lib/user-deletion";
 import { logActivity } from "@/lib/audit";
+import { safeActionError } from "@/lib/safe-error";
 
 export interface AccountBookingItem {
   id: string;
@@ -74,23 +76,6 @@ export interface UserAccountData {
     friendCount: number;
   };
   bookings: AccountBookingItem[];
-}
-
-function sanitizePlainText(input: unknown, options?: { preserveNewlines?: boolean }): string {
-  if (typeof input !== "string") return "";
-  let cleaned = input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
-    .replace(/<[^>]*>/g, "");
-  if (options?.preserveNewlines) {
-    cleaned = cleaned
-      .replace(/\r\n?/g, "\n")
-      .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "")
-      .replace(/\n{4,}/g, "\n\n\n");
-  } else {
-    cleaned = cleaned.replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
-  }
-  return cleaned.trim();
 }
 
 function normalizeAsciiDigits(value: string): string {
@@ -171,6 +156,9 @@ export async function getUserAccountData(): Promise<{
 
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" };
+  }
+  if (session.user.mustChangePassword) {
+    return { success: false, error: "Password change is required" };
   }
 
   try {
@@ -314,7 +302,7 @@ export async function getUserAccountData(): Promise<{
     console.error("Error fetching user account data:", err);
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to load account data",
+      error: safeActionError(err, "Failed to load account data"),
     };
   }
 }
@@ -349,6 +337,12 @@ export async function updateUserProfile(
     return {
       success: false,
       error: isAr ? "يجب تسجيل الدخول أولاً" : "You must be signed in",
+    };
+  }
+  if (session.user.mustChangePassword) {
+    return {
+      success: false,
+      error: isAr ? "يرجى تغيير كلمة المرور المؤقتة أولاً" : "Password change is required first",
     };
   }
 
@@ -593,12 +587,10 @@ export async function updateUserProfile(
     console.error("Error updating profile:", err);
     return {
       success: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : isAr
-            ? "فشل تحديث البيانات الشخصية"
-            : "Failed to update profile",
+      error: safeActionError(
+        err,
+        isAr ? "فشل تحديث البيانات الشخصية" : "Failed to update profile",
+      ),
     };
   }
 }
@@ -613,6 +605,12 @@ export async function updateUserAvatar(
     return {
       success: false,
       error: isAr ? "يجب تسجيل الدخول أولاً" : "You must be signed in",
+    };
+  }
+  if (session.user.mustChangePassword) {
+    return {
+      success: false,
+      error: isAr ? "يرجى تغيير كلمة المرور المؤقتة أولاً" : "Password change is required first",
     };
   }
 
@@ -708,6 +706,12 @@ export async function cancelUserBooking(
       error: isAr ? "يجب تسجيل الدخول أولاً" : "You must be signed in",
     };
   }
+  if (session.user.mustChangePassword) {
+    return {
+      success: false,
+      error: isAr ? "يرجى تغيير كلمة المرور المؤقتة أولاً" : "Password change is required first",
+    };
+  }
 
   try {
     const result = await cancelBookingForUser({
@@ -745,6 +749,9 @@ export async function deleteOwnAccount(): Promise<{
   const session = await auth();
   if (!session?.user?.id) {
     return { success: false, error: "ACCOUNT_DELETE_FAILED" };
+  }
+  if (session.user.mustChangePassword) {
+    return { success: false, error: "PASSWORD_CHANGE_REQUIRED" };
   }
 
   try {

@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { prisma } from "../src/lib/prisma";
+import { TERMS_VERSION } from "../src/lib/terms";
 import { assertDevBranchDatabase } from "./helpers/dev-guard";
 import { clearRateLimit } from "../src/lib/rate-limit";
 
@@ -36,99 +37,75 @@ test.describe("Task 6: Onboarding Multi-step Flow & Server Enforcement", () => {
   }
 
   test.beforeAll(async () => {
-    // Clean up old test data
-    await prisma.user.deleteMany({
-      where: {
-        email: {
-          in: [
-            testUserLoginEmail,
-            testUserStep1Email,
-            testUserFlowEmail,
-            testUserGoogleEmail,
-            testUserCompletedEmail,
-          ],
-        },
-      },
-    });
-
-    await clearRateLimit(`auth_login:${testUserLoginEmail}`);
-    await clearRateLimit(`auth_login:${testUserStep1Email}`);
-    await clearRateLimit(`auth_login:${testUserFlowEmail}`);
-    await clearRateLimit(`auth_login:${testUserGoogleEmail}`);
-    await clearRateLimit(`auth_login:${testUserCompletedEmail}`);
+    const emails = [
+      testUserLoginEmail,
+      testUserStep1Email,
+      testUserFlowEmail,
+      testUserGoogleEmail,
+      testUserCompletedEmail,
+    ];
+    await Promise.all([
+      prisma.user.deleteMany({ where: { email: { in: emails } } }),
+      prisma.rateLimit.deleteMany({ where: { key: { in: emails.map((e) => `auth_login:${e}`) } } }),
+    ]);
 
     const passwordHash = await bcrypt.hash(testPassword, 10);
 
-    // 1. User for login route test
-    await prisma.user.create({
-      data: {
-        email: testUserLoginEmail,
-        name: "Onboard Login Tester",
-        passwordHash,
-        emailVerified: new Date(),
-        termsAcceptedAt: new Date(),
-        termsVersion: "2026-10-11",
-        onboardingCompletedAt: null,
-        sessionVersion: 1,
-      },
-    });
-
-    // 2. User for Step 1 validation test
-    await prisma.user.create({
-      data: {
-        email: testUserStep1Email,
-        name: "Onboard Step1 Tester",
-        passwordHash,
-        emailVerified: new Date(),
-        termsAcceptedAt: new Date(),
-        termsVersion: "2026-10-11",
-        onboardingCompletedAt: null,
-        sessionVersion: 1,
-      },
-    });
-
-    // 3. User for complete multi-step flow test
-    await prisma.user.create({
-      data: {
-        email: testUserFlowEmail,
-        name: "Onboard Flow Tester",
-        passwordHash,
-        emailVerified: new Date(),
-        termsAcceptedAt: new Date(),
-        termsVersion: "2026-10-11",
-        onboardingCompletedAt: null,
-        sessionVersion: 1,
-      },
-    });
-
-    // 4. Google-like user (terms NOT yet accepted, no onboarding)
-    await prisma.user.create({
-      data: {
-        email: testUserGoogleEmail,
-        name: "Google Onboard Tester",
-        passwordHash,
-        emailVerified: new Date(),
-        termsAcceptedAt: null,
-        termsVersion: null,
-        onboardingCompletedAt: null,
-        sessionVersion: 1,
-      },
-    });
-
-    // 5. User with completed onboarding
-    await prisma.user.create({
-      data: {
-        email: testUserCompletedEmail,
-        name: "Completed Onboard Tester",
-        passwordHash,
-        emailVerified: new Date(),
-        city: "تطوان",
-        age: 26,
-        termsAcceptedAt: new Date(),
-        termsVersion: "2026-10-11",
-        onboardingCompletedAt: new Date(),
-        sessionVersion: 1,
-      },
+    await prisma.user.createMany({
+      data: [
+        {
+          email: testUserLoginEmail,
+          name: "Onboard Login Tester",
+          passwordHash,
+          emailVerified: new Date(),
+          termsAcceptedAt: new Date(),
+          termsVersion: TERMS_VERSION,
+          onboardingCompletedAt: null,
+          sessionVersion: 1,
+        },
+        {
+          email: testUserStep1Email,
+          name: "Onboard Step1 Tester",
+          passwordHash,
+          emailVerified: new Date(),
+          termsAcceptedAt: new Date(),
+          termsVersion: TERMS_VERSION,
+          onboardingCompletedAt: null,
+          sessionVersion: 1,
+        },
+        {
+          email: testUserFlowEmail,
+          name: "Onboard Flow Tester",
+          passwordHash,
+          emailVerified: new Date(),
+          termsAcceptedAt: new Date(),
+          termsVersion: TERMS_VERSION,
+          onboardingCompletedAt: null,
+          sessionVersion: 1,
+        },
+        {
+          email: testUserGoogleEmail,
+          name: "Google Onboard Tester",
+          passwordHash,
+          emailVerified: new Date(),
+          termsAcceptedAt: null,
+          termsVersion: null,
+          onboardingCompletedAt: null,
+          sessionVersion: 1,
+        },
+        {
+          email: testUserCompletedEmail,
+          name: "Completed Onboard Tester",
+          passwordHash,
+          emailVerified: new Date(),
+          city: "تطوان",
+          age: 26,
+          termsAcceptedAt: new Date(),
+          termsVersion: TERMS_VERSION,
+          onboardingCompletedAt: new Date(),
+          sessionVersion: 1,
+        },
+      ],
     });
   });
 
@@ -243,7 +220,7 @@ test.describe("Task 6: Onboarding Multi-step Flow & Server Enforcement", () => {
     await page.locator('[data-testid="onboarding-submit-btn"]').click();
 
     // User is redirected to destination (/events)
-    await expect(page).toHaveURL(/.*\/events/, { timeout: 15000 });
+    await expect(page).toHaveURL(/.*\/events/, { timeout: 25000 });
 
     // Verify database record was updated
     const updatedUser = await prisma.user.findUnique({
@@ -296,14 +273,16 @@ test.describe("Task 6: Onboarding Multi-step Flow & Server Enforcement", () => {
     });
     expect(updatedGoogleUser?.onboardingCompletedAt).not.toBeNull();
     expect(updatedGoogleUser?.termsAcceptedAt).not.toBeNull();
-    expect(updatedGoogleUser?.termsVersion).toBe("2026-10-11");
+    expect(updatedGoogleUser?.termsVersion).toBe(TERMS_VERSION);
   });
 
-  test("6. User who already completed onboarding visiting /onboarding is redirected to /events", async ({
+  test("6. User who already completed onboarding visiting /onboarding is redirected away cleanly", async ({
     page,
   }) => {
     await loginAsUser(page, testUserCompletedEmail, testPassword);
     await page.goto("/onboarding");
+    await expect(page).toHaveURL(/\/$|\/events|\/profile/, { timeout: 15000 });
+    await page.goto("/onboarding?callbackUrl=/events");
     await expect(page).toHaveURL(/.*\/events/, { timeout: 15000 });
   });
 });

@@ -4,10 +4,13 @@ import type { Role } from "@prisma/client";
 import { ApiError } from "./errors";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+export const PASSWORD_CHANGE_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_DAYS = 30;
 const JWT_ISSUER = "ihyaa-api";
 const JWT_AUDIENCE = "ihyaa-external";
 const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
+
+export type ApiTokenScope = "full" | "password_change_only";
 
 let cachedGoogleJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
@@ -33,6 +36,7 @@ export interface ApiAccessTokenPayload {
   sessionId: string;
   role: Role;
   sessionVersion: number;
+  scope: ApiTokenScope;
   jti: string;
   exp: number;
 }
@@ -42,12 +46,19 @@ export async function signApiAccessToken(params: {
   sessionId: string;
   role: Role;
   sessionVersion: number;
+  scope?: ApiTokenScope;
 }): Promise<{ token: string; expiresIn: number }> {
   const secret = assertApiTokenSecretConfigured();
+  const scope: ApiTokenScope = params.scope ?? "full";
+  const ttlSeconds =
+    scope === "password_change_only"
+      ? PASSWORD_CHANGE_TOKEN_TTL_SECONDS
+      : ACCESS_TOKEN_TTL_SECONDS;
   const token = await new SignJWT({
     sid: params.sessionId,
     role: params.role,
     ver: params.sessionVersion,
+    scope,
   })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer(JWT_ISSUER)
@@ -55,10 +66,10 @@ export async function signApiAccessToken(params: {
     .setSubject(params.userId)
     .setJti(randomUUID())
     .setIssuedAt()
-    .setExpirationTime(`${ACCESS_TOKEN_TTL_SECONDS}s`)
+    .setExpirationTime(`${ttlSeconds}s`)
     .sign(secret);
 
-  return { token, expiresIn: ACCESS_TOKEN_TTL_SECONDS };
+  return { token, expiresIn: ttlSeconds };
 }
 
 export async function verifyApiAccessToken(
@@ -84,6 +95,12 @@ export async function verifyApiAccessToken(
     typeof payload.ver === "number" && Number.isInteger(payload.ver)
       ? payload.ver
       : -1;
+  const scope: ApiTokenScope =
+    payload.scope === "password_change_only"
+      ? "password_change_only"
+      : payload.scope === "full" || payload.scope === undefined
+        ? "full"
+        : ("invalid" as ApiTokenScope);
   const jti = typeof payload.jti === "string" ? payload.jti : "";
   const exp = typeof payload.exp === "number" ? payload.exp : 0;
 
@@ -92,12 +109,13 @@ export async function verifyApiAccessToken(
     !sessionId ||
     !jti ||
     sessionVersion < 1 ||
+    (scope !== "full" && scope !== "password_change_only") ||
     (role !== "USER" && role !== "MODERATOR" && role !== "ADMIN")
   ) {
     throw new ApiError(401, "INVALID_TOKEN", "Malformed access token");
   }
 
-  return { userId, sessionId, role, sessionVersion, jti, exp };
+  return { userId, sessionId, role, sessionVersion, scope, jti, exp };
 }
 
 export function generateOpaqueRefreshToken(): string {

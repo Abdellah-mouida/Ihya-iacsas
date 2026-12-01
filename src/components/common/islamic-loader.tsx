@@ -1,7 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
-
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/i18n/locale-provider";
 
@@ -45,11 +43,9 @@ export function IslamicLoader({
     >
       <div className={cn("relative flex items-center justify-center", sizeDimensions[size])}>
         {/* Outer Rotating Islamic Geometric Ring */}
-        <motion.svg
+        <svg
           viewBox="0 0 100 100"
-          animate={{ rotate: 360 }}
-          transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-0 size-full text-brass"
+          className="absolute inset-0 size-full text-brass animate-[spin_16s_linear_infinite] motion-reduce:animate-none"
         >
           {/* 8-pointed geometric outer interlacing star */}
           <polygon
@@ -67,17 +63,12 @@ export function IslamicLoader({
             strokeWidth="2"
             className="opacity-70 dark:opacity-85 text-emerald-600 dark:text-emerald-400"
           />
-        </motion.svg>
+        </svg>
 
         {/* Counter-rotating center medallion */}
-        <motion.svg
+        <svg
           viewBox="0 0 50 50"
-          animate={{ rotate: -360, scale: [0.95, 1.05, 0.95] }}
-          transition={{
-            rotate: { duration: 12, repeat: Infinity, ease: "linear" },
-            scale: { duration: 2.5, repeat: Infinity, ease: "easeInOut" },
-          }}
-          className="size-1/2 text-brass"
+          className="size-1/2 text-brass animate-[spin_12s_linear_infinite_reverse] motion-reduce:animate-none"
         >
           <rect
             x="13"
@@ -107,23 +98,21 @@ export function IslamicLoader({
             fill="currentColor"
             className="text-brass animate-pulse"
           />
-        </motion.svg>
+        </svg>
 
         {/* Background glow effect */}
         <div className="absolute inset-0 -z-10 rounded-full bg-brass/10 dark:bg-brass/15 blur-xl pointer-events-none" />
       </div>
 
       {displayMessage ? (
-        <motion.p
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
+        <p
           className={cn(
             "text-sm sm:text-base font-heading font-medium text-foreground/85 text-center select-none",
             locale === "ar" ? "tracking-normal" : "tracking-wide",
           )}
         >
           {displayMessage}
-        </motion.p>
+        </p>
       ) : null}
     </div>
   );

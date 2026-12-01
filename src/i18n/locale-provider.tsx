@@ -47,10 +47,14 @@ function resolvePath(obj: unknown, path: string): unknown {
     );
 }
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  // Always start at the server-rendered default (Arabic) to avoid hydration
-  // mismatch; apply a stored preference before paint to prevent a locale shift.
-  const [locale, setLocaleState] = useState<Locale>("ar");
+export function LocaleProvider({
+  children,
+  initialLocale = "ar",
+}: {
+  children: ReactNode;
+  initialLocale?: Locale;
+}) {
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   useLayoutEffect(() => {
     const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -68,6 +72,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     el.lang = locale;
     el.dir = dir;
     window.localStorage.setItem(STORAGE_KEY, locale);
+    document.cookie = `${STORAGE_KEY}=${locale}; path=/; max-age=31536000; SameSite=Lax`;
   }, [locale, dir]);
 
   const setLocale = useCallback((next: Locale) => setLocaleState(next), []);

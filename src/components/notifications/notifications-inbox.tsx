@@ -15,7 +15,9 @@ import {
   Sparkles,
   UserCheck,
   UserPlus,
+  X,
 } from "lucide-react";
+import { respondToFriendRequestNotification } from "@/app/actions/notifications";
 import { useLocale } from "@/i18n/locale-provider";
 import { notify } from "@/lib/toast";
 import {
@@ -92,14 +94,58 @@ export function NotificationsInbox({
       }
     };
 
+    const onNotificationsChanged = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          action?: "read" | "unread" | "read_all";
+          notificationId?: string;
+          unreadCount?: number;
+        }>
+      ).detail;
+      if (!detail) return;
+      if (typeof detail.unreadCount === "number") {
+        setUnreadCount(Math.max(0, detail.unreadCount));
+      }
+      if (detail.action === "read_all") {
+        const nowIso = new Date().toISOString();
+        setItems((prev) =>
+          filter === "unread"
+            ? []
+            : prev.map((row) => ({ ...row, readAt: row.readAt ?? nowIso })),
+        );
+      } else if (detail.action === "read" && detail.notificationId) {
+        const nowIso = new Date().toISOString();
+        setItems((prev) =>
+          filter === "unread"
+            ? prev.filter((row) => row.id !== detail.notificationId)
+            : prev.map((row) =>
+                row.id === detail.notificationId
+                  ? { ...row, readAt: row.readAt ?? nowIso }
+                  : row,
+              ),
+        );
+      } else if (detail.action === "unread" && detail.notificationId) {
+        setItems((prev) =>
+          prev.map((row) =>
+            row.id === detail.notificationId ? { ...row, readAt: null } : row,
+          ),
+        );
+      }
+    };
+
     window.addEventListener("ihyaa_notification_received", onLiveNotification);
+    window.addEventListener("ihyaa_notifications_changed", onNotificationsChanged);
     return () => {
       window.removeEventListener(
         "ihyaa_notification_received",
         onLiveNotification,
       );
+      window.removeEventListener(
+        "ihyaa_notifications_changed",
+        onNotificationsChanged,
+      );
     };
-  }, []);
+  }, [filter]);
 
   const formatTimestamp = useCallback(
     (iso: string) => {
@@ -213,6 +259,42 @@ export function NotificationsInbox({
       await toggleReadState(item, true);
     }
     router.push(targetUrl);
+  };
+
+  const handleFriendRequestDecision = async (
+    item: NotificationItemDTO,
+    decision: "accept" | "decline",
+  ) => {
+    if (pendingIds[item.id]) return;
+    setPendingIds((prev) => ({ ...prev, [item.id]: true }));
+    try {
+      const res = await respondToFriendRequestNotification({
+        notificationId: item.id,
+        decision,
+      });
+      if (!res.success) {
+        notify.error(res.error || t("notifications.friendActionError"));
+        return;
+      }
+      setItems((prev) =>
+        prev.map((row) => (row.id === item.id ? res.notification : row)),
+      );
+      setUnreadCount(res.unreadCount);
+      window.dispatchEvent(new CustomEvent("ihyaa_chat_unread"));
+      notify.success(
+        res.state === "ACCEPTED"
+          ? t("notifications.friendActionSuccessAccepted")
+          : t("notifications.friendActionSuccessDeclined"),
+      );
+    } catch {
+      notify.error(t("notifications.friendActionError"));
+    } finally {
+      setPendingIds((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }
   };
 
   const handleMarkAllRead = async () => {
@@ -399,7 +481,63 @@ export function NotificationsInbox({
                     </span>
                   </button>
 
-                  <div className="flex shrink-0 items-center justify-end gap-2">
+                  <div className="flex flex-wrap shrink-0 items-center justify-end gap-2">
+                    {item.type === "FRIEND_REQUEST_RECEIVED" &&
+                    typeof item.data?.actorId === "string" &&
+                    item.data.actorId.length > 0 ? (
+                      item.data.requestState === "ACCEPTED" ||
+                      item.data.requestState === "DECLINED" ? (
+                        <span
+                          data-testid={`notification-friend-state-${item.id}`}
+                          className={cn(
+                            "inline-flex min-h-9 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold",
+                            item.data.requestState === "ACCEPTED"
+                              ? "bg-primary/15 text-primary"
+                              : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {item.data.requestState === "ACCEPTED" ? (
+                            <>
+                              <Check className="size-3.5" aria-hidden="true" />
+                              <span>{t("notifications.friendAccepted")}</span>
+                            </>
+                          ) : (
+                            <>
+                              <X className="size-3.5" aria-hidden="true" />
+                              <span>{t("notifications.friendDeclined")}</span>
+                            </>
+                          )}
+                        </span>
+                      ) : !item.data.requestState ||
+                        item.data.requestState === "PENDING" ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={Boolean(pendingIds[item.id])}
+                            onClick={() =>
+                              void handleFriendRequestDecision(item, "accept")
+                            }
+                            data-testid={`notification-friend-accept-${item.id}`}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                          >
+                            <Check className="size-4" aria-hidden="true" />
+                            <span>{t("notifications.friendAccept")}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={Boolean(pendingIds[item.id])}
+                            onClick={() =>
+                              void handleFriendRequestDecision(item, "decline")
+                            }
+                            data-testid={`notification-friend-decline-${item.id}`}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border/70 bg-background/70 px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                          >
+                            <X className="size-4" aria-hidden="true" />
+                            <span>{t("notifications.friendDecline")}</span>
+                          </button>
+                        </>
+                      ) : null
+                    ) : null}
                     <button
                       type="button"
                       disabled={Boolean(pendingIds[item.id])}

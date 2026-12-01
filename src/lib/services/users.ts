@@ -21,15 +21,72 @@ export interface UsersActor {
   email?: string | null;
 }
 
+function stripTagBlock(input: string, tag: "script" | "style"): string {
+  const openToken = `<${tag}`;
+  const closeToken = `</${tag}>`;
+  const lower = input.toLowerCase();
+  let out = "";
+  let pos = 0;
+
+  while (pos < input.length) {
+    const start = lower.indexOf(openToken, pos);
+    if (start === -1) {
+      out += input.slice(pos);
+      break;
+    }
+    const nextChar = lower[start + openToken.length] ?? "";
+    if (nextChar && nextChar !== ">" && nextChar !== "/" && !/\s/.test(nextChar)) {
+      out += input.slice(pos, start + openToken.length);
+      pos = start + openToken.length;
+      continue;
+    }
+    out += input.slice(pos, start);
+    const openEnd = lower.indexOf(">", start + openToken.length);
+    if (openEnd === -1) {
+      out += input.slice(start);
+      break;
+    }
+    const closeStart = lower.indexOf(closeToken, openEnd + 1);
+    if (closeStart === -1) {
+      out += input.slice(start);
+      break;
+    }
+    pos = closeStart + closeToken.length;
+  }
+
+  return out;
+}
+
+function stripHtmlTagsLinear(input: string): string {
+  let out = "";
+  let pos = 0;
+
+  while (pos < input.length) {
+    const lt = input.indexOf("<", pos);
+    if (lt === -1) {
+      out += input.slice(pos);
+      break;
+    }
+    const gt = input.indexOf(">", lt + 1);
+    if (gt === -1) {
+      out += input.slice(pos);
+      break;
+    }
+    out += input.slice(pos, lt);
+    pos = gt + 1;
+  }
+
+  return out;
+}
+
 export function sanitizePlainText(
   input: unknown,
   options?: { preserveNewlines?: boolean },
 ): string {
   if (typeof input !== "string") return "";
-  let cleaned = input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
-    .replace(/<[^>]*>/g, "");
+  let cleaned = stripHtmlTagsLinear(
+    stripTagBlock(stripTagBlock(input, "script"), "style"),
+  );
   if (options?.preserveNewlines) {
     cleaned = cleaned
       .replace(/\r\n?/g, "\n")
@@ -809,27 +866,28 @@ export async function updateUserRoleForActor(
     throw new Error("You cannot change your own administrative role.");
   }
 
-  const targetUser = await prisma.user.findUnique({
-    where: { id: params.userId },
-    select: { id: true, email: true, role: true, name: true },
-  });
-
-  if (!targetUser) {
-    throw new Error("User not found.");
-  }
-
-  if (targetUser.role === Role.ADMIN && params.newRole !== Role.ADMIN) {
-    const adminCount = await prisma.user.count({
-      where: { role: Role.ADMIN },
-    });
-    if (adminCount <= 1) {
-      throw new Error("Cannot demote the only remaining administrator.");
-    }
-  }
-
   const now = new Date();
-  const [updated] = await prisma.$transaction([
-    prisma.user.update({
+  const { targetUser, updated } = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT id FROM "User" WHERE role = 'ADMIN' FOR UPDATE`;
+
+    const existingTarget = await tx.user.findUnique({
+      where: { id: params.userId },
+      select: { id: true, email: true, role: true, name: true },
+    });
+    if (!existingTarget) {
+      throw new Error("User not found.");
+    }
+
+    if (existingTarget.role === Role.ADMIN && params.newRole !== Role.ADMIN) {
+      const adminCount = await tx.user.count({
+        where: { role: Role.ADMIN },
+      });
+      if (adminCount <= 1) {
+        throw new Error("Cannot demote the only remaining administrator.");
+      }
+    }
+
+    const updatedUser = await tx.user.update({
       where: { id: params.userId },
       data: {
         role: params.newRole,
@@ -842,16 +900,18 @@ export async function updateUserRoleForActor(
         role: true,
         updatedAt: true,
       },
-    }),
-    prisma.apiSession.updateMany({
+    });
+    await tx.apiSession.updateMany({
       where: { userId: params.userId, revokedAt: null },
       data: { revokedAt: now, revokedReason: "ROLE_CHANGED" },
-    }),
-    prisma.apiRefreshToken.updateMany({
+    });
+    await tx.apiRefreshToken.updateMany({
       where: { session: { userId: params.userId }, revokedAt: null },
       data: { revokedAt: now },
-    }),
-  ]);
+    });
+
+    return { targetUser: existingTarget, updated: updatedUser };
+  });
 
   await logActivity({
     actorId: actor.id,
@@ -890,27 +950,29 @@ export async function deleteOrAnonymizeUserForActor(
     throw new Error("You cannot delete or anonymize your own account.");
   }
 
-  const targetUser = await prisma.user.findUnique({
-    where: { id: params.userId },
-    select: { id: true, email: true, role: true, name: true },
-  });
+  const targetUser = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT id FROM "User" WHERE role = 'ADMIN' FOR UPDATE`;
 
-  if (!targetUser) {
-    throw new Error("User not found.");
-  }
-
-  if (targetUser.role === Role.ADMIN) {
-    const adminCount = await prisma.user.count({
-      where: { role: Role.ADMIN },
+    const existingTarget = await tx.user.findUnique({
+      where: { id: params.userId },
+      select: { id: true, email: true, role: true, name: true },
     });
-    if (adminCount <= 1) {
-      throw new Error("Cannot remove the only remaining administrator.");
-    }
-  }
 
-  if (params.action === "anonymize") {
-    const now = new Date();
-    await prisma.$transaction(async (tx) => {
+    if (!existingTarget) {
+      throw new Error("User not found.");
+    }
+
+    if (existingTarget.role === Role.ADMIN) {
+      const adminCount = await tx.user.count({
+        where: { role: Role.ADMIN },
+      });
+      if (adminCount <= 1) {
+        throw new Error("Cannot remove the only remaining administrator.");
+      }
+    }
+
+    if (params.action === "anonymize") {
+      const now = new Date();
       await tx.account.deleteMany({ where: { userId: params.userId } });
       await tx.session.deleteMany({ where: { userId: params.userId } });
       await tx.apiSession.updateMany({
@@ -929,16 +991,35 @@ export async function deleteOrAnonymizeUserForActor(
           email: `anonymized-${params.userId}@ihyaa.internal`,
           emailVerified: null,
           image: null,
+          coverImage: null,
+          coverImagePublicId: null,
+          coverWidth: null,
+          coverHeight: null,
           passwordHash: null,
+          tempPasswordHash: null,
+          tempPasswordExpiresAt: null,
+          mustChangePassword: false,
           city: null,
           age: null,
+          bio: null,
+          studyLevel: null,
+          institution: null,
+          interests: [],
+          skills: [],
+          languages: [],
+          volunteerAreas: [],
+          lastActiveAt: null,
           imagePublicId: null,
           role: Role.USER,
           sessionVersion: { increment: 1 },
         },
       });
-    });
+    }
 
+    return existingTarget;
+  });
+
+  if (params.action === "anonymize") {
     await logActivity({
       actorId: actor.id,
       actorName: actor.name,

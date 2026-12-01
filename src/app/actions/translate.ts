@@ -1,6 +1,8 @@
 "use server";
 
 import { requirePermission } from "@/lib/permissions";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { safeActionError } from "@/lib/safe-error";
 
 export async function translateText({
   text,
@@ -12,11 +14,19 @@ export async function translateText({
   to: "ar" | "en";
 }): Promise<{ success: boolean; translation?: string; error?: string }> {
   try {
-    await requirePermission("gallery:manage");
+    const user = await requirePermission("gallery:manage");
+
+    const rl = await checkRateLimit(`translate:${user.id}`, 30, 300);
+    if (!rl.allowed) {
+      return { success: false, error: "Too many translation requests" };
+    }
 
     const trimmed = text.trim();
     if (!trimmed || trimmed.length < 2) {
       return { success: false, error: "Text too short" };
+    }
+    if (trimmed.length > 500) {
+      return { success: false, error: "Text too long (max 500 characters)" };
     }
 
     const langpair = `${from}|${to}`;
@@ -28,6 +38,7 @@ export async function translateText({
       headers: {
         Accept: "application/json",
       },
+      signal: AbortSignal.timeout(8000),
       next: { revalidate: 3600 }, // Cache translation requests for an hour
     });
 
@@ -50,7 +61,7 @@ export async function translateText({
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Translation error",
+      error: safeActionError(err, "Translation error"),
     };
   }
 }

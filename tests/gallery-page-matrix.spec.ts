@@ -5,7 +5,7 @@ const THEMES = ["light", "sunset", "amoled", "black"] as const;
 const LOCALES = ["ar", "en"] as const;
 const WIDTHS = [360, 768, 1440] as const;
 
-test("the gallery DriftWall keeps its top title, borderless random layout, modal and responsiveness across themes and locales", async ({ browser }) => {
+test("the phone gallery grid keeps its top title, sticky date headers, PhotoZoom modal, and responsiveness across themes and locales", async ({ browser }) => {
   test.setTimeout(240_000);
   fs.mkdirSync("evidence/task-07/t8/gallery", { recursive: true });
 
@@ -24,7 +24,7 @@ test("the gallery DriftWall keeps its top title, borderless random layout, modal
       try {
         await page.goto("/gallery", { waitUntil: "domcontentloaded" });
         await expect(page.locator("main h2").first()).toBeVisible({ timeout: 30_000 });
-        const wall = page.locator('[data-rb="DriftColumns"]');
+        const wall = page.locator('[data-testid="phone-gallery-root"]');
         await expect(wall).toBeVisible({ timeout: 30_000 });
         expect(await wall.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
 
@@ -53,31 +53,12 @@ test("the gallery DriftWall keeps its top title, borderless random layout, modal
           await page.screenshot({ path: `evidence/task-07/t8/gallery/gallery-${width}-${theme}-${locale}.png` });
         }
 
-        const clickableTile = await wall.evaluate((wallEl) => {
-          const wr = wallEl.getBoundingClientRect();
-          const els = Array.from(wallEl.querySelectorAll("button[data-gallery-card]"));
-          const match = els.find((el) => {
-            const r = el.getBoundingClientRect();
-            const cx = (r.left + r.right) / 2;
-            const cy = (r.top + r.bottom) / 2;
-            return (
-              r.width > 20 &&
-              r.height > 20 &&
-              cx >= Math.max(8, wr.left + 8) &&
-              cx <= Math.min(window.innerWidth - 8, wr.right - 8) &&
-              cy >= Math.max(8, wr.top + 8) &&
-              cy <= Math.min(window.innerHeight - 8, wr.bottom - 8)
-            );
-          });
-          return match?.getAttribute("data-tile-id") ?? null;
-        });
-        expect(clickableTile).toBeTruthy();
-        await wall.locator(`[data-tile-id="${clickableTile}"]`).click();
+        await firstTile.click();
         const dialog = page.getByRole("dialog");
         await expect(dialog).toBeVisible();
         await expect(dialog.getByRole("img")).toHaveAttribute("alt", /.+/);
         await expect(dialog.getByRole("button", { name: locale === "ar" ? "إغلاق" : "Close" })).toBeVisible();
-        await expect(dialog.getByRole("button", { name: locale === "ar" ? "الصورة التالية" : "Next image" })).toHaveCount(0);
+        await expect(dialog.locator('[data-testid="photo-zoom-next"]')).toBeVisible();
         await page.keyboard.press("Escape");
         await expect(dialog).toBeHidden();
       } finally {

@@ -10,6 +10,8 @@ export const NOTIFICATION_TYPES = [
   "ADMIN_CHAT_REPORT",
 ] as const;
 
+import { conversationHref } from "@/lib/chat/conversation-href";
+
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export type NotificationIconName =
@@ -148,7 +150,9 @@ export const NOTIFICATION_REGISTRY: Record<
     resolveTargetUrl: (data) => {
       const conversationId = asId(data.conversationId);
       if (conversationId) {
-        return safeRelativePath(`/messages?tab=friends&c=${conversationId}`);
+        return safeRelativePath(
+          conversationHref({ id: conversationId, type: "DM" }),
+        );
       }
       const actorId = asId(data.actorId);
       return actorId

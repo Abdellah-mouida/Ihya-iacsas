@@ -6,8 +6,9 @@ import { VerifyEmailView } from "@/components/auth/verify-email-view";
 import { IslamicLoader } from "@/components/common/islamic-loader";
 
 export const metadata: Metadata = {
-  title: "تأكيد البريد الإلكتروني — برنامج إحياء | Verify Email — Ihyaa Program",
+  title: "تأكيد البريد الإلكتروني | برنامج إحياء الشبابي",
   description: "أدخل رمز التحقق لتأكيد حسابك في برنامج إحياء.",
+  robots: { index: false, follow: false },
 };
 
 export default function VerifyEmailPage() {

@@ -12,6 +12,7 @@ export function SectionHeading({
   desc,
   align = "center",
   divider = true,
+  as = "h2",
   className,
 }: {
   kicker?: ReactNode;
@@ -19,8 +20,10 @@ export function SectionHeading({
   desc?: ReactNode;
   align?: "center" | "start";
   divider?: boolean;
+  as?: "h1" | "h2";
   className?: string;
 }) {
+  const HeadingTag = as;
   return (
     <InViewReveal
       className={cn(
@@ -36,9 +39,9 @@ export function SectionHeading({
         </span>
       ) : null}
 
-      <h2 className="font-heading text-3xl font-semibold text-balance sm:text-4xl md:text-5xl">
+      <HeadingTag className="font-heading text-3xl font-semibold text-balance sm:text-4xl md:text-5xl">
         {title}
-      </h2>
+      </HeadingTag>
 
       {desc ? (
         <p className="max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">

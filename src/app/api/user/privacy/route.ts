@@ -15,6 +15,12 @@ export async function PATCH(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (session.user.mustChangePassword) {
+    return NextResponse.json(
+      { error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" },
+      { status: 403 },
+    );
+  }
 
   let body: unknown;
   try {

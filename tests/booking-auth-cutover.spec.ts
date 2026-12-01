@@ -180,7 +180,7 @@ test.describe("Task 9: Booking Cutover Suite", () => {
     // Verify confirmation screen reached
     await expect(page.locator('[data-testid="booking-confirmation-title"]')).toBeVisible({ timeout: 15000 });
     const statusBadge = page.locator('[data-testid="booking-status-badge"]');
-    await expect(statusBadge).toContainText(/مؤكد|Confirmed/);
+    await expect(statusBadge).toContainText(/مؤكد|تأكيد|Confirmed/);
 
     // Verify action buttons
     await expect(page.locator('[data-testid="view-my-bookings-btn"]')).toBeVisible();
@@ -210,15 +210,12 @@ test.describe("Task 9: Booking Cutover Suite", () => {
     await expect(page).toHaveURL(new RegExp(`/events#event-${openEventId}|/events`));
   });
 
-  test("6. Booked event appears in /account under 'My Bookings'", async ({ page }) => {
-    await loginAsUser(page, testEmail, TEST_PASSWORD, "/account");
+  test("6. Booked event appears in /profile under 'My Bookings'", async ({ page }) => {
+    await loginAsUser(page, testEmail, TEST_PASSWORD, "/profile");
 
-    const bookingsTab = page.locator('[data-testid="tab-bookings-btn"]');
-    await expect(bookingsTab).toBeVisible({ timeout: 15000 });
-    await bookingsTab.click();
-    const bookingsList = page.locator('[data-testid="account-bookings-section"]');
+    const bookingsList = page.locator('[data-testid="profile-bookings-section"]');
     await expect(bookingsList).toBeVisible({ timeout: 15000 });
     await expect(bookingsList).toContainText("فعالية مفتوحة تجريبية");
-    await expect(bookingsList).toContainText(/مؤكد|Confirmed/);
+    await expect(bookingsList).toContainText(/مؤكد|تأكيد|Confirmed/);
   });
 });

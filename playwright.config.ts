@@ -1,12 +1,14 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices, chromium } from "@playwright/test";
 import dotenv from "dotenv";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 // Load .env.local first if it exists, to ensure dev database and environment vars are active in tests
 dotenv.config({ path: resolve(process.cwd(), ".env.local") });
 dotenv.config({ path: resolve(process.cwd(), ".env") });
+process.env.IHYAA_TEST_MODE ??= "1";
+process.env.PLAYWRIGHT_TEST ??= "1";
 
 const outputDir = mkdtempSync(join(tmpdir(), "ihyaa-playwright-"));
 process.on("exit", () => {
@@ -15,6 +17,14 @@ process.on("exit", () => {
     rmSync(resolve(process.cwd(), directory), { recursive: true, force: true });
   }
 });
+
+const chromiumExecutablePath =
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+  (existsSync(chromium.executablePath())
+    ? undefined
+    : ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find((p) =>
+        existsSync(p),
+      ));
 
 export default defineConfig({
   testDir: "./tests",
@@ -35,11 +45,21 @@ export default defineConfig({
         port: 3000,
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,
+        env: {
+          ...process.env,
+          IHYAA_TEST_MODE: "1",
+          PLAYWRIGHT_TEST: "1",
+        },
       },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(chromiumExecutablePath
+          ? { launchOptions: { executablePath: chromiumExecutablePath } }
+          : {}),
+      },
     },
     {
       name: "firefox-about",

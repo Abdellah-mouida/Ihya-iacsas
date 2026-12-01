@@ -1,6 +1,5 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SmoothImage } from "@/components/common/smooth-image";
 import {
@@ -9,40 +8,57 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
 import { getCarouselPosts } from "@/app/actions/carousel";
 import { SectionHeading } from "@/components/common/section-heading";
 import { useLocale } from "@/i18n/locale-provider";
-import { EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const GAP = 26; // px between posters
 const AUTOPLAY_MS = 4500;
-const TRANSITION = { duration: 0.7, ease: EASE };
+const TRACK_TRANSITION = "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)";
 type CarouselItem = { src: string; altKey: string; w: number; h: number };
+export type InitialCarouselPost = {
+  imageUrl: string;
+  imageWidth: number | null;
+  imageHeight: number | null;
+};
 
-/**
- * Card poster carousel — a center-mode, infinitely looping showcase.
- *
- * Design goals (all met here):
- *  - auto-advancing loop with smooth expo easing
- *  - a peek of the adjacent posters on either side (center mode)
- *  - pause on hover / focus / while dragging
- *  - swipe support on touch + pointer devices (RTL aware)
- *  - each card treated as a poster with depth, gold inner frame + shadow
- *
- * Looping is seamless via a clone-padded track (2 clones each side) so the
- * neighbours always exist even at the wrap point; when a clone reaches centre
- * we snap (un-animated) back onto the matching real slide.
- */
-export function CardCarousel() {
+function subscribeReducedMotion(cb: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function getReducedMotionSnapshot() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function CardCarousel({ initialPosts }: { initialPosts?: InitialCarouselPost[] } = {}) {
   const { t } = useLocale();
-  const reduceMotion = useReducedMotion();
-  const [dbItems, setDbItems] = useState<CarouselItem[]>([]);
+  const reduceMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false,
+  );
+  const [dbItems, setDbItems] = useState<CarouselItem[]>(() =>
+    initialPosts
+      ? initialPosts.map((p) => ({
+          src: p.imageUrl,
+          altKey: "cards.altNight",
+          w: p.imageWidth ?? 512,
+          h: p.imageHeight ?? 640,
+        }))
+      : [],
+  );
 
   useEffect(() => {
+    if (initialPosts) return;
     getCarouselPosts(true).then((res) => {
       if (res.success && res.posts && res.posts.length > 0) {
         setDbItems(
@@ -55,7 +71,7 @@ export function CardCarousel() {
         );
       }
     });
-  }, []);
+  }, [initialPosts]);
 
   const items = dbItems;
   const n = items.length;
@@ -199,27 +215,36 @@ export function CardCarousel() {
             className="relative mx-auto w-full max-w-3xl touch-pan-y select-none overflow-hidden py-6 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] [perspective:1400px]"
             style={{ height: dims.slideH + 48 }}
           >
-            <motion.div
-              className="absolute inset-y-0 left-0 flex items-center"
-              style={{ gap: GAP }}
-              animate={{ x }}
-              transition={animate ? TRANSITION : { duration: 0 }}
-              onAnimationComplete={handleComplete}
+            <div
+              className="absolute inset-y-0 left-0 flex items-center will-change-transform"
+              style={{
+                gap: GAP,
+                transform: `translate3d(${x}px, 0, 0)`,
+                transition: animate ? TRACK_TRANSITION : "none",
+              }}
+              onTransitionEnd={(e) => {
+                if (e.target === e.currentTarget && e.propertyName === "transform") {
+                  handleComplete();
+                }
+              }}
             >
               {extended.map((item, i) => {
                 const isCenter = i === pos;
                 const side = i - pos; // <0 left, >0 right
+                const rot = reduceMotion ? 0 : isCenter ? 0 : side < 0 ? 9 : -9;
                 return (
-                  <motion.figure
+                  <figure
                     key={`${item.src}-${i}`}
                     className="relative shrink-0"
-                    style={{ width: dims.slideW, height: dims.slideH }}
-                    animate={{
-                      scale: isCenter ? 1 : 0.86,
+                    style={{
+                      width: dims.slideW,
+                      height: dims.slideH,
                       opacity: isCenter ? 1 : 0.5,
-                      rotateY: reduceMotion ? 0 : isCenter ? 0 : side < 0 ? 9 : -9,
+                      transform: `scale(${isCenter ? 1 : 0.86}) rotateY(${rot}deg)`,
+                      transition: animate
+                        ? "transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 700ms cubic-bezier(0.22, 1, 0.36, 1)"
+                        : "none",
                     }}
-                    transition={animate ? TRANSITION : { duration: 0 }}
                   >
                     <div
                       className={cn(
@@ -244,10 +269,10 @@ export function CardCarousel() {
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-night/45 via-transparent to-transparent" />
                       <div className="pointer-events-none absolute inset-2.5 rounded-[1.4rem] ring-1 ring-inset ring-gold/35" />
                     </div>
-                  </motion.figure>
+                  </figure>
                 );
               })}
-            </motion.div>
+            </div>
           </div>
 
           {/* Controls */}

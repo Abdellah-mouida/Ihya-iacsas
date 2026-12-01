@@ -1,6 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getRealtimeTransport, userChannel } from "@/lib/chat/realtime";
+import { canonicalPairKey } from "@/lib/chat/friends";
+import { userChannel } from "@/lib/chat/realtime";
+import { publishChange } from "@/lib/realtime/publish";
 import {
   getNotificationDefinition,
   sanitizeNotificationRecordFields,
@@ -95,17 +97,12 @@ export function toNotificationDTO(row: NotificationDbRow): NotificationItemDTO {
 export async function publishNotificationRealtime(
   row: Pick<NotificationDbRow, "id" | "userId" | "type" | "createdAt">,
 ): Promise<void> {
-  try {
-    const transport = getRealtimeTransport();
-    await transport.publish(userChannel(row.userId), {
-      type: "notification.created",
-      notificationId: row.id,
-      notificationType: row.type,
-      createdAt: row.createdAt.toISOString(),
-    });
-  } catch (err) {
-    console.error("Failed to publish notification realtime signal:", err);
-  }
+  await publishChange([userChannel(row.userId)], {
+    type: "notification.created",
+    notificationId: row.id,
+    notificationType: row.type,
+    createdAt: row.createdAt.toISOString(),
+  });
 }
 
 export async function notifyWithDeps(
@@ -277,9 +274,45 @@ export async function listNotificationsForUser(
   const hasMore = rows.length > limit;
   const pageRows = hasMore ? rows.slice(0, limit) : rows;
   const nextCursor = hasMore ? pageRows[pageRows.length - 1]!.id : null;
+  const items = pageRows.map(toNotificationDTO);
+
+  const friendRequestItems = items.filter(
+    (item) =>
+      item.type === "FRIEND_REQUEST_RECEIVED" &&
+      typeof item.data?.actorId === "string" &&
+      item.data.requestState !== "ACCEPTED" &&
+      item.data.requestState !== "DECLINED",
+  );
+  if (friendRequestItems.length > 0) {
+    const pairKeys = Array.from(
+      new Set(
+        friendRequestItems.map((item) =>
+          canonicalPairKey(userId, String(item.data.actorId)),
+        ),
+      ),
+    );
+    const friendships = await prisma.friendship.findMany({
+      where: { pairKey: { in: pairKeys } },
+      select: { pairKey: true, status: true, requesterId: true },
+    });
+    const byPair = new Map(friendships.map((f) => [f.pairKey, f]));
+    for (const item of friendRequestItems) {
+      const requesterId = String(item.data.actorId);
+      const row = byPair.get(canonicalPairKey(userId, requesterId));
+      let requestState = "NONE";
+      if (row) {
+        if (row.status === "ACCEPTED") requestState = "ACCEPTED";
+        else if (row.status === "DECLINED") requestState = "DECLINED";
+        else if (row.status === "PENDING" && row.requesterId === requesterId) {
+          requestState = "PENDING";
+        }
+      }
+      item.data = { ...item.data, requestState };
+    }
+  }
 
   return {
-    items: pageRows.map(toNotificationDTO),
+    items,
     nextCursor,
     unreadCount,
   };
@@ -324,6 +357,13 @@ export async function setNotificationReadState(
     where: { userId, readAt: null },
   });
 
+  await publishChange([userChannel(userId)], {
+    type: "notifications.changed",
+    action: read ? "read" : "unread",
+    notificationId: existing.id,
+    unreadCount,
+  });
+
   return {
     notification: toNotificationDTO(updated),
     unreadCount,
@@ -338,6 +378,13 @@ export async function markAllNotificationsRead(userId: string): Promise<{
     where: { userId, readAt: null },
     data: { readAt: new Date() },
   });
+
+  await publishChange([userChannel(userId)], {
+    type: "notifications.changed",
+    action: "read_all",
+    unreadCount: 0,
+  });
+
   return {
     updatedCount: res.count,
     unreadCount: 0,

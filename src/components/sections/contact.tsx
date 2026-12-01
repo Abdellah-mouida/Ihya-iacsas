@@ -2,7 +2,6 @@
 
 import { Phone, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { notify } from "@/lib/toast";
 
 import { submitContactMessage } from "@/app/actions/contacts";
 import { OrnamentDivider } from "@/components/common/ornament-divider";
@@ -16,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLocale } from "@/i18n/locale-provider";
 import { SOCIAL_LINKS } from "@/config/social";
 import { EVENT } from "@/lib/content";
+import { getNetworkErrorMessage } from "@/lib/network-status";
 
 type Errors = { name?: string; email?: string; message?: string };
 
@@ -39,6 +39,7 @@ export function Contact() {
     e.preventDefault();
     if (!validate()) return;
     setStatus("sending");
+    const { notify } = await import("@/lib/toast");
     try {
       const res = await submitContactMessage(values);
       if (res.success) {
@@ -49,8 +50,9 @@ export function Contact() {
         setStatus("idle");
         notify.error(res.error || "Failed to submit message");
       }
-    } catch {
+    } catch (err) {
       setStatus("idle");
+      if (getNetworkErrorMessage(err)) return;
       notify.error(
         locale === "ar"
           ? "تعذر إرسال الرسالة. يرجى المحاولة لاحقاً."

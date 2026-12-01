@@ -151,54 +151,70 @@ test.describe("Task 6: Roles Foundation, Permissions Matrix & Audit Logging", ()
     }
   });
 
-  test("7. touchUserActive() updates lastActiveAt and respects 5-minute throttling", async () => {
-    const testEmail = `activity.test.${randomBytes(12).toString("hex")}@example.test`;
-    const testUser = await prisma.user.create({
-      data: {
-        email: testEmail,
-        name: "Activity Test User",
-      },
-    });
+  test("7. touchUserActive() updates lastActiveAt and respects memory + 5-minute DB throttling", async () => {
+    const suffix = randomBytes(12).toString("hex");
+    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+
+    const [freshUser, recentDbUser, staleDbUser] = await Promise.all([
+      prisma.user.create({
+        data: { email: `activity.fresh.${suffix}@example.test`, name: "Activity Fresh User" },
+      }),
+      prisma.user.create({
+        data: {
+          email: `activity.recent.${suffix}@example.test`,
+          name: "Activity Recent User",
+          lastActiveAt: twoMinutesAgo,
+        },
+      }),
+      prisma.user.create({
+        data: {
+          email: `activity.stale.${suffix}@example.test`,
+          name: "Activity Stale User",
+          lastActiveAt: tenMinutesAgo,
+        },
+      }),
+    ]);
 
     try {
-      expect(testUser.lastActiveAt).toBeNull();
+      expect(freshUser.lastActiveAt).toBeNull();
 
       // First touch: should set lastActiveAt
-      await touchUserActive(testUser.id);
-
+      await touchUserActive(freshUser.id);
       const afterFirstTouch = await prisma.user.findUnique({
-        where: { id: testUser.id },
+        where: { id: freshUser.id },
         select: { lastActiveAt: true },
       });
       expect(afterFirstTouch?.lastActiveAt).not.toBeNull();
       const firstTimestamp = afterFirstTouch!.lastActiveAt!.getTime();
 
-      // Immediate second touch: throttled (within 5 minutes), timestamp should NOT change
-      await touchUserActive(testUser.id);
-
+      // Immediate second touch: throttled by in-memory + 5m window, timestamp should NOT change
+      await touchUserActive(freshUser.id);
       const afterSecondTouch = await prisma.user.findUnique({
-        where: { id: testUser.id },
+        where: { id: freshUser.id },
         select: { lastActiveAt: true },
       });
       expect(afterSecondTouch?.lastActiveAt?.getTime()).toBe(firstTimestamp);
 
-      // Artificially age the lastActiveAt past 5 minutes (e.g. 10 minutes ago)
-      const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
-      await prisma.user.update({
-        where: { id: testUser.id },
-        data: { lastActiveAt: tenMinutesAgo },
-      });
-
-      // Third touch: now > 5 min older, should update
-      await touchUserActive(testUser.id);
-
-      const afterThirdTouch = await prisma.user.findUnique({
-        where: { id: testUser.id },
+      // Fresh in-process call for DB user touched 2 minutes ago: DB 5-minute guard skips update
+      await touchUserActive(recentDbUser.id);
+      const afterRecentTouch = await prisma.user.findUnique({
+        where: { id: recentDbUser.id },
         select: { lastActiveAt: true },
       });
-      expect(afterThirdTouch?.lastActiveAt?.getTime()).toBeGreaterThan(tenMinutesAgo.getTime());
+      expect(afterRecentTouch?.lastActiveAt?.getTime()).toBe(twoMinutesAgo.getTime());
+
+      // Fresh in-process call for DB user touched 10 minutes ago: > 5 min older, should update
+      await touchUserActive(staleDbUser.id);
+      const afterStaleTouch = await prisma.user.findUnique({
+        where: { id: staleDbUser.id },
+        select: { lastActiveAt: true },
+      });
+      expect(afterStaleTouch?.lastActiveAt?.getTime()).toBeGreaterThan(tenMinutesAgo.getTime());
     } finally {
-      await prisma.user.delete({ where: { id: testUser.id } });
+      await prisma.user.deleteMany({
+        where: { id: { in: [freshUser.id, recentDbUser.id, staleDbUser.id] } },
+      });
     }
   });
 });

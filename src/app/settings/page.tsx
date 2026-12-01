@@ -8,8 +8,9 @@ import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "الإعدادات | برنامج إحياء",
+  title: "الإعدادات | برنامج إحياء الشبابي",
   description: "إعدادات الحساب والمظهر واللغة والخصوصية",
+  robots: { index: false, follow: false },
 };
 
 interface SettingsPageProps {

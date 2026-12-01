@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   Home,
   ArrowLeft,
@@ -45,11 +44,8 @@ export function ForbiddenView() {
 
       {/* Main Content Card */}
       <main className="my-auto py-8 w-full max-w-xl z-20">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 16 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="relative rounded-3xl border border-amber-500/25 bg-card/85 p-6 sm:p-10 text-center shadow-layered backdrop-blur-2xl"
+        <div
+          className="relative rounded-3xl border border-amber-500/25 bg-card/85 p-6 sm:p-10 text-center shadow-layered backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-300"
         >
           {/* Animated Illustration: Organizers Tent & Lantern */}
           <div className="relative mx-auto mb-6 w-full max-w-[280px] h-36 flex items-center justify-center select-none">
@@ -94,11 +90,7 @@ export function ForbiddenView() {
             </svg>
 
             {/* Floating Padlock / Organizer Medallion */}
-            <motion.div
-              animate={{ y: [-4, 4, -4], rotate: [1, -1, 1] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="relative z-10 flex flex-col items-center"
-            >
+            <div className="relative z-10 flex flex-col items-center animate-float-slow">
               <div className="relative size-20 rounded-2xl bg-gradient-to-br from-amber-600 via-amber-500 to-yellow-600 p-0.5 shadow-lg shadow-amber-500/25 border border-white/20 grid place-items-center">
                 <div className="size-full rounded-[14px] bg-background/90 backdrop-blur-md grid place-items-center">
                   <Lock className="size-8 text-amber-500" />
@@ -111,7 +103,7 @@ export function ForbiddenView() {
                   {t("errors.forbiddenCode")}
                 </span>
               </div>
-            </motion.div>
+            </div>
           </div>
 
           {/* Heading & Subtitle */}
@@ -163,7 +155,7 @@ export function ForbiddenView() {
               </Link>
             </Button>
           </div>
-        </motion.div>
+        </div>
       </main>
 
       {/* Footer copyright */}

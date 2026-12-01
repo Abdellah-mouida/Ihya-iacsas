@@ -90,6 +90,7 @@ export async function loginAs(
     (url) =>
       url.pathname.includes(targetUrl) ||
       url.pathname.includes("/403") ||
+      url.pathname.includes("/profile") ||
       url.pathname.includes("/account"),
     { timeout: 30000 }
   );

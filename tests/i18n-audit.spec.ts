@@ -1,6 +1,13 @@
 import { test, expect } from "@playwright/test";
+import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import fs from "fs";
 import path from "path";
+import { prisma } from "../src/lib/prisma";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { assertDevBranchDatabase } from "./helpers/dev-guard";
+
+assertDevBranchDatabase("i18n audit test");
 
 function getKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   const keys: string[] = [];
@@ -76,11 +83,63 @@ test.describe("i18n Localization Audit & Key Parity", () => {
     expect(missingInEn, "Code t() keys missing from en.json").toEqual([]);
   });
 
-  test("4. Booking page renders translated nextStep text instead of raw key 'booking.nextStep'", async ({
+  test("4. Booking page renders translated submit CTA instead of raw booking keys", async ({
     page,
   }) => {
-    await page.goto("/book");
-    await expect(page.locator("body")).not.toContainText("booking.nextStep");
-    await expect(page.locator('button[type="submit"]')).toContainText("الخطوة التالية");
+    const suffix = randomBytes(10).toString("hex");
+    const email = `i18n.audit.${suffix}@example.test`;
+    const password = `I18nTest-${randomBytes(12).toString("base64url")}!`;
+    const eventSlug = `i18n-event-${suffix}`;
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await prisma.user.create({
+      data: {
+        name: "مستخدم تدقيق الترجمة",
+        email,
+        passwordHash,
+        emailVerified: new Date(),
+        city: "الرباط",
+        age: 24,
+        termsAcceptedAt: new Date(),
+        termsVersion: TERMS_VERSION,
+        onboardingCompletedAt: new Date(),
+        sessionVersion: 1,
+      },
+    });
+    const event = await prisma.event.create({
+      data: {
+        slug: eventSlug,
+        titleAr: "فعالية تدقيق الترجمة",
+        titleEn: "i18n Audit Event",
+        descriptionAr: "وصف اختباري",
+        descriptionEn: "Test description",
+        date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        time: "18:00",
+        location: "الرباط",
+        posterUrl: "/images/logo-circle.png",
+        capacityType: "OPEN",
+        bookingOpen: true,
+      },
+    });
+
+    try {
+      await page.goto(`/login?callbackUrl=${encodeURIComponent(`/book?eventId=${eventSlug}`)}`);
+      await expect(page.locator('[data-testid="login-view"]')).toBeVisible({ timeout: 15000 });
+      await page.fill('[data-testid="login-email-input"]', email);
+      await page.fill('[data-testid="login-password-input"]', password);
+      await page.click('[data-testid="login-submit-btn"]');
+      await expect(page).toHaveURL(new RegExp(`/book\\?eventId=${eventSlug}`), { timeout: 20000 });
+
+      await expect(page.locator('[data-testid="submit-booking-btn"]')).toBeVisible({ timeout: 15000 });
+      const bodyText = await page.locator("body").innerText();
+      expect(bodyText).not.toMatch(/booking\.[a-zA-Z0-9_]+/);
+      await expect(page.locator('[data-testid="submit-booking-btn"]')).toContainText(
+        new RegExp(`${ar.booking.submitBookingConfirmed}|${ar.booking.submitBookingPending}|${ar.booking.submitBookingWaitlist}`),
+      );
+    } finally {
+      await prisma.booking.deleteMany({ where: { eventId: event.id } }).catch(() => {});
+      await prisma.event.delete({ where: { id: event.id } }).catch(() => {});
+      await prisma.user.delete({ where: { id: user.id } }).catch(() => {});
+    }
   });
 });

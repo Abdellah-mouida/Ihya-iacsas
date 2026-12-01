@@ -1,6 +1,7 @@
 "use server";
 
-import { safeRevalidatePath } from "@/lib/cache";
+import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { PUBLIC_GALLERY_CACHE_TAG } from "@/lib/public-home-data";
 import { deleteImageFromCloudinary, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
@@ -9,6 +10,29 @@ import { resolveImageUrl } from "@/lib/content";
 import { readImageDimensions } from "@/lib/image-dimensions";
 import { safeActionError } from "@/lib/safe-error";
 import { hasValidImageMagicBytes, isSafePublicImageUrl } from "@/lib/upload-security";
+import { listPublicGalleryPhotosByCursor } from "@/lib/services/albums";
+
+export async function getPublicGalleryPhotosByCursor(cursor?: string | null, limit = 60) {
+  try {
+    const res = await listPublicGalleryPhotosByCursor({ cursor, limit });
+    return {
+      success: true as const,
+      photos: res.photos,
+      nextCursor: res.nextCursor,
+      hasMore: res.hasMore,
+      total: res.total,
+    };
+  } catch (error) {
+    console.error("Error fetching cursor gallery photos:", error);
+    return {
+      success: false as const,
+      photos: [],
+      nextCursor: null,
+      hasMore: false,
+      total: 0,
+    };
+  }
+}
 
 export async function getGalleryPhotos() {
   try {
@@ -84,6 +108,12 @@ export async function createGalleryPhoto(formData: FormData) {
         error: "Both Arabic and English captions are required.",
       };
     }
+    if (captionAr.length > 500 || captionEn.length > 500) {
+      return {
+        success: false,
+        error: "Captions must be 500 characters or fewer.",
+      };
+    }
 
     if (file && file.size > 8 * 1024 * 1024) {
       return { success: false, error: "Image file size exceeds the 8MB limit." };
@@ -134,7 +164,9 @@ export async function createGalleryPhoto(formData: FormData) {
       details: { captionEn, captionAr, imageUrl },
     });
 
+    safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
 
@@ -158,6 +190,12 @@ export async function updateGalleryPhoto(id: string, formData: FormData) {
       return {
         success: false,
         error: "Both Arabic and English captions are required.",
+      };
+    }
+    if (captionAr.length > 500 || captionEn.length > 500) {
+      return {
+        success: false,
+        error: "Captions must be 500 characters or fewer.",
       };
     }
 
@@ -249,7 +287,9 @@ export async function updateGalleryPhoto(id: string, formData: FormData) {
       details: { captionEn, captionAr, imageUrl: dataToUpdate.imageUrl },
     });
 
+    safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
 
@@ -286,7 +326,9 @@ export async function deleteGalleryPhoto(id: string) {
       targetId: id,
     });
 
+    safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
 

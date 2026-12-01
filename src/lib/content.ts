@@ -12,7 +12,6 @@ export const IMAGES = {
   gathering: "/images/gathering.jpg",
   groupPortrait: "/images/group-portrait.avif",
   groupPortraitHero: "/images/group-portrait-hero-1800.avif",
-  logoBanner: "/images/logo-banner.jpg",
   logoCircle: "/images/logo-circle.png",
   defaultPoster: "/images/gathering.jpg",
   eventPoster: "/images/gathering.jpg",

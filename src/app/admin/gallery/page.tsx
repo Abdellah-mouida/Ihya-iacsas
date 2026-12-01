@@ -18,6 +18,7 @@ import {
   getGalleryPhotos,
   updateGalleryPhoto,
 } from "@/app/actions/gallery";
+import { AdminAlbumsPanel } from "@/components/admin/admin-albums-panel";
 import { BilingualFields } from "@/components/common/bilingual-fields";
 import { useConfirmDialog } from "@/components/common/confirm-dialog";
 import { AspectPreset, ImageCropperDialog } from "@/components/common/image-cropper-dialog";
@@ -56,8 +57,9 @@ const GALLERY_ASPECT_PRESETS: AspectPreset[] = [
 ];
 
 export default function AdminGalleryPage() {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const { confirm, ConfirmDialogComponent } = useConfirmDialog();
+  const [adminTab, setAdminTab] = useState<"photos" | "albums">("photos");
   const [loading, setLoading] = useState(true);
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -209,6 +211,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
           </p>
         </div>
 
+        {adminTab === "photos" ? (
         <div className="flex items-center gap-2 shrink-0">
           <Button
             onClick={fetchPhotos}
@@ -229,8 +232,49 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
             </span>
           </Button>
         </div>
+        ) : null}
       </div>
 
+      {/* Photos | Albums Tab Bar */}
+      <div
+        role="tablist"
+        aria-label={locale === "ar" ? "إدارة المعرض" : "Gallery management"}
+        className="inline-flex rounded-xl border border-border/60 bg-muted/40 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={adminTab === "photos"}
+          data-testid="admin-gallery-tab-photos"
+          onClick={() => setAdminTab("photos")}
+          className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+            adminTab === "photos"
+              ? "bg-card text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {t("gallery.photosTab")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={adminTab === "albums"}
+          data-testid="admin-gallery-tab-albums"
+          onClick={() => setAdminTab("albums")}
+          className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+            adminTab === "albums"
+              ? "bg-card text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {t("gallery.albumsTab")}
+        </button>
+      </div>
+
+      {adminTab === "albums" ? (
+        <AdminAlbumsPanel />
+      ) : (
+      <>
       {/* Grid of Photos */}
       {loading ? (
         <div className="py-20 text-center text-muted-foreground text-sm animate-pulse">
@@ -259,6 +303,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
           {photos.map((photo, index) => (
             <motion.div
               key={photo.id}
+              data-testid={`gallery-card-${photo.id}`}
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
@@ -300,6 +345,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                   <Button
                     size="sm"
                     variant="outline"
+                    data-testid={`edit-gallery-${photo.id}`}
                     onClick={() => openEditModal(photo)}
                     className="h-8 rounded-lg text-xs glass px-3 font-semibold"
                   >
@@ -311,6 +357,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                   <Button
                     size="sm"
                     variant="destructive"
+                    data-testid={`delete-gallery-${photo.id}`}
                     onClick={() => handleDelete(photo.id)}
                     className="h-8 rounded-lg text-xs px-2.5"
                   >
@@ -488,6 +535,8 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
           setRawCropImage(null);
         }}
       />
+      </>
+      )}
     </div>
   );
 }

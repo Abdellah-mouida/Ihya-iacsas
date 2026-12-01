@@ -33,11 +33,18 @@ export async function PATCH(
       });
       return jsonOk({ user });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to update role";
+      const msg = err instanceof Error ? err.message : "";
       if (msg === "User not found.") {
         throw new ApiError(404, "NOT_FOUND", msg);
       }
-      throw new ApiError(400, "ROLE_UPDATE_REJECTED", msg);
+      if (
+        msg === "Invalid role specified." ||
+        msg === "You cannot change your own administrative role." ||
+        msg === "Cannot demote the only remaining administrator."
+      ) {
+        throw new ApiError(400, "ROLE_UPDATE_REJECTED", msg);
+      }
+      throw new ApiError(500, "INTERNAL_ERROR", "Failed to update role");
     }
   });
 }
