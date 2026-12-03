@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import posthog from "posthog-js";
 import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,6 +83,16 @@ export function CreateRoomDialog({
       if (!res.ok || !data.room?.id) {
         notify.error(data.error || t("chat.actionError"));
         return;
+      }
+      if (
+        process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN &&
+        process.env.NEXT_PUBLIC_POSTHOG_HOST
+      ) {
+        posthog.capture("chat_room_created", {
+          invited_member_count: selectedFriends.length,
+          member_cap: Math.min(50, Math.max(2, Number(memberCap) || 50)),
+          members_can_invite: membersCanInvite,
+        });
       }
       notify.success(t("chat.roomCreatedToast"));
       setName("");

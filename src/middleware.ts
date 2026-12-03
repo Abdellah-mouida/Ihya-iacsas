@@ -140,14 +140,22 @@ function buildPageCspHeader(request: NextRequest, nonce: string): string {
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https:" ||
     process.env.VERCEL === "1";
+  const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+  const posthogAssetHost = posthogHost?.replace(
+    ".i.posthog.com",
+    "-assets.i.posthog.com",
+  );
+  const posthogScriptSource = posthogAssetHost ? ` ${posthogAssetHost}` : "";
+  const posthogConnectSource = posthogHost ? ` ${posthogHost}` : "";
 
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}${posthogScriptSource}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.ably.io wss://*.ably.io https://*.ably-realtime.com wss://*.ably-realtime.com https://res.cloudinary.com",
+    `connect-src 'self' https://*.ably.io wss://*.ably.io https://*.ably-realtime.com wss://*.ably-realtime.com https://res.cloudinary.com${posthogConnectSource}`,
+    "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",

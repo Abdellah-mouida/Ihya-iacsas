@@ -4,6 +4,7 @@ import { SmoothImage } from "@/components/common/smooth-image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
+import posthog from "posthog-js";
 import { useState, useEffect, useTransition } from "react";
 import {
   Eye,
@@ -162,6 +163,12 @@ export function LoginView() {
           return;
         }
 
+        if (
+          process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN &&
+          process.env.NEXT_PUBLIC_POSTHOG_HOST
+        ) {
+          posthog.capture("user_logged_in", { method: "credentials" });
+        }
         toast.success(t("auth.loginSuccess"));
         try {
           const sessionRes = await fetch("/api/auth/session");

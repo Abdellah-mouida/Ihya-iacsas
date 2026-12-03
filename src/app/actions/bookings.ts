@@ -20,6 +20,8 @@ import { notify } from "@/lib/notifications";
 import { safeActionError } from "@/lib/safe-error";
 import { adminChannel, eventsChannel, userChannel } from "@/lib/chat/realtime/types";
 import { publishChange } from "@/lib/realtime/publish";
+import { posthogLogger } from "../../../instrumentation";
+import { SeverityNumber } from "@opentelemetry/api-logs";
 
 /**
  * Returns the current authenticated user state for the booking flow:
@@ -150,6 +152,15 @@ export async function createAuthenticatedBooking(data: {
     safeRevalidatePath("/settings");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/bookings");
+
+    posthogLogger?.emit({
+      body: "Authenticated booking created",
+      severityNumber: SeverityNumber.INFO,
+      attributes: {
+        booking_status: result.status,
+        event_id: result.eventId,
+      },
+    });
 
     return {
       success: true,

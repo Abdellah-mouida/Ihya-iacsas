@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { ThemeProvider } from "next-themes";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
+import posthog from "posthog-js";
 import type { ToasterProps } from "sonner";
 
 import { LocaleProvider, useLocale, type Locale } from "@/i18n/locale-provider";
@@ -25,6 +26,39 @@ function SignedInRealtimeBridge() {
   const { status } = useSession();
   if (status !== "authenticated") return null;
   return <LazyNotificationRealtimeBridge />;
+}
+
+function PostHogSessionIdentification() {
+  const { data: session, status } = useSession();
+  const user = session?.user;
+  const identifiedUserId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const userId = user?.id?.trim();
+
+    if (status === "authenticated" && user && userId) {
+      if (identifiedUserId.current && identifiedUserId.current !== userId) {
+        posthog.reset();
+      }
+
+      if (identifiedUserId.current !== userId) {
+        posthog.identify(userId, {
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        });
+        identifiedUserId.current = userId;
+      }
+      return;
+    }
+
+    if (status === "unauthenticated" && identifiedUserId.current) {
+      posthog.reset();
+      identifiedUserId.current = null;
+    }
+  }, [status, user]);
+
+  return null;
 }
 
 function NetworkStatusListener() {
@@ -105,6 +139,7 @@ export function Providers({
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
         <LocaleProvider initialLocale={initialLocale}>
           <NetworkStatusListener />
+          <PostHogSessionIdentification />
           {children}
           <SignedInRealtimeBridge />
           {ToasterComp ? <ToasterComp position="top-center" closeButton /> : null}

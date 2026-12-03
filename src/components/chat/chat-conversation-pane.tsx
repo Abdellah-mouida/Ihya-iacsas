@@ -10,6 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import posthog from "posthog-js";
 import {
   AlertCircle,
   ArrowDown,
@@ -419,6 +420,15 @@ export function ChatConversationPane({
     setEmojiOpen(false);
     setAtBottom(true);
     await onSendMessage(text, replyId);
+    if (
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN &&
+      process.env.NEXT_PUBLIC_POSTHOG_HOST
+    ) {
+      posthog.capture("chat_message_sent", {
+        conversation_type: conversation.type.toLowerCase(),
+        is_reply: Boolean(replyId),
+      });
+    }
   }
 
   async function handleDelete(msg: ChatMessageItem) {
