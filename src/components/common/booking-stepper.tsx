@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { capturePostHogEvent } from "@/lib/posthog-client";
 
 import {
   createAuthenticatedBooking,
@@ -177,6 +178,11 @@ export function BookingStepper({ initialEventId }: { initialEventId?: string } =
           setWaitlistOrder(res.waitlistOrder ?? null);
         }
 
+        void capturePostHogEvent("booking_created", {
+          event_id: res.eventId ?? targetEventId,
+          booking_status: res.status ?? "CONFIRMED",
+          capacity_limited: eventInfo?.capacityType === "LIMITED",
+        });
         setStep(2);
         notify.success(t("booking.bookingSuccessToast"));
       } else {
