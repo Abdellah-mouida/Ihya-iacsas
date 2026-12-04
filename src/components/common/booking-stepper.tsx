@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import posthog from "posthog-js";
 import { useEffect, useState, type FormEvent } from "react";
+import { capturePostHogEvent } from "@/lib/posthog-client";
 
 import {
   createAuthenticatedBooking,
@@ -178,16 +178,11 @@ export function BookingStepper({ initialEventId }: { initialEventId?: string } =
           setWaitlistOrder(res.waitlistOrder ?? null);
         }
 
-        if (
-          process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN &&
-          process.env.NEXT_PUBLIC_POSTHOG_HOST
-        ) {
-          posthog.capture("booking_created", {
-            event_id: res.eventId ?? targetEventId,
-            booking_status: res.status ?? "CONFIRMED",
-            capacity_limited: eventInfo?.capacityType === "LIMITED",
-          });
-        }
+        void capturePostHogEvent("booking_created", {
+          event_id: res.eventId ?? targetEventId,
+          booking_status: res.status ?? "CONFIRMED",
+          capacity_limited: eventInfo?.capacityType === "LIMITED",
+        });
         setStep(2);
         notify.success(t("booking.bookingSuccessToast"));
       } else {

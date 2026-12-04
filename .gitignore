@@ -63,4 +63,3 @@ litellm-config.yaml
 .zenrows/traces/
 .zenrows/logs/
 /strix_runs/
-.env.local

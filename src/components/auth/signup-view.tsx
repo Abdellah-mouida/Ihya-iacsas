@@ -20,6 +20,7 @@ import { getNetworkErrorMessage, isCurrentlyOffline } from "@/lib/network-status
 import { toast } from "@/lib/toast";
 import { validatePasswordStrength } from "@/lib/password-strength";
 import { signUpWithCredentials } from "@/app/actions/auth";
+import { clearOAuthLoginPending, markOAuthLoginPending } from "@/lib/posthog-client";
 import styles from "./auth-visuals.module.css";
 import rbStyles from "@/components/common/react-bits-adaptations.module.css";
 
@@ -344,8 +345,10 @@ function SignUpFormPanel() {
     }
     try {
       setIsGooglePending(true);
+      markOAuthLoginPending("google");
       await signIn("google", { callbackUrl: "/onboarding" });
     } catch (err) {
+      clearOAuthLoginPending();
       if (!getNetworkErrorMessage(err)) {
         toast.error(
           isAr

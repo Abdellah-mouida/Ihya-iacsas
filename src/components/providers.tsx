@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { ThemeProvider } from "next-themes";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
-import posthog from "posthog-js";
 import type { ToasterProps } from "sonner";
 
 import { LocaleProvider, useLocale, type Locale } from "@/i18n/locale-provider";
@@ -12,6 +11,13 @@ import {
   installGlobalNetworkListeners,
   setNetworkMessages,
 } from "@/lib/network-status";
+import {
+  capturePostHogEvent,
+  consumeOAuthLoginPending,
+  getClientPostHogConfig,
+  identifyPostHogUser,
+  resetPostHogUser,
+} from "@/lib/posthog-client";
 import type { toast as ToastType } from "@/lib/toast";
 
 const LazyNotificationRealtimeBridge = dynamic(
@@ -34,26 +40,32 @@ function PostHogSessionIdentification() {
   const identifiedUserId = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!getClientPostHogConfig()) return;
     const userId = user?.id?.trim();
 
     if (status === "authenticated" && user && userId) {
       if (identifiedUserId.current && identifiedUserId.current !== userId) {
-        posthog.reset();
+        void resetPostHogUser();
       }
 
       if (identifiedUserId.current !== userId) {
-        posthog.identify(userId, {
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        });
+        void identifyPostHogUser(userId, user.role ? { role: user.role } : undefined);
         identifiedUserId.current = userId;
+      }
+
+      const pendingOAuth = consumeOAuthLoginPending();
+      if (pendingOAuth) {
+        void capturePostHogEvent(
+          "user_logged_in",
+          { method: pendingOAuth },
+          { sendInstantly: true },
+        );
       }
       return;
     }
 
     if (status === "unauthenticated" && identifiedUserId.current) {
-      posthog.reset();
+      void resetPostHogUser();
       identifiedUserId.current = null;
     }
   }, [status, user]);

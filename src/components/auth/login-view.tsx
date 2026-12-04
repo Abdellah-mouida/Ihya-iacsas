@@ -4,7 +4,6 @@ import { SmoothImage } from "@/components/common/smooth-image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import posthog from "posthog-js";
 import { useState, useEffect, useTransition } from "react";
 import {
   Eye,
@@ -20,6 +19,11 @@ import { useLocale } from "@/i18n/locale-provider";
 import { getNetworkErrorMessage, isCurrentlyOffline } from "@/lib/network-status";
 import { toast } from "@/lib/toast";
 import { resendAccountVerificationOtp } from "@/app/actions/auth";
+import {
+  capturePostHogEvent,
+  clearOAuthLoginPending,
+  markOAuthLoginPending,
+} from "@/lib/posthog-client";
 import { GoogleIcon } from "./signup-view";
 import styles from "./auth-visuals.module.css";
 import rbStyles from "@/components/common/react-bits-adaptations.module.css";
@@ -64,6 +68,7 @@ export function LoginView() {
   useEffect(() => {
     const errorParam = searchParams.get("error");
     if (!errorParam) return;
+    clearOAuthLoginPending();
 
     if (errorParam === "access_denied" || errorParam === "OAuthCallbackError_access_denied") {
       // Mirror the URL-provided OAuth result into the localized form state.
@@ -163,12 +168,11 @@ export function LoginView() {
           return;
         }
 
-        if (
-          process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN &&
-          process.env.NEXT_PUBLIC_POSTHOG_HOST
-        ) {
-          posthog.capture("user_logged_in", { method: "credentials" });
-        }
+        void capturePostHogEvent(
+          "user_logged_in",
+          { method: "credentials" },
+          { sendInstantly: true },
+        );
         toast.success(t("auth.loginSuccess"));
         try {
           const sessionRes = await fetch("/api/auth/session");
@@ -235,10 +239,12 @@ export function LoginView() {
       return;
     }
     setIsGooglePending(true);
+    markOAuthLoginPending("google");
     try {
       const targetCallback = callbackUrl === "/events" ? "/onboarding" : callbackUrl;
       await signIn("google", { callbackUrl: targetCallback });
     } catch (err) {
+      clearOAuthLoginPending();
       setIsGooglePending(false);
       if (getNetworkErrorMessage(err)) return;
       toast.error(
