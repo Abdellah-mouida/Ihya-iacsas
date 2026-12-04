@@ -20,6 +20,7 @@ import {
 } from "@/lib/chat/client-crypto";
 import { conversationHref } from "@/lib/chat/conversation-href";
 import type { WireEncryptedMessagePayload } from "@/lib/chat/realtime/types";
+import { capturePostHogEvent } from "@/lib/posthog-client";
 import { notify } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { ChatConversationPane } from "./chat-conversation-pane";
@@ -58,6 +59,7 @@ const SEND_RETRY_BACKOFF_MS = [500, 1000, 2000, 4000, 8000] as const;
 
 type QueuedSend = {
   conversationId: string;
+  conversationType: string;
   clientId: string;
   body: string;
   replyToId: string | null;
@@ -1034,6 +1036,10 @@ export function ChatWorkspace({
             if (res.ok && data.message) {
               queue.shift();
               const saved = data.message;
+              void capturePostHogEvent("chat_message_sent", {
+                conversation_type: item.conversationType,
+                is_reply: Boolean(item.replyToId),
+              });
               setMessagesByConv((prev) => ({
                 ...prev,
                 [conversationId]: reconcileIncomingMessage(
@@ -1174,9 +1180,13 @@ export function ChatWorkspace({
       [convId]: [...(prev[convId] ?? []), optimisticMsg],
     }));
 
+    const convType = (
+      conversationsRef.current.find((c) => c.id === convId)?.type ?? "unknown"
+    ).toLowerCase();
     const queue = sendQueuesRef.current.get(convId) ?? [];
     queue.push({
       conversationId: convId,
+      conversationType: convType,
       clientId,
       body: text,
       replyToId,
@@ -1195,9 +1205,13 @@ export function ChatWorkspace({
         m.id === msg.id ? { ...m, clientId, optimisticState: "sending" } : m,
       ),
     }));
+    const convType = (
+      conversationsRef.current.find((c) => c.id === convId)?.type ?? "unknown"
+    ).toLowerCase();
     const queue = sendQueuesRef.current.get(convId) ?? [];
     queue.push({
       conversationId: convId,
+      conversationType: convType,
       clientId,
       body: msg.body,
       replyToId: msg.replyTo?.id ?? null,

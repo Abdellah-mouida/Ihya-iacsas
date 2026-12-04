@@ -7,6 +7,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { decideOnboardingRedirect } from "@/lib/onboarding-guard";
+import { getPostHogCspSources } from "@/lib/posthog-config";
 
 async function getAuthToken(request: NextRequest) {
   const secret = process.env.AUTH_SECRET;
@@ -134,20 +135,27 @@ function generateCspNonce(): string {
   return btoa(binary);
 }
 
-function buildPageCspHeader(request: NextRequest, nonce: string): string {
+export function buildPageCspHeader(request: NextRequest, nonce: string): string {
   const isDev = process.env.NODE_ENV !== "production";
   const isHttps =
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https:" ||
     process.env.VERCEL === "1";
+  const { scriptSources, connectSources } = getPostHogCspSources(
+    process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  );
+  const posthogScriptSource =
+    scriptSources.length > 0 ? ` ${scriptSources.join(" ")}` : "";
+  const posthogConnectSource =
+    connectSources.length > 0 ? ` ${connectSources.join(" ")}` : "";
 
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}${posthogScriptSource}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.ably.io wss://*.ably.io https://*.ably-realtime.com wss://*.ably-realtime.com https://res.cloudinary.com",
+    `connect-src 'self' https://*.ably.io wss://*.ably.io https://*.ably-realtime.com wss://*.ably-realtime.com https://res.cloudinary.com${posthogConnectSource}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
