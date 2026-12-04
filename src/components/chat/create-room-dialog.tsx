@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
+import { capturePostHogEvent } from "@/lib/posthog-client";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -83,6 +84,11 @@ export function CreateRoomDialog({
         notify.error(data.error || t("chat.actionError"));
         return;
       }
+      void capturePostHogEvent("chat_room_created", {
+        invited_member_count: selectedFriends.length,
+        member_cap: Math.min(50, Math.max(2, Number(memberCap) || 50)),
+        members_can_invite: membersCanInvite,
+      });
       notify.success(t("chat.roomCreatedToast"));
       setName("");
       setSelectedFriends([]);

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { ThemeProvider } from "next-themes";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import type { ToasterProps } from "sonner";
 
@@ -11,6 +11,13 @@ import {
   installGlobalNetworkListeners,
   setNetworkMessages,
 } from "@/lib/network-status";
+import {
+  capturePostHogEvent,
+  consumeOAuthLoginPending,
+  getClientPostHogConfig,
+  identifyPostHogUser,
+  resetPostHogUser,
+} from "@/lib/posthog-client";
 import type { toast as ToastType } from "@/lib/toast";
 
 const LazyNotificationRealtimeBridge = dynamic(
@@ -25,6 +32,45 @@ function SignedInRealtimeBridge() {
   const { status } = useSession();
   if (status !== "authenticated") return null;
   return <LazyNotificationRealtimeBridge />;
+}
+
+function PostHogSessionIdentification() {
+  const { data: session, status } = useSession();
+  const user = session?.user;
+  const identifiedUserId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!getClientPostHogConfig()) return;
+    const userId = user?.id?.trim();
+
+    if (status === "authenticated" && user && userId) {
+      if (identifiedUserId.current && identifiedUserId.current !== userId) {
+        void resetPostHogUser();
+      }
+
+      if (identifiedUserId.current !== userId) {
+        void identifyPostHogUser(userId, user.role ? { role: user.role } : undefined);
+        identifiedUserId.current = userId;
+      }
+
+      const pendingOAuth = consumeOAuthLoginPending();
+      if (pendingOAuth) {
+        void capturePostHogEvent(
+          "user_logged_in",
+          { method: pendingOAuth },
+          { sendInstantly: true },
+        );
+      }
+      return;
+    }
+
+    if (status === "unauthenticated" && identifiedUserId.current) {
+      void resetPostHogUser();
+      identifiedUserId.current = null;
+    }
+  }, [status, user]);
+
+  return null;
 }
 
 function NetworkStatusListener() {
@@ -105,6 +151,7 @@ export function Providers({
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
         <LocaleProvider initialLocale={initialLocale}>
           <NetworkStatusListener />
+          <PostHogSessionIdentification />
           {children}
           <SignedInRealtimeBridge />
           {ToasterComp ? <ToasterComp position="top-center" closeButton /> : null}

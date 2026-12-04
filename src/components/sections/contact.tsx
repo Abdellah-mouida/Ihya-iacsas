@@ -2,6 +2,7 @@
 
 import { Phone, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { capturePostHogEvent } from "@/lib/posthog-client";
 
 import { submitContactMessage } from "@/app/actions/contacts";
 import { OrnamentDivider } from "@/components/common/ornament-divider";
@@ -43,6 +44,7 @@ export function Contact() {
     try {
       const res = await submitContactMessage(values);
       if (res.success) {
+        void capturePostHogEvent("contact_message_submitted", { locale });
         setStatus("success");
         notify.success(t("contact.success"), { description: t("contact.successDesc") });
         setValues({ name: "", email: "", message: "" });
