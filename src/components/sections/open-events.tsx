@@ -35,7 +35,26 @@ type DisplayEvent = {
   userBookingStatus?: string | null;
 };
 
-export function OpenEvents() {
+export function OpenEvents({
+  initialEvents,
+}: {
+  initialEvents?: Array<{
+    id: string;
+    slug?: string | null;
+    titleAr?: string;
+    titleEn?: string | null;
+    descriptionAr?: string | null;
+    descriptionEn?: string | null;
+    date?: Date | string;
+    time?: string | null;
+    location?: string;
+    posterUrl?: string | null;
+    posterWidth?: number | null;
+    posterHeight?: number | null;
+    capacityType?: string;
+    capacity?: number | null;
+  }>;
+} = {}) {
   const { t, dir } = useLocale();
   const fetchOpenEvents = useCallback(async () => {
     const res = await getPublicEvents();
@@ -44,10 +63,21 @@ export function OpenEvents() {
     }
     return [];
   }, []);
+  const mappedInitial = initialEvents
+    ? (initialEvents.map((ev) => ({
+        ...ev,
+        slug: ev.slug ?? undefined,
+        titleEn: ev.titleEn ?? undefined,
+        descriptionAr: ev.descriptionAr ?? undefined,
+        descriptionEn: ev.descriptionEn ?? undefined,
+        time: ev.time ?? undefined,
+        posterUrl: ev.posterUrl ?? undefined,
+      })) as DisplayEvent[])
+    : null;
   const { data: liveOpenEvents, refresh: refreshOpenEvents } = useLive<
     DisplayEvent[] | null
   >("open-events", fetchOpenEvents, ["events", "bookings"], {
-    initialData: null,
+    initialData: mappedInitial,
   });
   const openEvents = liveOpenEvents ?? null;
   const [activeIndex, setActiveIndex] = useState(0);
@@ -239,9 +269,9 @@ export function OpenEvents() {
           <div className="flex size-14 items-center justify-center rounded-2xl bg-brass/10 text-brass ring-1 ring-brass/25 mb-4">
             <CalendarClock className="size-7" />
           </div>
-          <h3 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
+          <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
             {t("events.noneTitle")}
-          </h3>
+          </h2>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
             {t("events.noneDesc")}
           </p>

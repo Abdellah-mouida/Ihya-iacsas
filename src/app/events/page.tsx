@@ -12,16 +12,19 @@ import {
   BRAND_NAME_EN,
   buildBreadcrumbJsonLd,
   buildPageMetadata,
-  getRequestLocale,
+  buildWebPageJsonLd,
+  getLocalizedPath,
+  getRequestLocaleState,
   getSeoCopy,
   getSiteUrl,
 } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getRequestLocale();
+  const { locale, urlLocale } = await getRequestLocaleState();
   const copy = getSeoCopy(locale);
   return buildPageMetadata({
     locale,
+    urlLocale,
     path: "/events",
     title: copy.eventsTitle,
     description: copy.eventsDesc,
@@ -30,56 +33,79 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function EventsPage() {
-  const [session, locale, events] = await Promise.all([
+  const [session, localeState, events] = await Promise.all([
     auth(),
-    getRequestLocale(),
+    getRequestLocaleState(),
     getCachedPublicEventsSummary().catch(() => []),
   ]);
+  const { locale, urlLocale } = localeState;
   const siteUrl = getSiteUrl();
+  const copy = getSeoCopy(locale);
+  const localizedEventsPath = getLocalizedPath("/events", urlLocale);
 
-  const eventSchemas = events.map((ev) => ({
-    "@context": "https://schema.org",
-    "@type": "Event",
-    name: locale === "ar" ? ev.titleAr : ev.titleEn || ev.titleAr,
-    description:
-      (locale === "ar" ? ev.descriptionAr : ev.descriptionEn || ev.descriptionAr) || undefined,
-    startDate: ev.date,
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    eventStatus: "https://schema.org/EventScheduled",
-    location: {
-      "@type": "Place",
-      name: ev.location,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: ev.location,
-        addressCountry: "MA",
+  const eventSchemas = events.map((ev) => {
+    const eventUrl = `${siteUrl}${localizedEventsPath}#event-${ev.slug || ev.id}`;
+    return {
+      "@context": "https://schema.org",
+      "@type": "Event",
+      "@id": eventUrl,
+      name: locale === "ar" ? ev.titleAr : ev.titleEn || ev.titleAr,
+      description:
+        (locale === "ar"
+          ? ev.descriptionAr
+          : ev.descriptionEn || ev.descriptionAr) || undefined,
+      startDate: ev.date,
+      inLanguage: locale === "ar" ? "ar-MA" : "en-US",
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      eventStatus: "https://schema.org/EventScheduled",
+      location: {
+        "@type": "Place",
+        name: ev.location,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: ev.location,
+          addressCountry: "MA",
+        },
       },
-    },
-    image: ev.posterUrl
-      ? [ev.posterUrl.startsWith("http") ? ev.posterUrl : `${siteUrl}${ev.posterUrl}`]
-      : [`${siteUrl}/events/opengraph-image`],
-    url: `${siteUrl}/events#event-${ev.slug || ev.id}`,
-    organizer: {
-      "@type": "Organization",
-      name: locale === "ar" ? BRAND_NAME_AR : BRAND_NAME_EN,
-      url: siteUrl,
-    },
-  }));
+      image: ev.posterUrl
+        ? [ev.posterUrl.startsWith("http") ? ev.posterUrl : `${siteUrl}${ev.posterUrl}`]
+        : [`${siteUrl}/events/opengraph-image`],
+      url: eventUrl,
+      organizer: {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
+        name: locale === "ar" ? BRAND_NAME_AR : BRAND_NAME_EN,
+        url: siteUrl,
+      },
+    };
+  });
 
   return (
     <PageBackground variant="content">
       <JsonLd
         data={[
-          buildBreadcrumbJsonLd(siteUrl, [
-            { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
-            { name: locale === "ar" ? "الفعاليات" : "Events", path: "/events" },
-          ]),
+          buildWebPageJsonLd({
+            siteUrl,
+            path: localizedEventsPath,
+            locale,
+            title: copy.eventsTitle,
+            description: copy.eventsDesc,
+            type: "CollectionPage",
+          }),
+          buildBreadcrumbJsonLd(
+            siteUrl,
+            [
+              { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
+              { name: locale === "ar" ? "الفعاليات" : "Events", path: "/events" },
+            ],
+            urlLocale,
+          ),
           ...eventSchemas,
         ]}
       />
       <GlassNavbar initialSession={session} />
       <main className="relative">
-        <EventsClientView />
+        <EventsClientView initialEvents={events} />
       </main>
       <Footer />
     </PageBackground>

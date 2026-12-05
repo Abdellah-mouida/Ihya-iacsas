@@ -8,6 +8,33 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { decideOnboardingRedirect } from "@/lib/onboarding-guard";
 import { getPostHogCspSources } from "@/lib/posthog-config";
+import {
+  CANONICAL_SITE_URL,
+  LEGACY_VERCEL_HOST,
+} from "@/lib/seo-constants";
+
+const PUBLIC_LOCALIZABLE_PATTERN =
+  /^\/(?:events|gallery(?:\/albums\/[^/]+)?|terms|privacy)?$/;
+
+function stripLocalePrefix(pathname: string): {
+  localePrefix: "en" | "ar" | null;
+  basePath: string;
+} {
+  const normalized = pathname === "/" ? "/" : pathname.replace(/\/+$/, "") || "/";
+  if (normalized === "/en" || normalized.startsWith("/en/")) {
+    const rest = normalized === "/en" ? "/" : normalized.slice(3) || "/";
+    if (PUBLIC_LOCALIZABLE_PATTERN.test(rest)) {
+      return { localePrefix: "en", basePath: rest };
+    }
+  }
+  if (normalized === "/ar" || normalized.startsWith("/ar/")) {
+    const rest = normalized === "/ar" ? "/" : normalized.slice(3) || "/";
+    if (PUBLIC_LOCALIZABLE_PATTERN.test(rest)) {
+      return { localePrefix: "ar", basePath: rest };
+    }
+  }
+  return { localePrefix: null, basePath: pathname };
+}
 
 async function getAuthToken(request: NextRequest) {
   const secret = process.env.AUTH_SECRET;
@@ -171,6 +198,41 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const isApiRoute = pathname.startsWith("/api/");
+
+  // Consolidate legacy default vercel.app host -> canonical production domain in production only.
+  const requestHost =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host") ||
+    request.nextUrl.host;
+  if (
+    !isApiRoute &&
+    process.env.VERCEL_ENV === "production" &&
+    requestHost === LEGACY_VERCEL_HOST
+  ) {
+    const targetUrl = new URL(
+      `${pathname}${request.nextUrl.search}`,
+      CANONICAL_SITE_URL,
+    );
+    return NextResponse.redirect(targetUrl, 308);
+  }
+
+  // Serve IndexNow verification key file when INDEXNOW_API_KEY is configured.
+  const indexNowKey = process.env.INDEXNOW_API_KEY?.trim();
+  if (
+    indexNowKey &&
+    /^[a-zA-Z0-9-]{8,128}$/.test(indexNowKey) &&
+    pathname === `/${indexNowKey}.txt`
+  ) {
+    return new NextResponse(indexNowKey, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
+
   if (isCrossOriginApiMutation(request)) {
     return NextResponse.json(
       { error: "Cross-origin request rejected" },
@@ -178,21 +240,39 @@ export async function middleware(request: NextRequest) {
     );
   }
 
-  const isApiRoute = pathname.startsWith("/api/");
+  const { localePrefix, basePath: effectivePathname } = stripLocalePrefix(pathname);
   const nonce = isApiRoute ? "" : generateCspNonce();
   const cspHeader = isApiRoute ? "" : buildPageCspHeader(request, nonce);
+  const isPreview = process.env.VERCEL_ENV === "preview";
 
   const nextWithPageCsp = () => {
     if (isApiRoute) return NextResponse.next();
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set("x-nonce", nonce);
     requestHeaders.set("Content-Security-Policy", cspHeader);
-    const response = NextResponse.next({
-      request: {
-        headers: requestHeaders,
-      },
-    });
+    if (localePrefix) {
+      requestHeaders.set("x-ihyaa-locale", localePrefix);
+    }
+    let response: NextResponse;
+    if (localePrefix === "en") {
+      const rewriteUrl = request.nextUrl.clone();
+      rewriteUrl.pathname = effectivePathname;
+      response = NextResponse.rewrite(rewriteUrl, {
+        request: {
+          headers: requestHeaders,
+        },
+      });
+    } else {
+      response = NextResponse.next({
+        request: {
+          headers: requestHeaders,
+        },
+      });
+    }
     response.headers.set("Content-Security-Policy", cspHeader);
+    if (isPreview) {
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
     return response;
   };
 
@@ -205,6 +285,13 @@ export async function middleware(request: NextRequest) {
     }
     return response;
   };
+
+  // Canonicalize /ar and /ar/* public routes -> unprefixed Arabic default URLs.
+  if (localePrefix === "ar") {
+    const canonicalUrl = request.nextUrl.clone();
+    canonicalUrl.pathname = effectivePathname;
+    return redirectWithCsp(canonicalUrl, 308);
+  }
 
   // Legacy /account redirect -> /profile
   if (pathname === "/account" || pathname.startsWith("/account/")) {
@@ -241,13 +328,13 @@ export async function middleware(request: NextRequest) {
     }
 
     const isChangePasswordAllowedPage =
-      pathname === "/change-password" ||
-      pathname.startsWith("/change-password/") ||
-      pathname === "/403" ||
-      pathname === "/terms" ||
-      pathname === "/privacy" ||
-      pathname === "/signout" ||
-      pathname === "/sign-out";
+      effectivePathname === "/change-password" ||
+      effectivePathname.startsWith("/change-password/") ||
+      effectivePathname === "/403" ||
+      effectivePathname === "/terms" ||
+      effectivePathname === "/privacy" ||
+      effectivePathname === "/signout" ||
+      effectivePathname === "/sign-out";
 
     if (!isChangePasswordAllowedPage) {
       return redirectWithCsp(new URL("/change-password", request.url));
@@ -256,7 +343,7 @@ export async function middleware(request: NextRequest) {
   }
 
   const onboardingRedirect = decideOnboardingRedirect({
-    pathname,
+    pathname: effectivePathname,
     search: request.nextUrl.search,
     authenticated: Boolean(token),
     onboardingComplete: token?.onboardingComplete === true,

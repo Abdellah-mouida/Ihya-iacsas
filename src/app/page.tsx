@@ -17,18 +17,21 @@ import {
   buildBreadcrumbJsonLd,
   buildOrganizationJsonLd,
   buildPageMetadata,
+  buildWebPageJsonLd,
   buildWebsiteJsonLd,
-  getRequestLocale,
+  getLocalizedPath,
+  getRequestLocaleState,
   getSeoCopy,
   getSiteUrl,
 } from "@/lib/seo";
 import deferred from "@/components/sections/home-deferred.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getRequestLocale();
+  const { locale, urlLocale } = await getRequestLocaleState();
   const copy = getSeoCopy(locale);
   return buildPageMetadata({
     locale,
+    urlLocale,
     path: "/",
     title: copy.homeTitle,
     description: copy.homeDesc,
@@ -58,23 +61,35 @@ const Footer = dynamic(() =>
 export const revalidate = 300;
 
 export default async function Home() {
-  const [branches, carouselPosts, eventFlags, galleryPhotos, locale] = await Promise.all([
+  const [branches, carouselPosts, eventFlags, galleryPhotos, localeState] = await Promise.all([
     getPublicBranches(),
     getCachedActiveCarouselPosts(),
     getCachedPublicEventFlags(),
     getCachedHomeGalleryPhotos(10),
-    getRequestLocale(),
+    getRequestLocaleState(),
   ]);
+  const { locale, urlLocale } = localeState;
   const siteUrl = getSiteUrl();
+  const copy = getSeoCopy(locale);
+  const localizedPath = getLocalizedPath("/", urlLocale);
   return (
     <PageBackground variant="default">
       <JsonLd
         data={[
-          buildOrganizationJsonLd(siteUrl),
+          buildOrganizationJsonLd(siteUrl, branches),
           buildWebsiteJsonLd(siteUrl, locale),
-          buildBreadcrumbJsonLd(siteUrl, [
-            { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
-          ]),
+          buildWebPageJsonLd({
+            siteUrl,
+            path: localizedPath,
+            locale,
+            title: copy.homeTitle,
+            description: copy.homeDesc,
+          }),
+          buildBreadcrumbJsonLd(
+            siteUrl,
+            [{ name: locale === "ar" ? "الرئيسية" : "Home", path: "/" }],
+            urlLocale,
+          ),
         ]}
       />
       <GlassNavbar

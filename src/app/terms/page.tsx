@@ -8,16 +8,19 @@ import { TermsView } from "@/components/pages/terms-view";
 import {
   buildBreadcrumbJsonLd,
   buildPageMetadata,
-  getRequestLocale,
+  buildWebPageJsonLd,
+  getLocalizedPath,
+  getRequestLocaleState,
   getSeoCopy,
   getSiteUrl,
 } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getRequestLocale();
+  const { locale, urlLocale } = await getRequestLocaleState();
   const copy = getSeoCopy(locale);
   return buildPageMetadata({
     locale,
+    urlLocale,
     path: "/terms",
     title: copy.termsTitle,
     description: copy.termsDesc,
@@ -25,25 +28,32 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TermsPage() {
-  const [session, locale] = await Promise.all([auth(), getRequestLocale()]);
+  const [session, { locale, urlLocale }] = await Promise.all([
+    auth(),
+    getRequestLocaleState(),
+  ]);
   const siteUrl = getSiteUrl();
   const copy = getSeoCopy(locale);
+  const localizedPath = getLocalizedPath("/terms", urlLocale);
   return (
     <>
       <JsonLd
         data={[
-          buildBreadcrumbJsonLd(siteUrl, [
-            { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
-            { name: copy.termsTitle, path: "/terms" },
-          ]),
-          {
-            "@context": "https://schema.org",
-            "@type": "WebPage",
-            name: copy.termsTitle,
+          buildBreadcrumbJsonLd(
+            siteUrl,
+            [
+              { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
+              { name: copy.termsTitle, path: "/terms" },
+            ],
+            urlLocale,
+          ),
+          buildWebPageJsonLd({
+            siteUrl,
+            path: localizedPath,
+            locale,
+            title: copy.termsTitle,
             description: copy.termsDesc,
-            url: `${siteUrl}/terms`,
-            inLanguage: locale === "ar" ? "ar-MA" : "en-US",
-          },
+          }),
         ]}
       />
       <GlassNavbar initialSession={session} />

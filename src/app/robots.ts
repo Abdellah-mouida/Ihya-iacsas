@@ -1,13 +1,38 @@
 import type { MetadataRoute } from "next";
-import { getSiteUrl } from "@/lib/seo";
+import { getSiteUrl, isPreviewDeployment } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = getSiteUrl();
+
+  if (isPreviewDeployment()) {
+    return {
+      rules: [
+        {
+          userAgent: "*",
+          disallow: ["/"],
+        },
+      ],
+    };
+  }
+
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/events", "/gallery", "/gallery/albums/", "/terms", "/privacy"],
+        allow: [
+          "/",
+          "/en",
+          "/events",
+          "/en/events",
+          "/gallery",
+          "/en/gallery",
+          "/gallery/albums/",
+          "/en/gallery/albums/",
+          "/terms",
+          "/en/terms",
+          "/privacy",
+          "/en/privacy",
+        ],
         disallow: [
           "/admin",
           "/admin/",

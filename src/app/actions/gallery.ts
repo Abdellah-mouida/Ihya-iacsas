@@ -1,6 +1,7 @@
 "use server";
 
 import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { submitPublicUrlsToIndexNow } from "@/lib/indexnow";
 import { PUBLIC_GALLERY_CACHE_TAG } from "@/lib/public-home-data";
 import { deleteImageFromCloudinary, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
@@ -166,9 +167,13 @@ export async function createGalleryPhoto(formData: FormData) {
 
     safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/en");
     safeRevalidatePath("/gallery");
+    safeRevalidatePath("/en/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
+
+    void submitPublicUrlsToIndexNow(["/", "/gallery"]);
 
     return { success: true, photo };
   } catch (error) {
@@ -289,9 +294,13 @@ export async function updateGalleryPhoto(id: string, formData: FormData) {
 
     safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/en");
     safeRevalidatePath("/gallery");
+    safeRevalidatePath("/en/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
+
+    void submitPublicUrlsToIndexNow(["/", "/gallery"]);
 
     return { success: true, photo };
   } catch (error) {
@@ -328,9 +337,13 @@ export async function deleteGalleryPhoto(id: string) {
 
     safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/en");
     safeRevalidatePath("/gallery");
+    safeRevalidatePath("/en/gallery");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/gallery");
+
+    void submitPublicUrlsToIndexNow(["/", "/gallery"]);
 
     return { success: true };
   } catch (error) {

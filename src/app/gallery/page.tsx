@@ -9,7 +9,9 @@ import { can } from "@/lib/permissions";
 import {
   buildBreadcrumbJsonLd,
   buildPageMetadata,
-  getRequestLocale,
+  buildWebPageJsonLd,
+  getLocalizedPath,
+  getRequestLocaleState,
   getSeoCopy,
   getSiteUrl,
 } from "@/lib/seo";
@@ -21,10 +23,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getRequestLocale();
+  const { locale, urlLocale } = await getRequestLocaleState();
   const copy = getSeoCopy(locale);
   return buildPageMetadata({
     locale,
+    urlLocale,
     path: "/gallery",
     title: copy.galleryTitle,
     description: copy.galleryDesc,
@@ -39,10 +42,11 @@ export default async function GalleryPage({
   const params = (await searchParams) ?? {};
   const initialView = params.view === "albums" ? "albums" : "photos";
 
-  const [session, locale] = await Promise.all([
+  const [session, localeState] = await Promise.all([
     auth().catch(() => null),
-    getRequestLocale(),
+    getRequestLocaleState(),
   ]);
+  const { locale, urlLocale } = localeState;
   const actor =
     session?.user?.id && !session.user.mustChangePassword
       ? { id: session.user.id, role: session.user.role }
@@ -56,12 +60,13 @@ export default async function GalleryPage({
 
   const siteUrl = getSiteUrl();
   const copy = getSeoCopy(locale);
+  const localizedGalleryPath = getLocalizedPath("/gallery", urlLocale);
   const imageGalleryJsonLd = {
     "@context": "https://schema.org",
     "@type": "ImageGallery",
     name: copy.galleryTitle,
     description: copy.galleryDesc,
-    url: `${siteUrl}/gallery`,
+    url: `${siteUrl}${localizedGalleryPath}`,
     inLanguage: locale === "ar" ? "ar-MA" : "en-US",
     numberOfItems: photoPage.total,
     image: photoPage.photos.slice(0, 12).map((p) => ({
@@ -77,10 +82,22 @@ export default async function GalleryPage({
     <div className="relative isolate flex min-h-dvh flex-col text-foreground overflow-x-clip">
       <JsonLd
         data={[
-          buildBreadcrumbJsonLd(siteUrl, [
-            { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
-            { name: copy.galleryTitle, path: "/gallery" },
-          ]),
+          buildWebPageJsonLd({
+            siteUrl,
+            path: localizedGalleryPath,
+            locale,
+            title: copy.galleryTitle,
+            description: copy.galleryDesc,
+            type: "CollectionPage",
+          }),
+          buildBreadcrumbJsonLd(
+            siteUrl,
+            [
+              { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
+              { name: copy.galleryTitle, path: "/gallery" },
+            ],
+            urlLocale,
+          ),
           imageGalleryJsonLd,
         ]}
       />

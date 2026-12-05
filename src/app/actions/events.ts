@@ -14,6 +14,7 @@ import { resolveImageUrl } from "@/lib/content";
 import { readImageDimensions } from "@/lib/image-dimensions";
 import { safeActionError } from "@/lib/safe-error";
 import { eventsChannel } from "@/lib/chat/realtime/types";
+import { submitPublicUrlsToIndexNow } from "@/lib/indexnow";
 import { publishChange } from "@/lib/realtime/publish";
 import {
   hasValidImageMagicBytes,
@@ -294,9 +295,13 @@ export async function createEvent(formData: FormData) {
 
     safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/en");
     safeRevalidatePath("/events");
+    safeRevalidatePath("/en/events");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/events");
+
+    void submitPublicUrlsToIndexNow(["/", "/events"]);
 
     await publishChange([eventsChannel()], {
       type: "events.changed",
@@ -439,9 +444,13 @@ export async function updateEvent(id: string, formData: FormData) {
 
     safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/en");
     safeRevalidatePath("/events");
+    safeRevalidatePath("/en/events");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/events");
+
+    void submitPublicUrlsToIndexNow(["/", "/events"]);
 
     await publishChange([eventsChannel()], {
       type: "events.changed",
@@ -477,9 +486,13 @@ export async function toggleEventStatus(id: string, field: "isNew" | "bookingOpe
 
     safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/en");
     safeRevalidatePath("/events");
+    safeRevalidatePath("/en/events");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/events");
+
+    void submitPublicUrlsToIndexNow(["/", "/events"]);
 
     await publishChange([eventsChannel()], {
       type: "events.changed",
@@ -523,9 +536,13 @@ export async function deleteEvent(id: string) {
 
     safeRevalidateTag(PUBLIC_EVENTS_CACHE_TAG);
     safeRevalidatePath("/");
+    safeRevalidatePath("/en");
     safeRevalidatePath("/events");
+    safeRevalidatePath("/en/events");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/events");
+
+    void submitPublicUrlsToIndexNow(["/", "/events"]);
 
     await publishChange([eventsChannel()], {
       type: "events.changed",

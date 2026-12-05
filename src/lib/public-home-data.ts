@@ -64,6 +64,10 @@ export const getCachedPublicEventsSummary = unstable_cache(
         time: true,
         location: true,
         posterUrl: true,
+        posterWidth: true,
+        posterHeight: true,
+        capacityType: true,
+        capacity: true,
         bookingOpen: true,
       },
     });

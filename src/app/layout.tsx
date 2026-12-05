@@ -8,7 +8,7 @@ import { ThemeMetaColor } from "@/components/common/theme-meta-color";
 import { DynamicThemeStyles } from "@/components/common/dynamic-theme-styles";
 import { SiteAtmosphere } from "@/components/common/site-atmosphere";
 import { SitePointerGlow } from "@/components/common/site-pointer-glow";
-import { buildPageMetadata, getRequestLocale, getSeoCopy } from "@/lib/seo";
+import { buildPageMetadata, getRequestLocaleState, getSeoCopy } from "@/lib/seo";
 
 const montserrat = Montserrat({
   variable: "--font-montserrat",
@@ -27,14 +27,16 @@ const notoKufi = Noto_Kufi_Arabic({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getRequestLocale();
+  const { locale, urlLocale } = await getRequestLocaleState();
   const copy = getSeoCopy(locale);
   return buildPageMetadata({
     locale,
+    urlLocale,
     path: "/",
     title: copy.homeTitle,
     description: copy.homeDesc,
     rawTitle: true,
+    includeVerification: true,
   });
 }
 
@@ -47,7 +49,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [headerList, locale] = await Promise.all([headers(), getRequestLocale()]);
+  const [headerList, localeState] = await Promise.all([
+    headers(),
+    getRequestLocaleState(),
+  ]);
+  const { locale, urlLocale, explicitUrlLocale } = localeState;
   const nonce = headerList.get("x-nonce") ?? undefined;
   const dir = locale === "ar" ? "rtl" : "ltr";
   const SpeedInsightsComp =
@@ -69,8 +75,11 @@ export default async function RootLayout({
           nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `(function(){try{
-var l=localStorage.getItem('ihyaa-locale');
-if(l==='en'||l==='ar'){document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';}
+var explicitUrl=${explicitUrlLocale ? "true" : "false"};
+if(!explicitUrl){
+  var l=localStorage.getItem('ihyaa-locale');
+  if(l==='en'||l==='ar'){document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';}
+}
 var t=localStorage.getItem('ihyaa-theme');
 var validThemes=['light','sunset','amoled','black'];
 if(!t||!validThemes.includes(t)){
@@ -109,7 +118,11 @@ if(!rm){
         <SiteAtmosphere />
         <SitePointerGlow />
         <div className="relative z-10">
-          <Providers nonce={nonce} initialLocale={locale}>
+          <Providers
+            nonce={nonce}
+            initialLocale={locale}
+            explicitLocale={explicitUrlLocale ? urlLocale : undefined}
+          >
             <RouteHistoryTracker />
             {children}
           </Providers>

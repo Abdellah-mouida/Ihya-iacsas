@@ -2,15 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { OrnamentDivider } from "@/components/common/ornament-divider";
 import { SocialIcon } from "@/components/common/social-icons";
 import { useLocale } from "@/i18n/locale-provider";
 import { SOCIAL_LINKS } from "@/config/social";
 import { EVENT, FOOTER_LINKS, IMAGES } from "@/lib/content";
+import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
 
 export function Footer() {
   const { t } = useLocale();
+  const pathname = usePathname();
+  const isEnUrl = isEnglishPrefixedPath(pathname);
   const year = new Date().getFullYear();
 
   return (
@@ -45,7 +49,7 @@ export function Footer() {
               {FOOTER_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href}
+                    href={localizePublicHref(link.href, isEnUrl)}
                     className="text-sm text-muted-foreground transition-colors hover:text-green"
                   >
                     {t(link.key)}
@@ -106,14 +110,14 @@ export function Footer() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
             <Link
-              href="/terms"
+              href={localizePublicHref("/terms", isEnUrl)}
               className="transition-colors hover:text-brass"
             >
               {t("terms.title")}
             </Link>
             <span className="text-border">•</span>
             <Link
-              href="/privacy"
+              href={localizePublicHref("/privacy", isEnUrl)}
               className="transition-colors hover:text-brass"
             >
               {t("privacy.title")}

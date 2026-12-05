@@ -1,8 +1,10 @@
 "use client";
 
 import { Languages } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 
 import { useLocale } from "@/i18n/locale-provider";
+import { isEnglishPrefixedPath, stripEnglishPrefix } from "@/lib/locale-links";
 import { cn } from "@/lib/utils";
 
 export function LanguageSwitcher({
@@ -12,13 +14,26 @@ export function LanguageSwitcher({
   className?: string;
   onDark?: boolean;
 }) {
-  const { toggleLocale, t } = useLocale();
+  const { toggleLocale, setLocale, explicitLocale, t } = useLocale();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const handleToggle = () => {
+    if (explicitLocale === "en" || isEnglishPrefixedPath(pathname)) {
+      window.localStorage.setItem("ihyaa-locale", "ar");
+      document.cookie = "ihyaa-locale=ar; path=/; max-age=31536000; SameSite=Lax";
+      setLocale("ar");
+      router.push(stripEnglishPrefix(pathname));
+      return;
+    }
+    toggleLocale();
+  };
 
   return (
     <button
       type="button"
       data-testid="language-switcher-btn"
-      onClick={toggleLocale}
+      onClick={handleToggle}
       aria-label={`${t("lang.toggle")}: ${t("lang.switchTo")}`}
       className={cn(
         "inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-all duration-300 hover:scale-105 hover:text-brass focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",

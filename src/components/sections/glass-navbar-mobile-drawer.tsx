@@ -6,12 +6,14 @@ import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 
+import { usePathname } from "next/navigation";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import { clearLegacyBookingState } from "@/lib/booking-state";
 import { EVENT, NAV_LINKS } from "@/lib/content";
+import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
 import { EASE, fadeUp, staggerContainer } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +46,8 @@ export function GlassNavbarMobileDrawer({
   isActive: (href: string) => boolean;
   t: (key: string) => string;
 }) {
+  const pathname = usePathname();
+  const isEnUrl = isEnglishPrefixedPath(pathname);
   return (
     <LazyMotion features={loadMotionFeatures}>
       <AnimatePresence>
@@ -109,7 +113,7 @@ export function GlassNavbarMobileDrawer({
                   return (
                     <m.li key={link.href} variants={fadeUp}>
                       <Link
-                        href={link.href}
+                        href={localizePublicHref(link.href, isEnUrl)}
                         onClick={onClose}
                         aria-current={active ? "page" : undefined}
                         className={cn(

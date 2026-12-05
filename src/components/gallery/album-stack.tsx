@@ -2,11 +2,13 @@
 
 import { FolderHeart } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { SmoothImage } from "@/components/common/smooth-image";
 import { useLowPower } from "@/hooks/use-low-power";
 import { useLocale } from "@/i18n/locale-provider";
 import { toGalleryThumbUrl } from "@/lib/gallery-date-groups";
+import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
 import { cn } from "@/lib/utils";
 import styles from "./album-stack.module.css";
 
@@ -55,6 +57,8 @@ export function AlbumStack({
   className?: string;
 }) {
   const { locale, t } = useLocale();
+  const pathname = usePathname();
+  const isEnUrl = isEnglishPrefixedPath(pathname);
   const lowPower = useLowPower();
 
   const title = locale === "ar" ? album.nameAr : album.nameEn || album.nameAr;
@@ -96,7 +100,7 @@ export function AlbumStack({
 
   return (
     <Link
-      href={`/gallery/albums/${encodeURIComponent(album.slug)}`}
+      href={localizePublicHref(`/gallery/albums/${encodeURIComponent(album.slug)}`, isEnUrl)}
       data-testid={testId ?? `album-card-${album.slug}`}
       data-low-power={lowPower ? "true" : "false"}
       className={cn(
