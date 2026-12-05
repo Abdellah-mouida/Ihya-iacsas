@@ -10,7 +10,9 @@ import { can } from "@/lib/permissions";
 import {
   buildBreadcrumbJsonLd,
   buildPageMetadata,
-  getRequestLocale,
+  buildWebPageJsonLd,
+  getLocalizedPath,
+  getRequestLocaleState,
   getSeoCopy,
   getSiteUrl,
 } from "@/lib/seo";
@@ -23,7 +25,10 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const [{ slug }, locale] = await Promise.all([params, getRequestLocale()]);
+  const [{ slug }, { locale, urlLocale }] = await Promise.all([
+    params,
+    getRequestLocaleState(),
+  ]);
   const session = await auth().catch(() => null);
   const actor =
     session?.user?.id && !session.user.mustChangePassword
@@ -47,16 +52,20 @@ export async function generateMetadata({
       ? res.album.nameAr
       : res.album.nameEn || res.album.nameAr;
   const rawDesc =
-    locale === "ar"
+    (locale === "ar"
       ? res.album.descriptionAr || res.album.descriptionEn
-      : res.album.descriptionEn || res.album.descriptionAr;
+      : res.album.descriptionEn || res.album.descriptionAr
+    )?.trim() || "";
   const description =
-    rawDesc && rawDesc.trim().length >= 120 && rawDesc.trim().length <= 160
-      ? rawDesc.trim()
+    rawDesc.length >= 60
+      ? rawDesc.length > 160
+        ? `${rawDesc.slice(0, 157)}...`
+        : rawDesc
       : copy.albumDesc.replace("{name}", albumTitle).slice(0, 160);
 
   return buildPageMetadata({
     locale,
+    urlLocale,
     path: `/gallery/albums/${encodeURIComponent(res.album.slug)}`,
     title: albumTitle,
     description,
@@ -72,7 +81,10 @@ export default async function AlbumDetailPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const [{ slug }, locale] = await Promise.all([params, getRequestLocale()]);
+  const [{ slug }, { locale, urlLocale }] = await Promise.all([
+    params,
+    getRequestLocaleState(),
+  ]);
   const session = await auth().catch(() => null);
   const actor =
     session?.user?.id && !session.user.mustChangePassword
@@ -95,29 +107,45 @@ export default async function AlbumDetailPage({
     locale === "ar"
       ? res.album.nameAr
       : res.album.nameEn || res.album.nameAr;
-  const albumUrl = `${siteUrl}/gallery/albums/${encodeURIComponent(res.album.slug)}`;
+  const albumBasePath = `/gallery/albums/${encodeURIComponent(res.album.slug)}`;
+  const localizedAlbumPath = getLocalizedPath(albumBasePath, urlLocale);
+  const albumUrl = `${siteUrl}${localizedAlbumPath}`;
+  const albumDescription =
+    (locale === "ar"
+      ? res.album.descriptionAr || res.album.descriptionEn
+      : res.album.descriptionEn || res.album.descriptionAr) ||
+    copy.albumDesc.replace("{name}", albumTitle);
 
   return (
     <div className="relative isolate flex min-h-dvh flex-col text-foreground overflow-x-clip">
       <JsonLd
         data={[
-          buildBreadcrumbJsonLd(siteUrl, [
-            { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
-            { name: copy.galleryTitle, path: "/gallery" },
-            {
-              name: albumTitle,
-              path: `/gallery/albums/${encodeURIComponent(res.album.slug)}`,
-            },
-          ]),
+          buildWebPageJsonLd({
+            siteUrl,
+            path: localizedAlbumPath,
+            locale,
+            title: albumTitle,
+            description: albumDescription,
+            type: "CollectionPage",
+          }),
+          buildBreadcrumbJsonLd(
+            siteUrl,
+            [
+              { name: locale === "ar" ? "الرئيسية" : "Home", path: "/" },
+              { name: copy.galleryTitle, path: "/gallery" },
+              {
+                name: albumTitle,
+                path: albumBasePath,
+              },
+            ],
+            urlLocale,
+          ),
           {
             "@context": "https://schema.org",
             "@type": "ImageGallery",
             name: albumTitle,
-            description:
-              (locale === "ar"
-                ? res.album.descriptionAr || res.album.descriptionEn
-                : res.album.descriptionEn || res.album.descriptionAr) ||
-              copy.albumDesc.replace("{name}", albumTitle),
+            description: albumDescription,
+            inLanguage: locale === "ar" ? "ar-MA" : "en-US",
             url: albumUrl,
             numberOfItems: res.album.photoCount,
             image: res.photos.slice(0, 12).map((p) => ({

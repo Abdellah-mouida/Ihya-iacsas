@@ -93,10 +93,12 @@ export function Providers({
   children,
   nonce,
   initialLocale = "ar",
+  explicitLocale,
 }: {
   children: ReactNode;
   nonce?: string;
   initialLocale?: Locale;
+  explicitLocale?: Locale;
 }) {
   const [ToasterComp, setToasterComp] = useState<ComponentType<ToasterProps> | null>(null);
 
@@ -149,7 +151,7 @@ export function Providers({
   return (
     <SessionProvider refetchOnWindowFocus={false}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
-        <LocaleProvider initialLocale={initialLocale}>
+        <LocaleProvider initialLocale={initialLocale} explicitLocale={explicitLocale}>
           <NetworkStatusListener />
           <PostHogSessionIdentification />
           {children}

@@ -27,6 +27,7 @@ const dictionaries: Record<Locale, Messages> = {
 type LocaleContextValue = {
   locale: Locale;
   dir: Dir;
+  explicitLocale?: Locale;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
@@ -50,20 +51,27 @@ function resolvePath(obj: unknown, path: string): unknown {
 export function LocaleProvider({
   children,
   initialLocale = "ar",
+  explicitLocale,
 }: {
   children: ReactNode;
   initialLocale?: Locale;
+  explicitLocale?: Locale;
 }) {
-  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [locale, setLocaleState] = useState<Locale>(explicitLocale ?? initialLocale);
 
   useLayoutEffect(() => {
+    if (explicitLocale) {
+      // Explicit URL routes (/en, /en/*) control locale over stale localStorage.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocaleState(explicitLocale);
+      return;
+    }
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === "ar" || stored === "en") {
       // Apply the saved preference after hydration, before the browser paints.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLocaleState(stored);
     }
-  }, []);
+  }, [explicitLocale]);
 
   const dir: Dir = locale === "ar" ? "rtl" : "ltr";
 
@@ -71,9 +79,11 @@ export function LocaleProvider({
     const el = document.documentElement;
     el.lang = locale;
     el.dir = dir;
-    window.localStorage.setItem(STORAGE_KEY, locale);
-    document.cookie = `${STORAGE_KEY}=${locale}; path=/; max-age=31536000; SameSite=Lax`;
-  }, [locale, dir]);
+    if (!explicitLocale) {
+      window.localStorage.setItem(STORAGE_KEY, locale);
+      document.cookie = `${STORAGE_KEY}=${locale}; path=/; max-age=31536000; SameSite=Lax`;
+    }
+  }, [locale, dir, explicitLocale]);
 
   const setLocale = useCallback((next: Locale) => setLocaleState(next), []);
   const toggleLocale = useCallback(
@@ -99,8 +109,8 @@ export function LocaleProvider({
   );
 
   const value = useMemo<LocaleContextValue>(
-    () => ({ locale, dir, setLocale, toggleLocale, t }),
-    [locale, dir, setLocale, toggleLocale, t],
+    () => ({ locale, dir, explicitLocale, setLocale, toggleLocale, t }),
+    [locale, dir, explicitLocale, setLocale, toggleLocale, t],
   );
 
   return (

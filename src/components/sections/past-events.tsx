@@ -22,9 +22,39 @@ type DisplayPastEvent = {
   imageHeight?: number | null;
 };
 
-export function PastEvents() {
+type InitialPastEventInput = {
+  id: string;
+  titleAr: string;
+  titleEn: string | null;
+  date: string;
+  location: string;
+  posterUrl: string | null;
+  posterWidth?: number | null;
+  posterHeight?: number | null;
+};
+
+export function PastEvents({
+  initialPastEvents,
+}: {
+  initialPastEvents?: InitialPastEventInput[];
+} = {}) {
   const { t, locale } = useLocale();
-  const [pastEvents, setPastEvents] = useState<DisplayPastEvent[] | null>(null);
+  const [pastEvents, setPastEvents] = useState<DisplayPastEvent[] | null>(() =>
+    initialPastEvents
+      ? initialPastEvents.map((pe) => ({
+          id: pe.id,
+          title: locale === "ar" ? pe.titleAr : pe.titleEn || pe.titleAr,
+          dateStr: new Date(pe.date).toLocaleDateString(
+            locale === "ar" ? "ar-MA" : "en-US",
+            { year: "numeric", month: "long" },
+          ),
+          locationStr: pe.location,
+          poster: pe.posterUrl || IMAGES.eventPoster,
+          imageWidth: pe.posterWidth,
+          imageHeight: pe.posterHeight,
+        }))
+      : null,
+  );
   const [activeFlyer, setActiveFlyer] = useState<DisplayPastEvent | null>(null);
 
   useEffect(() => {

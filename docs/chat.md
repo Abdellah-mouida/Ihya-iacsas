@@ -160,4 +160,5 @@ All automated checks run exclusively against the Neon `dev` branch (`assertDevBr
 - `tests/public-chat-dot-only-t7.spec.ts` — Verifies coalesced `public.activity` signal (`<= 1` per 5s), navbar dot-only indicator, zero toasts/title counts/DB notifications for public chat.
 - `tests/notifications-friend-actions-t9.spec.ts` — Verifies in-place friend-request Accept/Decline in notifications inbox with live state + unread count updates.
 - `tests/chat-send-queue-t10.spec.ts` — Verifies non-blocking FIFO per-conversation queue, offline burst recovery, idempotent `clientId`, and server token-bucket flood throttling.
+- `tests/chat-deep-links-t3.spec.ts` — Verifies canonical `conversationHref` deep-link builder, live DM toast navigation to `/messages?tab=friends&conversation=<id>` (and mobile thread/back history sync), room invite landing redirects, legacy `/chat?conversation=<id>` redirects, and identical neutral not-found state for non-members and missing conversations.
 

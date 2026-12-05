@@ -74,9 +74,9 @@ Role escalation protection:
 | `/change-password` | Authenticated | No (allowed during `mustChangePassword`) | Change password (revokes web & API sessions) |
 | `/notifications` | Authenticated | Enforced if incomplete | Notification inbox & read controls |
 | `/u/[id]` | Authenticated | Enforced if incomplete | Public member profile view (respects profile fields & privacy settings) |
-| `/chat` | Authenticated | Enforced if incomplete | Friends, DMs, rooms, invites, live messaging |
-| `/chat/invite/[token]` | Authenticated | Enforced if incomplete | Preview & accept/decline chat room link invite |
-| `/messages` | Authenticated | Enforced if incomplete | Messages view / entry point |
+| `/chat` | Authenticated | Enforced if incomplete | Public chat workspace; redirects `?conversation=<id>` / `?c=<id>` to `/messages` for DMs/rooms |
+| `/chat/invite/[token]` | Authenticated | Enforced if incomplete | Preview & accept/decline chat room link invite (`conversationHref` target) |
+| `/messages` | Authenticated | Enforced if incomplete | Private DMs & rooms (`?tab=friends|rooms&conversation=<id>`) with history sync & neutral not-found state |
 | `/admin` | `ADMIN` or `MODERATOR` | Enforced if incomplete | Admin overview (`ADMIN` sees `dashboard:stats` + minimal recent bookings; `MODERATOR` sees navigation/ops only) |
 | `/admin/bookings` | `ADMIN` or `MODERATOR` | Enforced if incomplete | Review, approve, reject, promote, delete bookings |
 | `/admin/events` | `ADMIN` or `MODERATOR` | Enforced if incomplete | Create/edit/toggle/delete events |
@@ -379,9 +379,9 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `GET` | `/change-password` | Page | Session | Authenticated (allows `mustChangePassword`) | Password update |
 | `GET` | `/notifications` | Page | Session + onboarded | Authenticated | Notifications inbox |
 | `GET` | `/u/[id]` | Page | Session + onboarded | Authenticated | Member profile |
-| `GET` | `/chat` | Page | Session + onboarded | Authenticated | Chat workspace |
+| `GET` | `/chat` | Page | Session + onboarded | Authenticated | Public chat workspace (redirects `?conversation=` DMs/rooms) |
 | `GET` | `/chat/invite/[token]` | Page | Session + onboarded | Authenticated | Room invite landing |
-| `GET` | `/messages` | Page | Session + onboarded | Authenticated | Messages alias/entry |
+| `GET` | `/messages` | Page | Session + onboarded | Authenticated | Private messages (`?tab=friends|rooms&conversation=<id>`) |
 | `GET` | `/admin` | Page | Session + onboarded | `ADMIN` or `MODERATOR` (`ADMIN` sees `dashboard:stats`) | Admin overview |
 | `GET` | `/admin/bookings` | Page | Session + onboarded | `bookings:view` / `bookings:manage` | Bookings management |
 | `GET` | `/admin/events` | Page | Session + onboarded | `events:create` / `events:update` | Events management |

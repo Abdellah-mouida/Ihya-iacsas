@@ -1,6 +1,7 @@
 "use server";
 
 import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { submitPublicUrlsToIndexNow } from "@/lib/indexnow";
 import { PUBLIC_GALLERY_CACHE_TAG } from "@/lib/public-home-data";
 import { requirePermission } from "@/lib/permissions";
 import { safeActionError } from "@/lib/safe-error";
@@ -15,12 +16,18 @@ import {
   updateAlbumForActor,
 } from "@/lib/services/albums";
 
-function revalidateGalleryAndAlbumPaths(slug?: string | null) {
+function revalidateGalleryAndAlbumPaths(slug?: string | null, shouldSubmitIndexNow = false) {
   safeRevalidateTag(PUBLIC_GALLERY_CACHE_TAG);
   safeRevalidatePath("/gallery");
+  safeRevalidatePath("/en/gallery");
   safeRevalidatePath("/admin/gallery");
   if (slug) {
     safeRevalidatePath(`/gallery/albums/${slug}`);
+    safeRevalidatePath(`/en/gallery/albums/${slug}`);
+  }
+  if (shouldSubmitIndexNow) {
+    const paths = slug ? ["/gallery", `/gallery/albums/${slug}`] : ["/gallery"];
+    void submitPublicUrlsToIndexNow(paths);
   }
 }
 
@@ -98,7 +105,7 @@ export async function createAdminAlbum(input: {
   try {
     const actor = await requirePermission("albums:manage");
     const album = await createAlbumForActor(actor, input);
-    revalidateGalleryAndAlbumPaths(album.slug);
+    revalidateGalleryAndAlbumPaths(album.slug, Boolean(album.published));
     return { success: true as const, album };
   } catch (error) {
     return {
@@ -125,7 +132,7 @@ export async function updateAdminAlbum(
   try {
     const actor = await requirePermission("albums:manage");
     const { updated, previousSlug } = await updateAlbumForActor(actor, albumId, input);
-    revalidateGalleryAndAlbumPaths(updated.slug);
+    revalidateGalleryAndAlbumPaths(updated.slug, Boolean(updated.published));
     if (previousSlug && previousSlug !== updated.slug) {
       revalidateGalleryAndAlbumPaths(previousSlug);
     }

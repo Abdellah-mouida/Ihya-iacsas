@@ -13,6 +13,7 @@ import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/locale-provider";
 import { EVENT, IMAGES, NAV_LINKS, hasNewEvent as staticHasNewEvent } from "@/lib/content";
+import { isEnglishPrefixedPath, localizePublicHref, stripEnglishPrefix } from "@/lib/locale-links";
 import { getPublicEvents } from "@/app/actions/events";
 import { cn } from "@/lib/utils";
 
@@ -336,10 +337,13 @@ export function GlassNavbar({
     };
   }, [session?.user?.id, chatEnabled, pathname, t]);
 
+  const isEnUrl = isEnglishPrefixedPath(pathname);
+  const normalizedPathname = stripEnglishPrefix(pathname);
+
   const isActive = (href: string) =>
     href === "/"
-      ? pathname === "/"
-      : pathname === href || pathname.startsWith(`${href}/`);
+      ? normalizedPathname === "/"
+      : normalizedPathname === href || normalizedPathname.startsWith(`${href}/`);
 
   // Transparent at the very top of every page; background after scrolling.
   const transparentTop = !scrolled;
@@ -424,7 +428,7 @@ export function GlassNavbar({
 
         {/* Logo */}
         <Link
-          href="/"
+          href={localizePublicHref("/", isEnUrl)}
           className="group flex items-center gap-2.5"
           aria-label={t("nav.brand")}
         >
@@ -462,7 +466,7 @@ export function GlassNavbar({
             return (
               <li key={link.href} className="relative" role="none">
                 <Link
-                  href={link.href}
+                  href={localizePublicHref(link.href, isEnUrl)}
                   role="menuitem"
                   aria-current={active ? "page" : undefined}
                   className={cn(

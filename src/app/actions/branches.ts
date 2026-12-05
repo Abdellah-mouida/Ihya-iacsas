@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { safeRevalidatePath, safeRevalidateTag } from "@/lib/cache";
+import { submitPublicUrlsToIndexNow } from "@/lib/indexnow";
 import { logActivity } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/permissions";
@@ -61,7 +62,9 @@ export async function getAdminBranches(input: unknown = {}) {
 function refreshBranchViews() {
   safeRevalidateTag(BRANCHES_TAG);
   safeRevalidatePath("/", "page");
+  safeRevalidatePath("/en", "page");
   safeRevalidatePath("/admin/branches", "page");
+  void submitPublicUrlsToIndexNow(["/"]);
 }
 
 export async function createBranch(input: unknown) {

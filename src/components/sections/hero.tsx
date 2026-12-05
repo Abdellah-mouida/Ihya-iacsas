@@ -2,6 +2,7 @@
 
 import { SmoothImage } from "@/components/common/smooth-image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, Info } from "lucide-react";
 
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { InViewMount } from "@/components/common/in-view-mount";
 import { useLocale } from "@/i18n/locale-provider";
 import { EVENTS_HREF, IMAGES } from "@/lib/content";
+import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
 import { useLowPower } from "@/hooks/use-low-power";
 import FoldText from "@/components/FoldText";
 
@@ -24,6 +26,8 @@ function groupPortraitLoader({ width }: { width: number }) {
 
 export function Hero() {
   const { t, locale } = useLocale();
+  const pathname = usePathname();
+  const isEnUrl = isEnglishPrefixedPath(pathname);
   const lowPower = useLowPower();
   const sectionRef = useRef<HTMLElement>(null);
   const foldStateRef = useRef<string | null>(null);
@@ -131,7 +135,7 @@ export function Hero() {
               size="lg"
               className="h-12 w-full rounded-full bg-[var(--main)] px-6 font-semibold text-background transition-[transform,opacity] hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
             >
-              <Link href={EVENTS_HREF} dir="ltr">
+              <Link href={localizePublicHref(EVENTS_HREF, isEnUrl)} dir="ltr">
                 <CalendarDays aria-hidden className="size-5" />
                 <span dir="auto" className="inline-block w-40 text-center">
                   {t("hero.ctaPrimary")}

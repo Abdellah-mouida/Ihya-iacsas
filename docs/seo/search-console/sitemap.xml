@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Canonical Production Sitemap URL: https://ihyaa.is-cool.dev/sitemap.xml -->
+<!-- Note: Dynamic published gallery albums (/gallery/albums/<slug> & /en/gallery/albums/<slug>) are appended automatically at runtime by src/app/sitemap.ts. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://ihyaa.is-cool.dev</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/en</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/events</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev/events" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en/events" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev/events" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/en/events</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev/events" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en/events" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev/events" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/gallery</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev/gallery" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en/gallery" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev/gallery" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/en/gallery</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev/gallery" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en/gallery" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev/gallery" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/terms</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev/terms" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en/terms" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev/terms" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/en/terms</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev/terms" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en/terms" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev/terms" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.25</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev/privacy" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev/privacy" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://ihyaa.is-cool.dev/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://ihyaa.is-cool.dev/privacy" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://ihyaa.is-cool.dev/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ihyaa.is-cool.dev/privacy" />
+    <lastmod>2026-12-05T00:00:00.000Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.25</priority>
+  </url>
+</urlset>

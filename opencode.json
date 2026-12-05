@@ -1,10 +1,26 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "compaction": {
+    "auto": true,
+    "background": true,
+    "buffer": "20%",
+    "keep": {
+      "tokens": 12000
+    }
+  },
   "mcp": {
     "playwright": {
       "type": "local",
-      "command": ["npx", "-y", "@playwright/mcp@latest"],
-      "enabled": true
+      "command": [
+        "/home/zeroox/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/zeroox/.nvm/versions/node/v26.13.1/lib/node_modules/npm/bin/npx-cli.js",
+        "-y",
+        "@playwright/mcp@latest"
+      ],
+      "enabled": true,
+      "environment": {
+        "PATH": "/home/zeroox/.nvm/versions/node/v26.13.1/bin:{env:PATH}"
+      }
     },
     "context7": {
       "type": "remote",
@@ -13,36 +29,45 @@
     },
     "next-devtools": {
       "type": "local",
-      "command": ["npx", "-y", "next-devtools-mcp@latest"],
-      "enabled": true
-    },
-    "chrome-devtools": {
-      "type": "local",
-      "command": ["npx", "-y", "chrome-devtools-mcp@latest", "--isolated"],
-      "enabled": true
+      "command": [
+        "/home/zeroox/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/zeroox/.nvm/versions/node/v26.13.1/lib/node_modules/npm/bin/npx-cli.js",
+        "-y",
+        "next-devtools-mcp@latest"
+      ],
+      "enabled": true,
+      "environment": {
+        "PATH": "/home/zeroox/.nvm/versions/node/v26.13.1/bin:{env:PATH}"
+      }
     },
     "vercel": {
       "type": "remote",
       "url": "https://mcp.vercel.com",
       "enabled": true
     },
-    "cloudinary": {
-      "type": "local",
-      "command": ["npx", "-y", "@cloudinary/asset-management-mcp@latest", "start", "--scope", "librarian"],
-      "enabled": false
-    },
-    "brevo": {
-      "type": "remote",
-      "url": "https://mcp.brevo.com/v1/brevo/mcp",
-      "enabled": false
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      }
     },
     "shadcn": {
       "type": "local",
-      "command": ["npx", "-y", "shadcn@latest", "mcp"],
-      "enabled": true
+      "command": [
+        "/home/zeroox/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/zeroox/.nvm/versions/node/v26.13.1/lib/node_modules/npm/bin/npx-cli.js",
+        "shadcn@latest",
+        "mcp"
+      ],
+      "enabled": true,
+      "environment": {
+        "PATH": "/home/zeroox/.nvm/versions/node/v26.13.1/bin:{env:PATH}"
+      }
     }
   },
   "skills": {
-    "paths": [".claude/skills"]
+    "paths": [
+      ".claude/skills"
+    ]
   }
 }
