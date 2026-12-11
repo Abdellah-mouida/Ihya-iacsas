@@ -6,7 +6,7 @@ Authoritative integration contract for the native Android and iOS clients talkin
 
 ## 1. Base URL, Versioning & Headers
 
-- **Production Base URL**: `https://<your-production-domain>/api/v1`
+- **Production Base URL**: `https://ihyaa.is-cool.dev/api/v1`
 - **Local Development Base URL**: `http://localhost:3000/api/v1`
 - **Versioning**: URL-prefixed (`/api/v1/...`). Middleware (`src/middleware.ts`) bypasses `/api/v1/*` and `/.well-known/*` so native clients never receive web HTML redirects or cookie CSRF blocks.
 - **CORS (`src/lib/api/v1/cors.ts`)**: Native mobile requests (no `Origin` header) are always allowed. Browser origins are checked against an exact comma-separated allowlist in `API_ALLOWED_ORIGINS` (wildcard `*` is ignored; rejected origins get `403 CORS_FORBIDDEN`).
@@ -170,7 +170,7 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 
 ---
 
-## 4. Complete Endpoint Reference (76 `/api/v1/*` Routes + 2 App-Link Routes)
+## 4. Complete Endpoint Reference (99 `/api/v1/*` Routes + 2 App-Link Routes)
 
 > Note: Every `/api/v1/*` route also handles `OPTIONS` for CORS preflight.
 
@@ -206,7 +206,7 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 | `GET` | `/api/v1/users/[id]` | Bearer | Authenticated | Path `id` | `200` `{ user }` (privacy-filtered public profile) | `401`, `404` | — |
 | `POST` | `/api/v1/upload` | Bearer | Authenticated | `multipart/form-data`: `file` (JPG/PNG/WebP `<= 8MB`), `folder` (`"avatars"\|"covers"`) | `200` `{ url, publicId, imageWidth, imageHeight, uploadProof }` | `400`, `401`, `429`, `500` | `upload:<actorId>` `20/3600s` |
 
-### C. Events & Bookings (7 routes)
+### C. Events & Bookings (8 routes)
 
 | Method | Path | Authentication | Permission | Request params and body | Response | Errors | Rate limit |
 |---|---|---|---|---|---|---|---|
@@ -215,6 +215,7 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 | `GET` | `/api/v1/events/[id]` | Optional Bearer | Public (id or slug) | Path `id` | `200` `{ event }` | `404` | — |
 | `PATCH` | `/api/v1/events/[id]` | Bearer | `events:update` | Path `id`, partial event body | `200` `{ event }` | `400`, `401`, `403`, `404` | — |
 | `DELETE` | `/api/v1/events/[id]` | Bearer | `events:delete` | Path `id` | `200` `{ deleted: true, id }` | `401`, `403`, `404` | — |
+| `POST` | `/api/v1/events/[id]/toggle` | Bearer | `events:update` | Path `id`, Body `{ field: "isNew"\|"bookingOpen", value: boolean }` | `200` `{ event }` | `400`, `401`, `403`, `404` | — |
 | `GET` | `/api/v1/bookings` | Bearer | Self; `?scope=admin` requires `bookings:view` | Query `?scope=admin&page=1&limit=25&eventId=&status=` (max 100) | `200` `{ bookings }` or `{ bookings, pagination }` | `401`, `403` | — |
 | `POST` | `/api/v1/bookings` | Bearer | Onboarding complete | Body `{ eventId?, motive?, locale? }` | `201` `{ bookingId, bookingRef, status, waitlistOrder, eventId }` | `400`, `401`, `403`, `404`, `409`, `429` | Booking RL |
 | `GET` | `/api/v1/bookings/[id]` | Bearer | Owner or `bookings:view` | Path `id` | `200` `{ booking }` | `401`, `403`, `404` | — |
@@ -223,7 +224,7 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 | `POST` | `/api/v1/bookings/[id]/reject` | Bearer | `bookings:manage` | Path `id` | `200` `{ booking }` | `400`, `401`, `403`, `404` | — |
 | `POST` | `/api/v1/bookings/[id]/promote` | Bearer | `bookings:manage` | Path `id` | `200` `{ booking }` | `400`, `401`, `403`, `404` | — |
 
-### D. Public Content, Notifications & Admin (13 routes)
+### D. Public Content, Notifications & Admin (35 routes)
 
 | Method | Path | Authentication | Permission | Request params and body | Response | Errors | Rate limit |
 |---|---|---|---|---|---|---|---|
@@ -233,20 +234,51 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 | `GET` | `/api/v1/gallery/albums/[slug]` | Public | Public (published only) | Path `slug`, Query `?cursor=<opaque>&limit=60` (`max 60`) | `200` `{ album, photos, nextCursor, hasMore, total }` (cached `60s`) | `400`, `404`, `429` | `gallery_album_detail:<ip>` `120/60s` |
 | `GET` | `/api/v1/carousel` | Public | Public | None | `200` `{ posts }` (cached `60s`) | — | — |
 | `GET` | `/api/v1/branches` | Public | Public | None | `200` `{ branches }` (cached `120s`) | — | — |
+| `GET` | `/api/v1/geo/morocco` | Public | Public | None | `200` `{ regions, provinces, cities }` (cached `1h`) | — | — |
+| `GET` | `/api/v1/themes` | Public | Public | None | `200` `{ themes }` (cached `5m`) | — | — |
 | `POST` | `/api/v1/contacts` | Public | Public | Body `{ name, email, message }` | `201` `{ contact }` | `400`, `429` | `contact:<ip>` `5/600s` |
 | `GET` | `/api/v1/notifications` | Bearer | Owner | Query `?cursor=&limit=20(max 50)&filter=all\|unread` | `200` `{ items, nextCursor, unreadCount }` | `401` | — |
 | `PATCH` | `/api/v1/notifications` | Bearer | Owner | Empty body | `200` `{ updated, unreadCount: 0 }` | `401` | — |
 | `GET` | `/api/v1/notifications/summary` | Bearer | Owner | None | `200` `{ unreadCount, recent }` | `401` | — |
 | `PATCH` | `/api/v1/notifications/[id]` | Bearer | Owner | Path `id`, Body `{ read: boolean }` | `200` `{ notification, unreadCount }` | `400`, `401`, `404` | — |
 | `DELETE` | `/api/v1/notifications/[id]` | Bearer | Owner | Path `id` | `200` `{ deleted: true, unreadCount }` | `401`, `404` | — |
-| `GET` | `/api/v1/dashboard/stats` | Bearer | `bookings:view` | Query `?locale=ar\|en` | `200` `{ stats }` | `401`, `403` | — |
+| `POST` | `/api/v1/notifications/[id]/respond` | Bearer | Chat enabled + terms | Path `id`, Body `{ decision: "accept"\|"decline" }` | `200` `{ state, notification, unreadCount }` | `400`, `401`, `403`, `404`, `409` | `30/60s` |
+| `POST` | `/api/v1/notifications/push-tokens` | Bearer | Authenticated | Body `{ token, platform: "ios"\|"android", deviceName?, appVersion? }` | `200` `{ device }` | `400`, `401`, `429` | `30/3600s` |
+| `DELETE` | `/api/v1/notifications/push-tokens` | Bearer | Token owner | Body `{ token }` | `200` `{ unregistered: true }` | `400`, `401` | — |
+| `GET` | `/api/v1/dashboard/stats` | Bearer | `dashboard:stats` (`ADMIN` only) | Query `?locale=ar\|en` | `200` `{ stats, recentBookings }` | `401`, `403` | — |
 | `GET` | `/api/v1/admin/contacts` | Bearer | `contacts:view` | Query `?page=1&limit=25` (`max 100`) | `200` `{ contacts, pagination }` | `401`, `403` | — |
 | `DELETE` | `/api/v1/admin/contacts/[id]` | Bearer | `contacts:manage` | Path `id` | `200` `{ deleted: true, id }` | `401`, `403`, `404` | — |
+| `GET` | `/api/v1/admin/bookings/export` | Bearer | `bookings:export` (`ADMIN`) | Query `?eventId=&status=` | `200` `text/csv` (formula-safe CSV attachment) | `401`, `403` | — |
+| `POST` | `/api/v1/admin/translate` | Bearer | `gallery:manage` | Body `{ text(2..500), from: "ar"\|"en", to: "ar"\|"en" }` | `200` `{ translation }` | `400`, `401`, `403`, `429`, `502` | `30/300s` |
 | `GET` | `/api/v1/admin/users` | Bearer | `users:view` (`ADMIN`) | Query `?page=1&limit=25(max 100)&search=&role=` | `200` `{ users, pagination, roleCounts }` | `401`, `403` | — |
-| `PATCH` | `/api/v1/admin/users/[id]/role` | Bearer | `users:manage_roles` (`ADMIN`) | Path `id`, Body `{ role: "USER"\|"MODERATOR"\|"ADMIN" }` | `200` `{ user }` | `400`, `401`, `403`, `404` | — |
-| `DELETE` | `/api/v1/admin/users/[id]` | Bearer | `users:delete` (`ADMIN`) | Path `id`, Body `{ action: "delete"\|"anonymize", reason? }` | `200` `{ result }` | `400`, `401`, `403`, `404` | — |
+| `GET` | `/api/v1/admin/users/[id]` | Bearer | `users:view` (`ADMIN`) | Path `id` | `200` `{ user }` | `401`, `403`, `404` | — |
+| `PATCH` | `/api/v1/admin/users/[id]/role` | Bearer | `users:manage_roles` (`ADMIN`) | Path `id`, Body `{ role: "USER"\|"MODERATOR"\|"ADMIN", reason? }` | `200` `{ user }` | `400`, `401`, `403`, `404` | — |
+| `DELETE` | `/api/v1/admin/users/[id]` | Bearer | `users:delete` (`ADMIN`) | Path `id`, Body `{ action: "delete"\|"anonymize", reason? }` | `200` `{ success, id, action }` | `400`, `401`, `403`, `404` | — |
+| `GET` | `/api/v1/admin/users/[id]/activity` | Bearer | `audit:view` (`ADMIN`) | Path `id`, Query `?action=&cursor=&limit=20` | `200` `{ logs, nextCursor }` | `400`, `401`, `403`, `404` | — |
+| `GET` | `/api/v1/admin/logs` | Bearer | `audit:view` (`ADMIN`) | Query `?query=&action=&from=&to=&cursor=&limit=20` | `200` `{ logs, nextCursor }` | `400`, `401`, `403` | — |
+| `GET` | `/api/v1/admin/branches` | Bearer | `branches:manage` | Query `?search=&regionId=&cursor=&limit=20` | `200` `{ branches, total, nextCursor }` | `400`, `401`, `403` | — |
+| `POST` | `/api/v1/admin/branches` | Bearer | `branches:manage` | Body `{ idempotencyKey(uuid), kind, geoId?, nameAr, nameEn?, regionId, latitude, longitude, active?, sortOrder? }` | `201` (or `200` replay) `{ branch, replayed }` | `400`, `401`, `403`, `409` | — |
+| `GET` | `/api/v1/admin/branches/[id]` | Bearer | `branches:manage` | Path `id` | `200` `{ branch }` | `401`, `403`, `404` | — |
+| `PATCH` | `/api/v1/admin/branches/[id]` | Bearer | `branches:manage` | Path `id`, partial branch body | `200` `{ branch }` | `400`, `401`, `403`, `404`, `409` | — |
+| `DELETE` | `/api/v1/admin/branches/[id]` | Bearer | `branches:manage` | Path `id` | `200` `{ deleted: true, id }` | `401`, `403`, `404` | — |
+| `POST` | `/api/v1/admin/branches/suggest-region` | Bearer | `branches:manage` | Body `{ latitude, longitude }` | `200` `{ regionId, region, confidence, confidenceLevel, nearestCityIds, alternatives }` | `400`, `401`, `403` | — |
+| `GET` | `/api/v1/admin/gallery/photos` | Bearer | `gallery:manage` | Query `?cursor=&q=&limit=30` | `200` `{ photos, total, nextCursor }` | `401`, `403` | — |
+| `POST` | `/api/v1/admin/gallery/photos` | Bearer | `gallery:manage` | `multipart/form-data` (`file`, `captionAr`, `captionEn`) or JSON (`imageUrl`, `captionAr`, `captionEn`) | `201` `{ photo }` | `400`, `401`, `403`, `413` | — |
+| `PATCH` | `/api/v1/admin/gallery/photos/[id]` | Bearer | `ADMIN` only | Path `id`, multipart or JSON (`captionAr?`, `captionEn?`, `file?`, `imageUrl?`) | `200` `{ photo }` | `400`, `401`, `403`, `404`, `413` | — |
+| `DELETE` | `/api/v1/admin/gallery/photos/[id]` | Bearer | `ADMIN` only | Path `id` | `200` `{ deleted: true, id }` | `401`, `403`, `404` | — |
+| `GET` | `/api/v1/admin/gallery/albums` | Bearer | `albums:manage` | Query `?page=1&limit=30` | `200` `{ albums, pagination }` | `401`, `403` | — |
+| `POST` | `/api/v1/admin/gallery/albums` | Bearer | `albums:manage` | Body `{ nameAr, nameEn?, descriptionAr?, descriptionEn?, slug?, coverPhotoId?, published?, sortOrder?, photoIds? }` | `201` `{ album }` | `400`, `401`, `403`, `404` | — |
+| `GET` | `/api/v1/admin/gallery/albums/[id]` | Bearer | `albums:manage` | Path `id` | `200` `{ album }` | `401`, `403`, `404` | — |
+| `PATCH` | `/api/v1/admin/gallery/albums/[id]` | Bearer | `albums:manage` | Path `id`, partial album body | `200` `{ album }` | `400`, `401`, `403`, `404` | — |
+| `DELETE` | `/api/v1/admin/gallery/albums/[id]` | Bearer | `albums:manage` | Path `id` | `200` `{ deleted: true, id }` | `401`, `403`, `404` | — |
+| `PUT` | `/api/v1/admin/gallery/albums/[id]/photos` | Bearer | `albums:manage` | Path `id`, Body `{ photoIds: string[] }` | `200` `{ albumId, slug, photoCount }` | `400`, `401`, `403`, `404` | — |
+| `GET` | `/api/v1/admin/carousel` | Bearer | `carousel:manage` | None | `200` `{ posts }` | `401`, `403` | — |
+| `POST` | `/api/v1/admin/carousel` | Bearer | `carousel:manage` | `multipart/form-data` or JSON (`imageUrl`, `order?`, `active?`) | `201` `{ post }` | `400`, `401`, `403`, `413` | — |
+| `PATCH` | `/api/v1/admin/carousel/[id]` | Bearer | `carousel:manage` | Path `id`, multipart or JSON (`imageUrl?`, `order?`, `active?`) | `200` `{ post }` | `400`, `401`, `403`, `404`, `413` | — |
+| `DELETE` | `/api/v1/admin/carousel/[id]` | Bearer | `carousel:manage` | Path `id` | `200` `{ deleted: true, id }` | `401`, `403`, `404` | — |
+| `POST` | `/api/v1/admin/carousel/reorder` | Bearer | `carousel:manage` | Body `{ ids: string[] }` | `200` `{ posts }` | `400`, `401`, `403`, `404` | — |
 
-### E. Chat, Rooms, Realtime & Moderation (33 routes)
+### E. Chat, Rooms, Attachments, Realtime & Moderation (36 routes)
 
 All non-realtime chat routes require `requireChatEnabled: true` and `requireChatTerms: true` (except `/chat/terms`, `/invites/link/[token]`, and `/realtime/*` token/stream/presence).
 
@@ -263,10 +295,12 @@ All non-realtime chat routes require `requireChatEnabled: true` and `requireChat
 | `POST` | `/api/v1/chat/conversations/[id]/read` | Bearer | Conversation member | Path `id` | `200` `{ ok: true, lastReadAt }` | `401`, `403`, `404` | — |
 | `PATCH` | `/api/v1/chat/conversations/[id]/mute` | Bearer | Conversation member | Path `id`, Body `{ muted: boolean }` | `200` `{ muted }` | `400`, `401`, `403`, `404` | — |
 | `GET` | `/api/v1/chat/messages` | Bearer | Conversation member | Query `?conversationId=&cursor=&limit=30&wire=1` | `200` `{ messages, nextCursor, hasMore, keyEpoch, keyBundle?, peerLastReadAt, peerLastDeliveredAt, memberStates }` | `401`, `403`, `404` | — |
-| `POST` | `/api/v1/chat/messages` | Bearer | Member + not timed out | Body `{ conversationId, body(<=MAX), clientId?, replyToId? }` | `201` (or `200` dedup) `{ message }` | `400`, `401`, `403`, `404`, `429` | Msg + public slow-mode RL |
+| `POST` | `/api/v1/chat/messages` | Bearer | Member + not timed out | Body `{ conversationId, body?(<=MAX), attachmentIds?(<=4), clientId?, replyToId? }` | `201` (or `200` dedup) `{ message }` | `400`, `401`, `403`, `404`, `429` | Msg + public slow-mode RL |
 | `GET` | `/api/v1/chat/messages/[id]` | Bearer | Conversation member | Path `id` | `200` `{ message }` | `401`, `403`, `404` | — |
 | `PATCH` | `/api/v1/chat/messages/[id]` | Bearer | Message author | Path `id`, Body `{ body }` | `200` `{ message }` | `400`, `401`, `403`, `404` | — |
 | `DELETE` | `/api/v1/chat/messages/[id]` | Bearer | Message author | Path `id` | `200` `{ message }` | `401`, `403`, `404` | — |
+| `POST` | `/api/v1/chat/attachments` | Bearer | Member + chat terms (DM/room only) | `multipart/form-data`: `conversationId`, `file` (JPG/PNG/WebP `<=4MB`) | `201` `{ attachment: { id, kind, mime, width, height, sizeBytes } }` | `400`, `401`, `403`, `404`, `413`, `429` | `30/3600s` |
+| `GET` | `/api/v1/chat/attachments/[id]/url` | Bearer | Conversation member + terms | Path `id`, Query `?variant=thumb\|full` | `200` `{ url, expiresAt }` (10-min signed Cloudinary URL) | `401`, `403`, `404`, `429` | `300/60s` |
 | `POST` | `/api/v1/chat/reports` | Bearer | Chat terms + access | Body `{ messageId, reason }` | `201` `{ report }` | `400`, `401`, `403`, `404`, `409`, `429` | Report RL |
 | `POST` | `/api/v1/chat/rooms` | Bearer | Chat terms | Body `{ name, description?, allowMemberInvites?, slowModeSeconds? }` | `201` `{ room }` | `400`, `401`, `403`, `429` | Room create RL |
 | `GET` | `/api/v1/chat/rooms/[id]` | Bearer | Room member | Path `id` | `200` `{ room }` | `401`, `403`, `404` | — |
@@ -290,6 +324,7 @@ All non-realtime chat routes require `requireChatEnabled: true` and `requireChat
 | `PATCH` | `/api/v1/admin/moderation/settings` | Bearer | `settings:manage` + ADMIN/MOD | Body `{ chatEnabled: boolean }` | `200` `{ chatEnabled }` | `400`, `401`, `403` | — |
 | `PATCH` | `/api/v1/admin/moderation/reports/[id]` | Bearer | `chat:moderate` | Path `id`, Body `{ status, note? }` | `200` `{ report }` | `400`, `401`, `403`, `404` | — |
 | `DELETE` | `/api/v1/admin/moderation/messages/[id]` | Bearer | `chat:moderate` | Path `id` | `200` `{ message }` | `401`, `403`, `404` | — |
+| `DELETE` | `/api/v1/admin/moderation/attachments/[id]` | Bearer | `chat:moderate` | Path `id`, optional Body `{ reason? }` | `200` `{ deleted }` | `400`, `401`, `403`, `404` | — |
 | `POST` | `/api/v1/admin/moderation/users/[id]/ban` | Bearer | `chat:moderate` | Path `id`, Body `{ banned: boolean, reason? }` | `200` `{ user }` | `400`, `401`, `403`, `404` | — |
 | `POST` | `/api/v1/admin/moderation/users/[id]/timeout` | Bearer | `chat:moderate` | Path `id`, Body `{ minutes: number, reason? }` | `200` `{ user }` | `400`, `401`, `403`, `404` | — |
 
@@ -345,12 +380,43 @@ To decrypt on-device:
   - `delivered`: all other active members have `lastDeliveredAt >= message.createdAt`.
   - `seen`: all other active members have `lastReadAt >= message.createdAt`.
 
-### 5.4 Notifications
+### 5.4 Notifications & Expo Push API Delivery
 
 - Poll `GET /api/v1/notifications/summary` on launch and listen on `user:<id>` for `notification.created` and `notifications.changed` events.
 - **Public chat activity**: `PUBLIC` chat messages never create `Notification` DB rows or push toasts; instead, `events:public` emits a coalesced `public.activity` signal (`<= 1` per 5s) to drive a lightweight unread dot.
 - Fetch paginated items with `GET /api/v1/notifications?cursor=<id>&limit=20&filter=all|unread`.
-- Mark single read (`PATCH /api/v1/notifications/<id>` `{ "read": true }`), mark all read (`PATCH /api/v1/notifications`), or delete (`DELETE /api/v1/notifications/<id>`).
+- Mark single read (`PATCH /api/v1/notifications/<id>` `{ "read": true }`), mark all read (`PATCH /api/v1/notifications`), delete (`DELETE /api/v1/notifications/<id>`), or respond to a friend request notification (`POST /api/v1/notifications/<id>/respond` `{ "decision": "accept"|"decline" }`).
+- **Push Token Registration (`POST/DELETE /api/v1/notifications/push-tokens`)**:
+  - Register `ExponentPushToken[...]` or `ExpoPushToken[...]` with `{ "token": "...", "platform": "ios"|"android", "deviceName"?: "...", "appVersion"?: "..." }` (upserts in `PushDevice`, caps at 10 devices per user).
+  - Unregister on explicit logout via `DELETE /api/v1/notifications/push-tokens` (`{ "token": "..." }`). Role changes, password resets, `logout-all`, session deletion, and account anonymization/deletion automatically revoke/purge associated devices.
+- **Server Push Dispatch Behavior (`src/lib/push.ts`)**:
+  - **Privacy**: Push notification payloads NEVER include private message text or image content; chat pushes use generic localized copy (e.g., `"New message from <name>"` / `"رسالة جديدة من <name>"`) and deep-link `data` (`conversationId`, `notificationId`, `type`).
+  - **Coalescing & Caps**: Per-(user, conversation) `30s` coalescing, `60/hr` per-user push cap, muted-conversation suppression, and active realtime connection skipping (skips push when the recipient is actively connected to realtime SSE/Ably).
+  - **Receipt Note**: `sendExpoPush` inspects immediate ticket responses (`DeviceNotRegistered` marks `PushDevice.disabledAt`); background Expo push receipt polling (`getReceipts`) is not implemented on serverless Vercel yet (treat `DeviceNotRegistered` tickets + explicit client re-registration on foreground launch as authoritative).
+
+### 5.5 Chat Image Attachments Flow
+
+1. **Upload (`POST /api/v1/chat/attachments`)**: `multipart/form-data` with `conversationId` and `file` (`image/jpeg`, `image/png`, or `image/webp`, `<= 4MB`). Allowed in `DM` and `ROOM` conversations only (`PUBLIC` chat is text-only unless `CHAT_PUBLIC_ATTACHMENTS=true`).
+2. **Server Sanitization**: Magic-byte validation + `sharp` re-encoding to WebP (long side `<= 1920px`, `480px` thumb, strips all EXIF/GPS/XMP/IPTC metadata), stored as `type: "authenticated"` assets in Cloudinary.
+3. **Send Message (`POST /api/v1/chat/messages`)**: Pass `attachmentIds: string[]` (up to `4` per message, optionally with empty `body`). Server embeds `{ "__ihyaaMsg": 1, "text": "...", "attachments": [...] }` JSON inside the AES-256-GCM encrypted `ciphertext` — realtime wire payloads never leak attachment IDs or URLs in plaintext.
+4. **Client Decryption & Rendering**: When decrypting `wire.ciphertext`, parse JSON if `"__ihyaaMsg": 1` is present (otherwise treat raw string as plain text for backward compatibility). Fetch short-lived (10-minute) signed URLs on demand via `GET /api/v1/chat/attachments/<id>/url?variant=thumb|full`.
+
+```bash
+# Example: Upload attachment and send encrypted chat message
+ATT_ID=$(curl -sS -X POST "$BASE_URL/chat/attachments" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -F "conversationId=$CONV_ID" \
+  -F "file=@./photo.jpg" \
+  | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.attachment.id)")
+
+curl -sS -X POST "$BASE_URL/chat/messages" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{\"conversationId\":\"$CONV_ID\",\"body\":\"Check this out\",\"attachmentIds\":[\"$ATT_ID\"]}"
+
+curl -sS "$BASE_URL/chat/attachments/$ATT_ID/url?variant=thumb" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
 
 ---
 
@@ -390,8 +456,11 @@ Complete these steps outside the codebase to connect the production website and 
    - `ANDROID_APP_PACKAGE`: Android `applicationId` (e.g. `ma.ihyaa.app`) for `/.well-known/assetlinks.json`.
    - `ANDROID_SHA256_CERT_FINGERPRINTS`: comma-separated SHA-256 signing fingerprints (Play App Signing + upload/debug cert) for `/.well-known/assetlinks.json`.
    - `APPLE_APP_ID`: `<TEAM_ID>.<BUNDLE_ID>` for `/.well-known/apple-app-site-association`.
-2. **Mobile App Base URL**:
-   - Point release builds to `https://<your-production-domain>/api/v1` and debug builds to your local LAN/tunnel URL.
+   - `EXPO_ACCESS_TOKEN`: optional Expo Push API bearer token for push dispatch (`src/lib/push.ts`).
+   - `CHAT_ATTACHMENTS_ENABLED`: defaults to enabled (`!== "false"`); set `"false"` as global attachment kill-switch.
+   - `CHAT_PUBLIC_ATTACHMENTS`: defaults to `"false"`; public chat remains text-only unless explicitly enabled.
+2. **Backend Base URL**:
+   - Production API base URL: `https://ihyaa.is-cool.dev/api/v1` (local dev: `http://localhost:3000/api/v1`).
 3. **Google Cloud Console**:
    - Create an **Android** OAuth Client ID with your app's `package_name` and Play App Signing **SHA-1** fingerprint (plus your debug SHA-1 for local dev).
    - Create an **iOS** OAuth Client ID with your Xcode **Bundle Identifier**.
