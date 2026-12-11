@@ -213,7 +213,10 @@ export function ChatSidebar({
         : conv.lastMessage.senderName
           ? `${conv.lastMessage.senderName}: `
           : "";
-    return `${prefix}${conv.lastMessage.body}`;
+    const previewText =
+      conv.lastMessage.body ||
+      (conv.lastMessage.hasAttachments ? `📷 ${t("chat.photoPreview")}` : "");
+    return `${prefix}${previewText}`;
   }
 
   return (

@@ -29,6 +29,7 @@ import { ChatTermsGate } from "./chat-terms-gate";
 import {
   type ChatActorInfo,
   type ChatConversationSummary,
+  type ChatMessageAttachmentItem,
   type ChatMessageItem,
   type ChatTab,
   type FriendsDashboardState,
@@ -62,6 +63,8 @@ type QueuedSend = {
   conversationType: string;
   clientId: string;
   body: string;
+  attachmentIds?: string[];
+  attachments?: ChatMessageAttachmentItem[];
   replyToId: string | null;
   attempts: number;
 };
@@ -715,6 +718,7 @@ export function ChatWorkspace({
                       id: incoming!.id,
                       type: incoming!.type,
                       body: incoming!.body,
+                      hasAttachments: Boolean(incoming!.attachments?.length),
                       createdAt: incoming!.createdAt,
                       senderId: incoming!.senderId,
                       senderName: incoming!.sender?.name ?? null,
@@ -740,7 +744,9 @@ export function ChatWorkspace({
             setMessagesByConv((prev) => ({
               ...prev,
               [conversationId]: (prev[conversationId] ?? []).map((m) =>
-                m.id === messageId ? { ...m, deleted: true, body: "" } : m,
+                m.id === messageId
+                  ? { ...m, deleted: true, body: "", attachments: undefined }
+                  : m,
               ),
             }));
             void fetchConversations();
@@ -1023,6 +1029,9 @@ export function ChatWorkspace({
               body: JSON.stringify({
                 conversationId: item.conversationId,
                 body: item.body,
+                ...(item.attachmentIds && item.attachmentIds.length > 0
+                  ? { attachmentIds: item.attachmentIds }
+                  : {}),
                 replyToId: item.replyToId,
                 clientId: item.clientId,
               }),
@@ -1057,6 +1066,7 @@ export function ChatWorkspace({
                           id: saved.id,
                           type: saved.type,
                           body: saved.body,
+                          hasAttachments: Boolean(saved.attachments?.length),
                           createdAt: saved.createdAt,
                           senderId: saved.senderId,
                           senderName: saved.sender?.name ?? null,
@@ -1122,7 +1132,11 @@ export function ChatWorkspace({
     return () => window.removeEventListener("online", onOnline);
   }, [processConversationQueue]);
 
-  async function handleSendMessage(text: string, replyToId: string | null) {
+  async function handleSendMessage(
+    text: string,
+    replyToId: string | null,
+    attachments: ChatMessageAttachmentItem[] = [],
+  ) {
     if (!selectedId) return;
     const convId = selectedId;
     const clientId = makeClientId();
@@ -1159,6 +1173,7 @@ export function ChatWorkspace({
       isAnonymized: false,
       type: "TEXT",
       body: text,
+      ...(attachments.length > 0 ? { attachments } : {}),
       replyTo: replyTarget
         ? {
             id: replyTarget.id,
@@ -1189,6 +1204,9 @@ export function ChatWorkspace({
       conversationType: convType,
       clientId,
       body: text,
+      ...(attachments.length > 0
+        ? { attachmentIds: attachments.map((a) => a.id), attachments }
+        : {}),
       replyToId,
       attempts: 0,
     });
@@ -1214,6 +1232,12 @@ export function ChatWorkspace({
       conversationType: convType,
       clientId,
       body: msg.body,
+      ...(msg.attachments && msg.attachments.length > 0
+        ? {
+            attachmentIds: msg.attachments.map((a) => a.id),
+            attachments: msg.attachments,
+          }
+        : {}),
       replyToId: msg.replyTo?.id ?? null,
       attempts: 0,
     });
