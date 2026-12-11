@@ -363,6 +363,39 @@ export async function updateEventForActor(
   return { success: true as const, event };
 }
 
+export async function toggleEventStatusForActor(
+  actor: EventsActor | null,
+  id: string,
+  field: "isNew" | "bookingOpen",
+  value: boolean,
+) {
+  if (!actor?.id) throw new UnauthorizedError();
+  if (!can(actor.role, "events:update")) throw new ForbiddenError();
+
+  const existing = await prisma.event.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) {
+    return { success: false as const, status: 404, error: "Event not found" };
+  }
+
+  const event = await prisma.event.update({
+    where: { id },
+    data: { [field]: value },
+  });
+
+  await logActivity({
+    actorId: actor.id,
+    action: "event.toggle",
+    targetType: "event",
+    targetId: event.id,
+    details: { field, value },
+  });
+
+  return { success: true as const, event };
+}
+
 export async function deleteEventForActor(
   actor: EventsActor | null,
   id: string,
