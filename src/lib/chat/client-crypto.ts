@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatMessageItem } from "@/components/chat/chat-types";
+import { decodeEncryptedMessagePayload } from "@/lib/chat/message-payload";
 import type { WireEncryptedMessagePayload } from "@/lib/chat/realtime/types";
 
 export interface ConversationKeyEntry {
@@ -212,6 +213,15 @@ export async function decryptWireMessageToDto(
     return null;
   }
 
+  const decodedBody =
+    bodyResult !== null
+      ? decodeEncryptedMessagePayload(bodyResult)
+      : { body: "", attachments: [] };
+  const decodedReply =
+    replyResult !== null
+      ? decodeEncryptedMessagePayload(replyResult)
+      : { body: "", attachments: [] };
+
   return {
     id: wire.id,
     clientId: wire.clientId,
@@ -220,14 +230,17 @@ export async function decryptWireMessageToDto(
     sender: wire.sender,
     isAnonymized: wire.isAnonymized,
     type: wire.type,
-    body: bodyResult ?? "",
+    body: decodedBody.body,
+    ...(decodedBody.attachments.length > 0
+      ? { attachments: decodedBody.attachments }
+      : {}),
     ...(bodyResult === null ? { decryptionFailed: true } : {}),
     replyTo: wire.replyTo
       ? {
           id: wire.replyTo.id,
           senderId: wire.replyTo.isAnonymized ? null : wire.replyTo.senderId,
           senderName: wire.replyTo.isAnonymized ? null : wire.replyTo.senderName,
-          body: replyResult ?? "",
+          body: decodedReply.body,
           ...(replyResult === null ? { decryptionFailed: true } : {}),
           deleted: wire.replyTo.deleted,
         }

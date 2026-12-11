@@ -25,6 +25,7 @@ import {
   Copy,
   ExternalLink,
   Flag,
+  ImagePlus,
   Loader2,
   LogOut,
   MoreHorizontal,
@@ -43,6 +44,11 @@ import {
 } from "lucide-react";
 import { ClickSpark } from "@/components/common/click-spark";
 import { useConfirmDialog } from "@/components/common/confirm-dialog";
+import {
+  PhotoZoom,
+  usePhotoZoom,
+  type PhotoZoomItem,
+} from "@/components/common/photo-zoom";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,10 +60,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/i18n/locale-provider";
+import {
+  isSupportedChatImageFile,
+  prepareChatImageForUpload,
+} from "@/lib/chat/client-image-resize";
 import { parseSafeMessageSegments } from "@/lib/chat/links";
+import { notify } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
+  ChatAttachmentImage,
+  fetchSignedAttachmentUrl,
+} from "./chat-attachment-image";
+import {
   type ChatConversationSummary,
+  type ChatMessageAttachmentItem,
   type ChatMessageItem,
   getRoomAccentStyle,
 } from "./chat-types";
@@ -147,7 +163,11 @@ export function ChatConversationPane({
   showMobileBack: boolean;
   onMobileBack: () => void;
   onLoadOlder: () => void;
-  onSendMessage: (text: string, replyToId: string | null) => Promise<void>;
+  onSendMessage: (
+    text: string,
+    replyToId: string | null,
+    attachments?: ChatMessageAttachmentItem[],
+  ) => Promise<void>;
   onRetryMessage: (msg: ChatMessageItem) => Promise<void>;
   onEditMessage: (messageId: string, body: string) => Promise<boolean>;
   onDeleteMessage: (messageId: string) => Promise<void>;
@@ -186,9 +206,28 @@ export function ChatConversationPane({
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [copyAnnouncement, setCopyAnnouncement] = useState("");
   const [arrivingIds, setArrivingIds] = useState<Set<string>>(() => new Set());
+  const [pendingAttachments, setPendingAttachments] = useState<
+    Array<{
+      localId: string;
+      previewUrl: string;
+      status: "uploading" | "ready" | "error";
+      progress: number;
+      attachment?: ChatMessageAttachmentItem;
+    }>
+  >([]);
+
+  const {
+    zoomState,
+    openZoom,
+    closeZoom,
+    onTriggerPointerDown,
+    onTriggerClick,
+  } = usePhotoZoom();
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadXhrsRef = useRef<Map<string, XMLHttpRequest>>(new Map());
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const prevConvIdRef = useRef<string | null>(null);
   const prevLenRef = useRef(0);
@@ -340,6 +379,10 @@ export function ChatConversationPane({
       if (copyResetTimerRef.current !== null) {
         window.clearTimeout(copyResetTimerRef.current);
       }
+      for (const xhr of uploadXhrsRef.current.values()) {
+        xhr.abort();
+      }
+      uploadXhrsRef.current.clear();
     };
   }, []);
 
@@ -354,10 +397,15 @@ export function ChatConversationPane({
       prevConvIdRef.current = conversation.id;
       heightCacheRef.current.clear();
       el.scrollTop = el.scrollHeight;
+      for (const xhr of uploadXhrsRef.current.values()) {
+        xhr.abort();
+      }
+      uploadXhrsRef.current.clear();
       queueMicrotask(() => {
         setReplyTo(null);
         setEditingId(null);
         setEmojiOpen(false);
+        setPendingAttachments([]);
         setSearchOpen(false);
         setSearchQuery("");
         setActiveMatchIdx(0);
@@ -410,15 +458,166 @@ export function ChatConversationPane({
     setAtBottom(true);
   }
 
+  const hasUploadingAttachment = pendingAttachments.some(
+    (p) => p.status === "uploading",
+  );
+  const readyAttachments = pendingAttachments
+    .filter((p) => p.status === "ready" && p.attachment)
+    .map((p) => ({ ...p.attachment!, previewUrl: p.previewUrl }));
+
+  function removePendingAttachment(localId: string) {
+    const xhr = uploadXhrsRef.current.get(localId);
+    if (xhr) {
+      xhr.abort();
+      uploadXhrsRef.current.delete(localId);
+    }
+    setPendingAttachments((prev) => {
+      const target = prev.find((p) => p.localId === localId);
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return prev.filter((p) => p.localId !== localId);
+    });
+  }
+
+  async function handleFilesSelected(fileList: FileList | null) {
+    if (!fileList || !conversation || conversation.type === "PUBLIC") return;
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    const availableSlots = 4 - pendingAttachments.length;
+    if (availableSlots <= 0) {
+      notify.error(t("chat.attachmentMaxError").replace("{max}", "4"));
+      return;
+    }
+    if (files.length > availableSlots) {
+      notify.error(t("chat.attachmentMaxError").replace("{max}", "4"));
+    }
+
+    const chosen = files.slice(0, availableSlots);
+    const targetConvId = conversation.id;
+
+    for (const rawFile of chosen) {
+      if (!isSupportedChatImageFile(rawFile)) {
+        notify.error(t("chat.attachmentTypeError"));
+        continue;
+      }
+
+      const prepared = await prepareChatImageForUpload(rawFile);
+      if (prepared.size > 4 * 1024 * 1024) {
+        notify.error(t("chat.attachmentSizeError"));
+        continue;
+      }
+
+      const localId = `chip_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const previewUrl = URL.createObjectURL(prepared);
+
+      setPendingAttachments((prev) => [
+        ...prev,
+        { localId, previewUrl, status: "uploading", progress: 0 },
+      ]);
+
+      const formData = new FormData();
+      formData.append("conversationId", targetConvId);
+      formData.append("file", prepared);
+
+      const xhr = new XMLHttpRequest();
+      uploadXhrsRef.current.set(localId, xhr);
+      xhr.open("POST", "/api/chat/attachments");
+      xhr.upload.onprogress = (ev) => {
+        if (!ev.lengthComputable) return;
+        const pct = Math.min(99, Math.max(1, Math.round((ev.loaded / ev.total) * 100)));
+        setPendingAttachments((prev) =>
+          prev.map((p) => (p.localId === localId ? { ...p, progress: pct } : p)),
+        );
+      };
+      xhr.onload = () => {
+        uploadXhrsRef.current.delete(localId);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const parsed = JSON.parse(xhr.responseText) as {
+              attachment?: ChatMessageAttachmentItem;
+            };
+            if (parsed.attachment) {
+              setPendingAttachments((prev) =>
+                prev.map((p) =>
+                  p.localId === localId
+                    ? {
+                        ...p,
+                        status: "ready",
+                        progress: 100,
+                        attachment: parsed.attachment,
+                      }
+                    : p,
+                ),
+              );
+              return;
+            }
+          } catch {
+            // Fall through to error state
+          }
+        }
+        setPendingAttachments((prev) =>
+          prev.map((p) => (p.localId === localId ? { ...p, status: "error" } : p)),
+        );
+        notify.error(t("chat.attachmentUploadError"));
+      };
+      xhr.onerror = () => {
+        uploadXhrsRef.current.delete(localId);
+        setPendingAttachments((prev) =>
+          prev.map((p) => (p.localId === localId ? { ...p, status: "error" } : p)),
+        );
+        notify.error(t("chat.attachmentUploadError"));
+      };
+      xhr.send(formData);
+    }
+  }
+
+  function handleOpenAttachmentZoom(
+    attachment: ChatMessageAttachmentItem,
+    thumbOrPreviewUrl: string,
+    caption: string | undefined,
+    e: React.MouseEvent<HTMLElement>,
+  ) {
+    const baseItem: PhotoZoomItem = {
+      id: attachment.id,
+      src: thumbOrPreviewUrl,
+      alt: caption?.trim() || t("chat.photoPreview"),
+      caption: caption?.trim() || undefined,
+      width: attachment.width,
+      height: attachment.height,
+    };
+    const triggerEl = e.currentTarget;
+    onTriggerClick(baseItem, e);
+
+    if (!attachment.previewUrl) {
+      void fetchSignedAttachmentUrl(attachment.id, "full").then((fullUrl) => {
+        if (fullUrl && fullUrl !== thumbOrPreviewUrl) {
+          openZoom(
+            {
+              ...baseItem,
+              src: fullUrl,
+            },
+            triggerEl,
+          );
+        }
+      });
+    }
+  }
+
   async function submitDraft() {
     const text = draft.trim();
-    if (!text || !conversation) return;
+    if ((!text && readyAttachments.length === 0) || hasUploadingAttachment || !conversation) {
+      return;
+    }
     const replyId = replyTo?.id ?? null;
+    const attachmentsToSend = readyAttachments;
     setDraft("");
     setReplyTo(null);
     setEmojiOpen(false);
+    setPendingAttachments([]);
     setAtBottom(true);
-    await onSendMessage(text, replyId);
+    await onSendMessage(text, replyId, attachmentsToSend);
   }
 
   async function handleDelete(msg: ChatMessageItem) {
@@ -432,8 +631,11 @@ export function ChatConversationPane({
   }
 
   async function handleSaveEdit(messageId: string) {
+    const targetMsg = messages.find((m) => m.id === messageId);
     const trimmed = editingDraft.trim();
-    if (!trimmed) return;
+    if (!trimmed && !(targetMsg?.attachments && targetMsg.attachments.length > 0)) {
+      return;
+    }
     const ok = await onEditMessage(messageId, trimmed);
     if (ok) {
       setEditingId(null);
@@ -1524,8 +1726,35 @@ export function ChatConversationPane({
                                       ? t("chat.deletedMessage")
                                       : msg.replyTo.decryptionFailed
                                         ? t("chat.messageUnavailable")
-                                        : msg.replyTo.body}
+                                        : msg.replyTo.body || `📷 ${t("chat.photoPreview")}`}
                                   </p>
+                                </div>
+                              ) : null}
+
+                              {!msg.deleted &&
+                              !msg.decryptionFailed &&
+                              msg.attachments &&
+                              msg.attachments.length > 0 ? (
+                                <div
+                                  data-testid={`msg-attachments-${msg.id}`}
+                                  className={cn(
+                                    "grid gap-1.5",
+                                    msg.attachments.length > 1
+                                      ? "grid-cols-2"
+                                      : "grid-cols-1",
+                                    msg.body ? "mb-1.5" : "",
+                                  )}
+                                >
+                                  {msg.attachments.map((att) => (
+                                    <ChatAttachmentImage
+                                      key={att.id}
+                                      attachment={att}
+                                      caption={msg.body}
+                                      own={own}
+                                      onTriggerPointerDown={onTriggerPointerDown}
+                                      onOpenZoom={handleOpenAttachmentZoom}
+                                    />
+                                  ))}
                                 </div>
                               ) : null}
 
@@ -1567,7 +1796,7 @@ export function ChatConversationPane({
                                 <p className="italic opacity-75">
                                   {t("chat.messageUnavailable")}
                                 </p>
-                              ) : (
+                              ) : msg.body ? (
                                 <p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                                   {segments.map((seg, i) =>
                                     seg.type === "link" ? (
@@ -1588,7 +1817,7 @@ export function ChatConversationPane({
                                     ),
                                   )}
                                 </p>
-                              )}
+                              ) : null}
 
                               <div
                                 data-testid={`msg-bubble-meta-${msg.id}`}
@@ -1732,7 +1961,7 @@ export function ChatConversationPane({
                     )}
                   </p>
                   <p dir="auto" className="truncate text-muted-foreground">
-                    {replyTo.body}
+                    {replyTo.body || `📷 ${t("chat.photoPreview")}`}
                   </p>
                 </div>
                 <button
@@ -1747,7 +1976,73 @@ export function ChatConversationPane({
               </div>
             ) : null}
 
-            <div className="flex items-end gap-2">
+            {pendingAttachments.length > 0 ? (
+              <div
+                data-testid="chat-attachment-chips"
+                className="mb-2 flex flex-wrap items-center gap-2"
+              >
+                {pendingAttachments.map((chip, idx) => (
+                  <div
+                    key={chip.localId}
+                    data-testid={`chat-attachment-chip-${idx}`}
+                    className={cn(
+                      "relative flex items-center gap-2 rounded-xl border bg-background/80 p-1.5 pe-2",
+                      chip.status === "error"
+                        ? "border-destructive/60"
+                        : "border-border/80",
+                    )}
+                  >
+                    <div className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={chip.previewUrl}
+                        alt={t("chat.photoPreview")}
+                        className={cn(
+                          "size-full object-cover",
+                          chip.status === "uploading" ? "opacity-60" : "",
+                        )}
+                      />
+                      {chip.status === "uploading" ? (
+                        <div className="absolute inset-0 flex items-center justify-center bg-background/60 text-[10px] font-bold text-foreground">
+                          {chip.progress}%
+                        </div>
+                      ) : null}
+                    </div>
+                    {chip.status === "uploading" ? (
+                      <div className="w-16">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full bg-primary transition-all"
+                            style={{ width: `${chip.progress}%` }}
+                          />
+                        </div>
+                        <p className="mt-1 truncate text-[10px] text-muted-foreground">
+                          {t("chat.attachmentUploading").replace(
+                            "{percent}",
+                            String(chip.progress),
+                          )}
+                        </p>
+                      </div>
+                    ) : chip.status === "error" ? (
+                      <span className="max-w-20 truncate text-[11px] font-medium text-destructive">
+                        {t("chat.attachmentUploadError")}
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      data-testid={`chat-attachment-remove-${idx}`}
+                      onClick={() => removePendingAttachment(chip.localId)}
+                      aria-label={t("chat.attachmentRemove")}
+                      className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="flex items-end gap-1.5 sm:gap-2">
               <Button
                 type="button"
                 variant="ghost"
@@ -1763,6 +2058,36 @@ export function ChatConversationPane({
               >
                 <Smile className="size-5" />
               </Button>
+
+              {!isPublic ? (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    data-testid="chat-attach-input"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleFilesSelected(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    data-testid="chat-attach-btn"
+                    disabled={pendingAttachments.length >= 4}
+                    onClick={() => fileInputRef.current?.click()}
+                    aria-label={t("chat.attachImageLabel")}
+                    title={t("chat.attachImageLabel")}
+                    className="size-11 shrink-0 rounded-xl text-muted-foreground hover:text-foreground"
+                  >
+                    <ImagePlus className="size-5" />
+                  </Button>
+                </>
+              ) : null}
 
               <textarea
                 ref={textareaRef}
@@ -1790,7 +2115,10 @@ export function ChatConversationPane({
                   type="button"
                   size="icon"
                   data-testid="chat-send-btn"
-                  disabled={draft.trim().length === 0}
+                  disabled={
+                    hasUploadingAttachment ||
+                    (draft.trim().length === 0 && readyAttachments.length === 0)
+                  }
                   onClick={() => void submitDraft()}
                   aria-label={t("chat.sendLabel")}
                   className="size-11 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
@@ -1809,6 +2137,8 @@ export function ChatConversationPane({
           </>
         )}
       </footer>
+
+      <PhotoZoom zoomState={zoomState} onClose={closeZoom} />
     </section>
   );
 }

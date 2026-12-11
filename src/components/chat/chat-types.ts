@@ -1,3 +1,5 @@
+import type { ChatAttachmentMeta } from "@/lib/chat/message-payload";
+
 export type ChatTab = "friends" | "rooms";
 
 export type RoomAccentToken = "main" | "brass" | "gold" | "sage";
@@ -43,10 +45,15 @@ export interface ChatConversationSummary {
     senderName: string | null;
     type: "TEXT" | "ROOM_INVITE" | "SYSTEM";
     body: string;
+    hasAttachments?: boolean;
     decryptionFailed?: boolean;
     createdAt: string;
     deleted: boolean;
   } | null;
+}
+
+export interface ChatMessageAttachmentItem extends ChatAttachmentMeta {
+  previewUrl?: string;
 }
 
 export interface ChatMessageItem {
@@ -63,6 +70,7 @@ export interface ChatMessageItem {
   isAnonymized: boolean;
   type: "TEXT" | "ROOM_INVITE" | "SYSTEM";
   body: string;
+  attachments?: ChatMessageAttachmentItem[];
   decryptionFailed?: boolean;
   replyTo: {
     id: string;
