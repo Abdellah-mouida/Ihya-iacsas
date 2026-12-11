@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canonicalPairKey } from "@/lib/chat/friends";
 import { userChannel } from "@/lib/chat/realtime";
+import { dispatchNotificationPush, scheduleBackgroundPush } from "@/lib/push";
 import { publishChange } from "@/lib/realtime/publish";
 import {
   getNotificationDefinition,
@@ -182,8 +183,12 @@ export async function notify(
     return await notifyWithDeps(
       {
         db,
-        publish: async (_uid, row) => {
+        publish: async (uid, row) => {
           await publishNotificationRealtime(row);
+          const dto = toNotificationDTO(row);
+          scheduleBackgroundPush(async () => {
+            await dispatchNotificationPush(uid, dto);
+          });
         },
       },
       userId,

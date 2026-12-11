@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { dispatchChatMessagePush, scheduleBackgroundPush } from "@/lib/push";
 import { checkRateLimit, checkTokenBucket } from "@/lib/rate-limit";
 import {
   ChatEncryptionError,
@@ -1460,6 +1461,18 @@ export async function sendMessage(params: {
       params.userId,
       createdRow.createdAt.toISOString(),
     );
+  } else {
+    scheduleBackgroundPush(async () => {
+      await dispatchChatMessagePush({
+        conversationId: params.conversationId,
+        conversationType: access.conversationType!,
+        conversationName: access.conversationName ?? null,
+        messageId: createdRow.id,
+        senderId: params.userId,
+        senderName: createdRow.sender?.name ?? null,
+        hasAttachments: false,
+      });
+    });
   }
 
   return { message: serializeMessage(createdRow), deduplicated: false };
