@@ -372,6 +372,7 @@ export function ChatConversationPane({
   }, [conversation, loadingMessages, loadingOlder, messages]);
 
   useEffect(() => {
+    const uploadXhrs = uploadXhrsRef.current;
     return () => {
       if (longPressTimerRef.current !== null) {
         window.clearTimeout(longPressTimerRef.current);
@@ -379,10 +380,10 @@ export function ChatConversationPane({
       if (copyResetTimerRef.current !== null) {
         window.clearTimeout(copyResetTimerRef.current);
       }
-      for (const xhr of uploadXhrsRef.current.values()) {
+      for (const xhr of uploadXhrs.values()) {
         xhr.abort();
       }
-      uploadXhrsRef.current.clear();
+      uploadXhrs.clear();
     };
   }, []);
 
