@@ -1,7 +1,10 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { deleteAuthenticatedCloudinaryAssets } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
+import { scheduleBackgroundPush } from "@/lib/push";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { collectAttachmentPublicIdsForConversations } from "./attachments";
 import { encryptMessage, loadKeyringFromEnv } from "./crypto-core";
 import {
   areFriends,
@@ -491,6 +494,22 @@ export async function removeRoomMember(
     throw new ChatServiceError("Owner cannot remove self; leave or transfer ownership", 400, "CANNOT_REMOVE_SELF");
   }
 
+  const unattachedToDrop = await prisma.messageAttachment.findMany({
+    where: { conversationId: roomId, uploaderId: targetUserId, messageId: null },
+    select: { id: true, cloudinaryPublicId: true, thumbPublicId: true },
+  });
+  if (unattachedToDrop.length > 0) {
+    await prisma.messageAttachment.deleteMany({
+      where: { id: { in: unattachedToDrop.map((a) => a.id) } },
+    });
+    const publicIds = unattachedToDrop.flatMap((a) =>
+      [a.cloudinaryPublicId, a.thumbPublicId].filter((v): v is string => Boolean(v)),
+    );
+    scheduleBackgroundPush(async () => {
+      await deleteAuthenticatedCloudinaryAssets(publicIds);
+    });
+  }
+
   const { keyEpoch } = await prisma.$transaction(async (tx) => {
     const result = await tx.conversationMember.updateMany({
       where: { conversationId: roomId, userId: targetUserId, leftAt: null },
@@ -610,7 +629,15 @@ export async function leaveRoom(userId: string, roomId: string): Promise<{ delet
         "OWNER_MUST_TRANSFER",
       );
     }
+    const roomAttachmentIds = await collectAttachmentPublicIdsForConversations([
+      roomId,
+    ]);
     await prisma.conversation.delete({ where: { id: roomId } });
+    if (roomAttachmentIds.length > 0) {
+      scheduleBackgroundPush(async () => {
+        await deleteAuthenticatedCloudinaryAssets(roomAttachmentIds);
+      });
+    }
     const transport = getRealtimeTransport();
     await transport.publish(userChannel(userId), {
       type: "member.changed",
@@ -672,7 +699,15 @@ export async function deleteRoom(ownerId: string, roomId: string): Promise<void>
     select: { userId: true },
   });
 
+  const roomAttachmentIds = await collectAttachmentPublicIdsForConversations([
+    roomId,
+  ]);
   await prisma.conversation.delete({ where: { id: roomId } });
+  if (roomAttachmentIds.length > 0) {
+    scheduleBackgroundPush(async () => {
+      await deleteAuthenticatedCloudinaryAssets(roomAttachmentIds);
+    });
+  }
 
   const transport = getRealtimeTransport();
   await Promise.all(
