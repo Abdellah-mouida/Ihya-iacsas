@@ -851,6 +851,50 @@ export async function listAdminUsersForActor(
   };
 }
 
+export async function getAdminUserDetailForActor(
+  actor: UsersActor | null,
+  userId: string,
+) {
+  if (!actor?.id) throw new UnauthorizedError();
+  if (!can(actor.role, "users:view")) throw new ForbiddenError();
+
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      emailVerified: true,
+      image: true,
+      coverImage: true,
+      role: true,
+      city: true,
+      age: true,
+      locale: true,
+      theme: true,
+      bio: true,
+      studyLevel: true,
+      institution: true,
+      interests: true,
+      skills: true,
+      languages: true,
+      volunteerAreas: true,
+      onboardingCompletedAt: true,
+      termsAcceptedAt: true,
+      chatTermsAcceptedAt: true,
+      chatBannedAt: true,
+      chatBannedReason: true,
+      chatPublicTimeoutUntil: true,
+      lastLoginAt: true,
+      lastActiveAt: true,
+      createdAt: true,
+      updatedAt: true,
+      accounts: { select: { provider: true } },
+      _count: { select: { bookings: true, auditLogs: true } },
+    },
+  });
+}
+
 export async function updateUserRoleForActor(
   actor: UsersActor | null,
   params: { userId: string; newRole: Role; reason?: string },
