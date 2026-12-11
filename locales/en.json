@@ -1247,6 +1247,12 @@
         "title": "New chat report",
         "body": "{actorName} reported a message for moderation review."
       }
+    },
+    "push": {
+      "fallbackTitle": "Ihyaa Program",
+      "newMessage": "New message from {senderName}",
+      "newMessageCount": "{count} new messages from {senderName}",
+      "sentPhoto": "{senderName} sent a photo"
     }
   },
   "seo": {

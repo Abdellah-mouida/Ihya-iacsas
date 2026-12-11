@@ -1247,6 +1247,12 @@
         "title": "بلاغ دردشة جديد",
         "body": "قام {actorName} بالإبلاغ عن رسالة لمراجعتها."
       }
+    },
+    "push": {
+      "fallbackTitle": "برنامج إحياء",
+      "newMessage": "رسالة جديدة من {senderName}",
+      "newMessageCount": "{count} رسائل جديدة من {senderName}",
+      "sentPhoto": "أرسل {senderName} صورة"
     }
   },
   "seo": {
