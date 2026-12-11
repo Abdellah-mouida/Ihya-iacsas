@@ -1,6 +1,6 @@
 # ROUTEING.md — Ihyaa Program (`dev` Branch)
 
-Complete, code-verified routing, API, Server Action, middleware, and external integration reference for the **`dev`** branch of the Ihyaa Program web platform (`Next.js 16.3.2` App Router, React 19, NextAuth v5, Prisma 6 + PostgreSQL/Neon).
+Complete, code-verified routing, API, Server Action, middleware, and external integration reference for the **`dev`** branch of the Ihyaa Program web platform (`Next.js 16.4.6` App Router, React 19, NextAuth v5, Prisma 6 + PostgreSQL/Neon).
 
 ---
 
@@ -106,6 +106,8 @@ All mutating routes below require a valid NextAuth cookie session and pass the m
 | `GET`, `PATCH` | `/api/notifications` | Authenticated | List notifications & mark all read |
 | `GET` | `/api/notifications/summary` | Authenticated | Unread notification summary count |
 | `GET`, `PATCH` | `/api/notifications/[id]` | Authenticated (owner) | Read/mark single notification read |
+| `POST` | `/api/chat/attachments` | Authenticated + chat terms | Upload & sanitize DM/room image attachment (magic bytes + `sharp` WebP + EXIF strip -> authenticated Cloudinary) |
+| `GET` | `/api/chat/attachments/[id]/url` | Authenticated + conversation member | Issue 10-minute signed Cloudinary URL (`?variant=thumb\|full`) |
 | `POST` | `/api/chat/terms` | Authenticated | Accept chat terms |
 | `GET` | `/api/chat/unread` | Authenticated + chat terms | Unread message & friend request badge counts |
 | `GET`, `POST` | `/api/chat/friends` | Authenticated + chat terms | Friends dashboard & friend/block actions |
@@ -138,6 +140,7 @@ All mutating routes below require a valid NextAuth cookie session and pass the m
 | `PATCH` | `/api/admin/moderation/settings` | `chat:moderate` | Toggle global chat enabled/disabled |
 | `PATCH` | `/api/admin/moderation/reports/[id]` | `chat:moderate` | Resolve/dismiss chat report |
 | `DELETE` | `/api/admin/moderation/messages/[id]` | `chat:moderate` | Moderate-delete public chat message |
+| `DELETE` | `/api/admin/moderation/attachments/[id]` | `chat:moderate` | Moderate-delete chat attachment & purge Cloudinary assets |
 | `POST` | `/api/admin/moderation/users/[id]/ban` | `chat:moderate` | Ban/unban user from chat |
 | `POST` | `/api/admin/moderation/users/[id]/timeout` | `chat:moderate` | Timeout user from public chat |
 
@@ -187,7 +190,7 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
   - `X-Device-Name`, `X-Client-Platform` (optional device metadata on login/refresh; also parsed from JSON body `deviceName` / `platform`)
   - `X-Realtime-Token` (allowed in CORS for SSE stream subscriptions)
 
-### 6.2 Complete `/api/v1/*` Endpoint Table (76 Routes)
+### 6.2 Complete `/api/v1/*` Endpoint Table (99 Routes)
 
 #### A. Auth & Sessions (12 routes)
 
@@ -219,19 +222,20 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
 | `GET`, `OPTIONS` | `/api/v1/users/[id]` | Bearer (or optional viewer) | Public profile DTO respecting `profileVisibility` |
 | `POST`, `OPTIONS` | `/api/v1/upload` | Bearer | Upload validated image (`multipart/form-data`); returns `{ url, publicId, uploadProof }` |
 
-#### C. Events & Bookings (7 routes)
+#### C. Events & Bookings (8 routes)
 
 | Method(s) | Endpoint | Auth / Permission | Purpose |
 |---|---|---|---|
 | `GET`, `POST`, `OPTIONS` | `/api/v1/events` | `GET`: Public; `POST`: `events:create` | List public events or create event |
 | `GET`, `PATCH`, `DELETE`, `OPTIONS` | `/api/v1/events/[id]` | `GET`: Public; `PATCH`: `events:update`; `DELETE`: `events:delete` | Get event by id/slug, update, or delete |
+| `POST`, `OPTIONS` | `/api/v1/events/[id]/toggle` | `events:update` | Toggle `isNew` or `bookingOpen` on event |
 | `GET`, `POST`, `OPTIONS` | `/api/v1/bookings` | `GET`: Bearer (`?scope=admin` requires `bookings:view`); `POST`: Bearer + onboarding | List own/admin bookings or create booking (`FOR UPDATE` capacity + waitlist) |
 | `GET`, `DELETE`, `OPTIONS` | `/api/v1/bookings/[id]` | Owner or `bookings:view` / `bookings:manage` | Inspect or cancel/delete booking (auto-promotes next waitlisted booking) |
 | `POST`, `OPTIONS` | `/api/v1/bookings/[id]/approve` | `bookings:manage` | Approve pending/waitlisted booking |
 | `POST`, `OPTIONS` | `/api/v1/bookings/[id]/reject` | `bookings:manage` | Reject booking & promote waitlist if seat freed |
 | `POST`, `OPTIONS` | `/api/v1/bookings/[id]/promote` | `bookings:manage` | Manually promote waitlisted booking |
 
-#### D. Public Content, Notifications & Admin (13 routes)
+#### D. Public Content, Notifications & Admin (35 routes)
 
 | Method(s) | Endpoint | Auth / Permission | Purpose |
 |---|---|---|---|
@@ -242,17 +246,36 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
 | `GET`, `OPTIONS` | `/api/v1/gallery/albums/[slug]` | Public (`120/60s` IP limit) | Published album details + cursor-paginated photos ordered by position |
 | `GET`, `OPTIONS` | `/api/v1/carousel` | Public | Active carousel slides (`listCarouselPostsService(true)`) |
 | `GET`, `OPTIONS` | `/api/v1/branches` | Public | Active branches |
+| `GET`, `OPTIONS` | `/api/v1/geo/morocco` | Public | Moroccan regions, provinces, and cities dataset |
+| `GET`, `OPTIONS` | `/api/v1/themes` | Public | Active theme definitions |
 | `GET`, `PATCH`, `OPTIONS` | `/api/v1/notifications` | Bearer | List notifications / mark all read |
 | `GET`, `OPTIONS` | `/api/v1/notifications/summary` | Bearer | Unread notification count |
 | `PATCH`, `DELETE`, `OPTIONS` | `/api/v1/notifications/[id]` | Bearer (owner) | Mark notification read or delete |
+| `POST`, `OPTIONS` | `/api/v1/notifications/[id]/respond` | Bearer + chat terms | Accept or decline friend request notification |
+| `POST`, `DELETE`, `OPTIONS` | `/api/v1/notifications/push-tokens` | Bearer | Register or unregister Expo push device token (`PushDevice`) |
 | `GET`, `OPTIONS` | `/api/v1/dashboard/stats` | `dashboard:stats` (`ADMIN` only) | Admin dashboard metrics + minimal recent bookings (`{ stats, recentBookings }`) |
 | `GET`, `OPTIONS` | `/api/v1/admin/users` | `users:view` (`ADMIN`) | Paginated user list + role counts |
-| `PATCH`, `OPTIONS` | `/api/v1/admin/users/[id]/role` | `users:manage_roles` (`ADMIN`) | Change user role (revokes `ApiSession`s) |
-| `DELETE`, `OPTIONS` | `/api/v1/admin/users/[id]` | `users:delete` (`ADMIN`) | Delete or anonymize user (blocks self/last-admin) |
+| `GET`, `DELETE`, `OPTIONS` | `/api/v1/admin/users/[id]` | `users:view` / `users:delete` (`ADMIN`) | Inspect user detail or delete/anonymize user |
+| `PATCH`, `OPTIONS` | `/api/v1/admin/users/[id]/role` | `users:manage_roles` (`ADMIN`) | Change user role (revokes `ApiSession` + `PushDevice`s) |
+| `GET`, `OPTIONS` | `/api/v1/admin/users/[id]/activity` | `audit:view` (`ADMIN`) | Cursor-paginated user audit activity logs |
+| `GET`, `OPTIONS` | `/api/v1/admin/logs` | `audit:view` (`ADMIN`) | Cursor-paginated platform audit logs (`query`, `action`, `from`, `to`) |
 | `GET`, `OPTIONS` | `/api/v1/admin/contacts` | `contacts:view` | List contact messages |
 | `DELETE`, `OPTIONS` | `/api/v1/admin/contacts/[id]` | `contacts:manage` | Delete contact message |
+| `GET`, `OPTIONS` | `/api/v1/admin/bookings/export` | `bookings:export` (`ADMIN`) | Export formula-safe CSV of bookings (`?eventId=&status=`) |
+| `POST`, `OPTIONS` | `/api/v1/admin/translate` | `gallery:manage` | Rate-limited AR/EN translation helper |
+| `GET`, `POST`, `OPTIONS` | `/api/v1/admin/branches` | `branches:manage` | List or idempotently create branch |
+| `GET`, `PATCH`, `DELETE`, `OPTIONS` | `/api/v1/admin/branches/[id]` | `branches:manage` | Inspect, update/toggle, or delete branch |
+| `POST`, `OPTIONS` | `/api/v1/admin/branches/suggest-region` | `branches:manage` | Infer Moroccan region from coordinates |
+| `GET`, `POST`, `OPTIONS` | `/api/v1/admin/gallery/photos` | `gallery:manage` | List or upload/create gallery photo |
+| `PATCH`, `DELETE`, `OPTIONS` | `/api/v1/admin/gallery/photos/[id]` | `ADMIN` only | Update or delete gallery photo (cleans Cloudinary) |
+| `GET`, `POST`, `OPTIONS` | `/api/v1/admin/gallery/albums` | `albums:manage` | List admin albums (incl. drafts) or create album |
+| `GET`, `PATCH`, `DELETE`, `OPTIONS` | `/api/v1/admin/gallery/albums/[id]` | `albums:manage` | Inspect, update, or delete album |
+| `PUT`, `OPTIONS` | `/api/v1/admin/gallery/albums/[id]/photos` | `albums:manage` | Replace/reorder album photo IDs |
+| `GET`, `POST`, `OPTIONS` | `/api/v1/admin/carousel` | `carousel:manage` | List or create carousel slide |
+| `PATCH`, `DELETE`, `OPTIONS` | `/api/v1/admin/carousel/[id]` | `carousel:manage` | Update/toggle or delete carousel slide |
+| `POST`, `OPTIONS` | `/api/v1/admin/carousel/reorder` | `carousel:manage` | Reorder carousel slides by ordered IDs |
 
-#### E. Chat, Rooms, Realtime & Moderation (33 routes)
+#### E. Chat, Rooms, Attachments, Realtime & Moderation (36 routes)
 
 | Method(s) | Endpoint | Auth / Permission | Purpose |
 |---|---|---|---|
@@ -265,8 +288,10 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
 | `POST`, `OPTIONS` | `/api/v1/chat/conversations/[id]/delivered` | Bearer + member | Record monotonic delivery ack (`lastDeliveredAt`) & publish `delivered` event |
 | `POST`, `OPTIONS` | `/api/v1/chat/conversations/[id]/read` | Bearer + member | Mark conversation read |
 | `PATCH`, `OPTIONS` | `/api/v1/chat/conversations/[id]/mute` | Bearer + member | Mute/unmute conversation |
-| `GET`, `POST`, `OPTIONS` | `/api/v1/chat/messages` | Bearer + member | List messages (`?wire=1` for client E2EE ciphertext) or send encrypted message |
+| `GET`, `POST`, `OPTIONS` | `/api/v1/chat/messages` | Bearer + member | List messages (`?wire=1` for client E2EE ciphertext) or send encrypted message (with optional `attachmentIds`) |
 | `GET`, `PATCH`, `DELETE`, `OPTIONS` | `/api/v1/chat/messages/[id]` | Bearer + member/author | Get, edit, or delete message |
+| `POST`, `OPTIONS` | `/api/v1/chat/attachments` | Bearer + member | Upload & sanitize DM/room image attachment (`<=4MB`, EXIF-stripped WebP -> authenticated Cloudinary) |
+| `GET`, `OPTIONS` | `/api/v1/chat/attachments/[id]/url` | Bearer + member | Issue 10-minute signed Cloudinary URL (`?variant=thumb\|full`) |
 | `POST`, `OPTIONS` | `/api/v1/chat/reports` | Bearer + chat terms | Report chat message |
 | `POST`, `OPTIONS` | `/api/v1/chat/rooms` | Bearer + chat terms | Create group chat room |
 | `GET`, `PATCH`, `DELETE`, `OPTIONS` | `/api/v1/chat/rooms/[id]` | Bearer + member/owner | Room details, update settings, delete room |
@@ -287,6 +312,7 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
 | `PATCH`, `OPTIONS` | `/api/v1/admin/moderation/settings` | `chat:moderate` | Enable/disable global chat |
 | `PATCH`, `OPTIONS` | `/api/v1/admin/moderation/reports/[id]` | `chat:moderate` | Resolve/dismiss report |
 | `DELETE`, `OPTIONS` | `/api/v1/admin/moderation/messages/[id]` | `chat:moderate` | Moderate-delete public message |
+| `DELETE`, `OPTIONS` | `/api/v1/admin/moderation/attachments/[id]` | `chat:moderate` | Moderate-delete chat attachment & purge Cloudinary assets |
 | `POST`, `OPTIONS` | `/api/v1/admin/moderation/users/[id]/ban` | `chat:moderate` | Ban/unban user from chat |
 | `POST`, `OPTIONS` | `/api/v1/admin/moderation/users/[id]/timeout` | `chat:moderate` | Timeout user from public chat |
 
@@ -352,6 +378,9 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `TRUST_PROXY_HEADERS` | Behind reverse proxy | Set `"true"` only behind trusted reverse proxy (`VERCEL=1` auto-enables); optional `TRUSTED_PROXY_IPS` |
 | `AUTH_GOOGLE_ID` | If Google OAuth used | Web OAuth client ID accepted by `/api/v1/auth/google` |
 | `AUTH_GOOGLE_MOBILE_IDS` | Optional | Comma-separated iOS/Android Google OAuth client IDs accepted by `/api/v1/auth/google` |
+| `EXPO_ACCESS_TOKEN` | Optional | Expo Push API bearer token (high throughput / enhanced push security) |
+| `CHAT_ATTACHMENTS_ENABLED` | Optional (default `true`) | Global kill-switch (`"false"` disables `/api/{v1/,}chat/attachments*`) |
+| `CHAT_PUBLIC_ATTACHMENTS` | Optional (default `false`) | Set `"true"` to allow attachments in `PUBLIC` chat (DMs/rooms only by default) |
 
 ---
 
@@ -402,6 +431,8 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `GET/PATCH` | `/api/notifications` | Internal API | Session + CSRF | Authenticated (`!mustChangePassword`) | List / mark notifications read |
 | `GET` | `/api/notifications/summary` | Internal API | Session | Authenticated (`!mustChangePassword`) | Unread notifications count |
 | `GET/PATCH` | `/api/notifications/[id]` | Internal API | Session + CSRF | Owner (`!mustChangePassword`) | Single notification read |
+| `POST` | `/api/chat/attachments` | Internal API | Session + CSRF | Authenticated + chat terms | Upload DM/room chat image attachment |
+| `GET` | `/api/chat/attachments/[id]/url` | Internal API | Session | Conversation member + chat terms | Issue 10m signed attachment URL |
 | `POST` | `/api/chat/terms` | Internal API | Session + CSRF | Authenticated (`!mustChangePassword`, not banned) | Accept chat terms |
 | `GET` | `/api/chat/unread` | Internal API | Session | Authenticated + chat terms | Unread chat/friend counts |
 | `GET/POST` | `/api/chat/friends` | Internal API | Session + CSRF | Authenticated + chat terms | Friends & blocks |
@@ -434,6 +465,7 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `PATCH` | `/api/admin/moderation/settings` | Internal API | Session + CSRF | `chat:moderate` (`!mustChangePassword`) | Toggle global chat |
 | `PATCH` | `/api/admin/moderation/reports/[id]` | Internal API | Session + CSRF | `chat:moderate` (`!mustChangePassword`) | Resolve/dismiss report |
 | `DELETE` | `/api/admin/moderation/messages/[id]` | Internal API | Session + CSRF | `chat:moderate` (`!mustChangePassword`) | Moderate-delete message |
+| `DELETE` | `/api/admin/moderation/attachments/[id]` | Internal API | Session + CSRF | `chat:moderate` (`!mustChangePassword`) | Moderate-delete chat attachment |
 | `POST` | `/api/admin/moderation/users/[id]/ban` | Internal API | Session + CSRF | `chat:moderate` (`!mustChangePassword`) | Ban/unban chat user |
 | `POST` | `/api/admin/moderation/users/[id]/timeout` | Internal API | Session + CSRF | `chat:moderate` (`!mustChangePassword`) | Timeout chat user |
 | `POST` | `/api/v1/auth/register` | REST v1 | Public | None (rate-limited) | Register `USER` + send OTP |
@@ -458,6 +490,7 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `POST` | `/api/v1/upload` | REST v1 | Bearer (`full`) | Authenticated (`20/3600s`) | Upload image + HMAC proof |
 | `GET/POST` | `/api/v1/events` | REST v1 | `GET`: Public; `POST`: Bearer (`full`) | `POST`: `events:create` | List/create events |
 | `GET/PATCH/DELETE` | `/api/v1/events/[id]` | REST v1 | `GET`: Public; `PATCH/DELETE`: Bearer (`full`) | `events:update` / `events:delete` | Get/update/delete event |
+| `POST` | `/api/v1/events/[id]/toggle` | REST v1 | Bearer (`full`) | `events:update` | Toggle `isNew` / `bookingOpen` |
 | `GET/POST` | `/api/v1/bookings` | REST v1 | Bearer (`full`) | Self (`?scope=admin`: `bookings:view`; `POST`: onboarded) | List/create bookings |
 | `GET/DELETE` | `/api/v1/bookings/[id]` | REST v1 | Bearer (`full`) | Owner or `bookings:view` / `bookings:manage` | Inspect/cancel booking |
 | `POST` | `/api/v1/bookings/[id]/approve` | REST v1 | Bearer (`full`) | `bookings:manage` | Approve booking |
@@ -470,15 +503,34 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `GET` | `/api/v1/gallery/albums/[slug]` | REST v1 | Public | None | Album detail & cursor-paginated photos |
 | `GET` | `/api/v1/carousel` | REST v1 | Public | None | List active carousel slides |
 | `GET` | `/api/v1/branches` | REST v1 | Public | None | List active branches |
+| `GET` | `/api/v1/geo/morocco` | REST v1 | Public | None | Moroccan regions, provinces, and cities |
+| `GET` | `/api/v1/themes` | REST v1 | Public | None | Active theme definitions |
 | `GET/PATCH` | `/api/v1/notifications` | REST v1 | Bearer (`full`) | Self | List/mark all read |
 | `GET` | `/api/v1/notifications/summary` | REST v1 | Bearer (`full`) | Self | Unread count |
 | `PATCH/DELETE` | `/api/v1/notifications/[id]` | REST v1 | Bearer (`full`) | Owner | Read/delete notification |
+| `POST` | `/api/v1/notifications/[id]/respond` | REST v1 | Bearer (`full`) | Chat enabled + terms | Accept/decline friend request notification |
+| `POST/DELETE` | `/api/v1/notifications/push-tokens` | REST v1 | Bearer (`full`) | Self | Register/unregister Expo push device |
 | `GET` | `/api/v1/dashboard/stats` | REST v1 | Bearer (`full`) | `dashboard:stats` (`ADMIN` only) | Dashboard metrics + recent bookings |
 | `GET` | `/api/v1/admin/users` | REST v1 | Bearer (`full`) | `users:view` (`ADMIN`) | List users |
+| `GET/DELETE` | `/api/v1/admin/users/[id]` | REST v1 | Bearer (`full`) | `users:view` / `users:delete` (`ADMIN`) | Inspect or delete/anonymize user |
 | `PATCH` | `/api/v1/admin/users/[id]/role` | REST v1 | Bearer (`full`) | `users:manage_roles` (`ADMIN`) | Update user role |
-| `DELETE` | `/api/v1/admin/users/[id]` | REST v1 | Bearer (`full`) | `users:delete` (`ADMIN`) | Delete/anonymize user |
+| `GET` | `/api/v1/admin/users/[id]/activity` | REST v1 | Bearer (`full`) | `audit:view` (`ADMIN`) | User audit activity logs |
+| `GET` | `/api/v1/admin/logs` | REST v1 | Bearer (`full`) | `audit:view` (`ADMIN`) | Platform audit logs |
 | `GET` | `/api/v1/admin/contacts` | REST v1 | Bearer (`full`) | `contacts:view` | List contact messages |
 | `DELETE` | `/api/v1/admin/contacts/[id]` | REST v1 | Bearer (`full`) | `contacts:manage` | Delete contact message |
+| `GET` | `/api/v1/admin/bookings/export` | REST v1 | Bearer (`full`) | `bookings:export` (`ADMIN`) | Export bookings CSV |
+| `POST` | `/api/v1/admin/translate` | REST v1 | Bearer (`full`) | `gallery:manage` | AR/EN translation helper |
+| `GET/POST` | `/api/v1/admin/branches` | REST v1 | Bearer (`full`) | `branches:manage` | List/create branches |
+| `GET/PATCH/DELETE` | `/api/v1/admin/branches/[id]` | REST v1 | Bearer (`full`) | `branches:manage` | Inspect/update/delete branch |
+| `POST` | `/api/v1/admin/branches/suggest-region` | REST v1 | Bearer (`full`) | `branches:manage` | Infer Moroccan region from coordinates |
+| `GET/POST` | `/api/v1/admin/gallery/photos` | REST v1 | Bearer (`full`) | `gallery:manage` | List/upload gallery photos |
+| `PATCH/DELETE` | `/api/v1/admin/gallery/photos/[id]` | REST v1 | Bearer (`full`) | `ADMIN` only | Update/delete gallery photo |
+| `GET/POST` | `/api/v1/admin/gallery/albums` | REST v1 | Bearer (`full`) | `albums:manage` | List/create albums |
+| `GET/PATCH/DELETE` | `/api/v1/admin/gallery/albums/[id]` | REST v1 | Bearer (`full`) | `albums:manage` | Inspect/update/delete album |
+| `PUT` | `/api/v1/admin/gallery/albums/[id]/photos` | REST v1 | Bearer (`full`) | `albums:manage` | Set album photo IDs & order |
+| `GET/POST` | `/api/v1/admin/carousel` | REST v1 | Bearer (`full`) | `carousel:manage` | List/create carousel slides |
+| `PATCH/DELETE` | `/api/v1/admin/carousel/[id]` | REST v1 | Bearer (`full`) | `carousel:manage` | Update/delete carousel slide |
+| `POST` | `/api/v1/admin/carousel/reorder` | REST v1 | Bearer (`full`) | `carousel:manage` | Reorder carousel slides |
 | `POST` | `/api/v1/chat/terms` | REST v1 | Bearer (`full`) | Not chat-banned | Accept chat terms |
 | `GET` | `/api/v1/chat/unread` | REST v1 | Bearer (`full`) | Chat enabled + terms | Unread chat/friend counts |
 | `GET/POST` | `/api/v1/chat/friends` | REST v1 | Bearer (`full`) | Chat enabled + terms | Friends & blocks |
@@ -490,6 +542,8 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `PATCH` | `/api/v1/chat/conversations/[id]/mute` | REST v1 | Bearer (`full`) | Conversation member + terms | Mute/unmute conversation |
 | `GET/POST` | `/api/v1/chat/messages` | REST v1 | Bearer (`full`) | Conversation member + terms | Read/send messages |
 | `GET/PATCH/DELETE` | `/api/v1/chat/messages/[id]` | REST v1 | Bearer (`full`) | Member / author + terms | Read/edit/delete message |
+| `POST` | `/api/v1/chat/attachments` | REST v1 | Bearer (`full`) | Conversation member + terms | Upload DM/room image attachment |
+| `GET` | `/api/v1/chat/attachments/[id]/url` | REST v1 | Bearer (`full`) | Conversation member + terms | Issue 10m signed attachment URL |
 | `POST` | `/api/v1/chat/reports` | REST v1 | Bearer (`full`) | Chat enabled + terms | Report message |
 | `POST` | `/api/v1/chat/rooms` | REST v1 | Bearer (`full`) | Chat enabled + terms | Create room |
 | `GET/PATCH/DELETE` | `/api/v1/chat/rooms/[id]` | REST v1 | Bearer (`full`) | Member / room owner | Room details/settings/delete |
@@ -510,6 +564,7 @@ curl -sS -X POST "$BASE_URL/api/v1/auth/change-password" \
 | `PATCH` | `/api/v1/admin/moderation/settings` | REST v1 | Bearer (`full`) | `chat:moderate` | Toggle global chat |
 | `PATCH` | `/api/v1/admin/moderation/reports/[id]` | REST v1 | Bearer (`full`) | `chat:moderate` | Resolve/dismiss report |
 | `DELETE` | `/api/v1/admin/moderation/messages/[id]` | REST v1 | Bearer (`full`) | `chat:moderate` | Moderate-delete message |
+| `DELETE` | `/api/v1/admin/moderation/attachments/[id]` | REST v1 | Bearer (`full`) | `chat:moderate` | Moderate-delete chat attachment |
 | `POST` | `/api/v1/admin/moderation/users/[id]/ban` | REST v1 | Bearer (`full`) | `chat:moderate` | Ban/unban user |
 | `POST` | `/api/v1/admin/moderation/users/[id]/timeout` | REST v1 | Bearer (`full`) | `chat:moderate` | Timeout user |
 | `ACTION` | `src/app/actions/*.ts` | Server Action | NextAuth Cookie + CSRF | Per-action (`auth()`, `requirePermission()`, `!mustChangePassword`) | Next.js Client Component mutations/reads (14 files; see Section 5) |
