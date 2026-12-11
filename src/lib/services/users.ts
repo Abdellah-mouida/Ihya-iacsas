@@ -901,6 +901,9 @@ export async function updateUserRoleForActor(
         updatedAt: true,
       },
     });
+    await tx.pushDevice.deleteMany({
+      where: { userId: params.userId },
+    });
     await tx.apiSession.updateMany({
       where: { userId: params.userId, revokedAt: null },
       data: { revokedAt: now, revokedReason: "ROLE_CHANGED" },
@@ -975,6 +978,7 @@ export async function deleteOrAnonymizeUserForActor(
       const now = new Date();
       await tx.account.deleteMany({ where: { userId: params.userId } });
       await tx.session.deleteMany({ where: { userId: params.userId } });
+      await tx.pushDevice.deleteMany({ where: { userId: params.userId } });
       await tx.apiSession.updateMany({
         where: { userId: params.userId, revokedAt: null },
         data: { revokedAt: now, revokedReason: "USER_ANONYMIZED" },
