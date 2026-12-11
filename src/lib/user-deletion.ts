@@ -10,6 +10,8 @@ import {
   encryptMessage,
   loadKeyringFromEnv,
 } from "@/lib/chat/crypto-core";
+import { deleteAuthenticatedCloudinaryAssets } from "@/lib/cloudinary";
+import { scheduleBackgroundPush } from "@/lib/push";
 
 type UserDeletionAction = "USER_DELETE" | "ACCOUNT_DELETE";
 
@@ -97,6 +99,7 @@ export async function deleteUserAccount({
         },
       },
     });
+    const deletedRoomIds: string[] = [];
     for (const room of ownedRooms) {
       const nextOwner = room.members[0];
       if (nextOwner) {
@@ -109,16 +112,57 @@ export async function deleteUserAccount({
           data: { role: "OWNER" },
         });
       } else {
-        await tx.conversation.delete({ where: { id: room.id } });
+        deletedRoomIds.push(room.id);
       }
     }
 
-    await tx.conversation.deleteMany({
+    const dmConversations = await tx.conversation.findMany({
       where: {
         type: "DM",
         members: { some: { userId: targetUserId } },
       },
+      select: { id: true },
     });
+    const deletedConversationIds = [
+      ...deletedRoomIds,
+      ...dmConversations.map((c) => c.id),
+    ];
+
+    const attachmentsToDestroy = await tx.messageAttachment.findMany({
+      where: {
+        OR: [
+          ...(deletedConversationIds.length > 0
+            ? [{ conversationId: { in: deletedConversationIds } }]
+            : []),
+          { uploaderId: targetUserId },
+        ],
+      },
+      select: {
+        id: true,
+        cloudinaryPublicId: true,
+        thumbPublicId: true,
+      },
+    });
+    const attachmentPublicIds = attachmentsToDestroy.flatMap((a) =>
+      [a.cloudinaryPublicId, a.thumbPublicId].filter((v): v is string => Boolean(v)),
+    );
+
+    if (attachmentsToDestroy.length > 0) {
+      await tx.messageAttachment.updateMany({
+        where: { id: { in: attachmentsToDestroy.map((a) => a.id) } },
+        data: { deletedAt: new Date() },
+      });
+    }
+
+    for (const roomId of deletedRoomIds) {
+      await tx.conversation.delete({ where: { id: roomId } });
+    }
+
+    if (dmConversations.length > 0) {
+      await tx.conversation.deleteMany({
+        where: { id: { in: dmConversations.map((c) => c.id) } },
+      });
+    }
 
     await tx.message.updateMany({
       where: { senderId: targetUserId, deletedAt: { not: null } },
@@ -195,6 +239,7 @@ export async function deleteUserAccount({
     await tx.user.delete({ where: { id: targetUserId } });
 
     return {
+      attachmentPublicIds,
       eventIds: [...new Set(confirmedLimitedBookings.map((booking) => booking.eventId))],
       actor: {
         id: actorId === targetUserId ? null : actorId,
@@ -203,6 +248,12 @@ export async function deleteUserAccount({
       } satisfies PromotionActor,
     };
   }, { timeout: 15000 });
+
+  if (deletion.attachmentPublicIds.length > 0) {
+    scheduleBackgroundPush(async () => {
+      await deleteAuthenticatedCloudinaryAssets(deletion.attachmentPublicIds);
+    });
+  }
 
   for (const eventId of deletion.eventIds) {
     try {

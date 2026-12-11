@@ -1,9 +1,13 @@
 import { z } from "zod";
 import { logActivity } from "@/lib/audit";
+import { deleteAuthenticatedCloudinaryAssets } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
+import { scheduleBackgroundPush } from "@/lib/push";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { deleteAttachmentsForMessageIds } from "./attachments";
 import { decryptMessage, encryptMessage, loadKeyringFromEnv } from "./crypto-core";
 import { ChatServiceError } from "./friends";
+import { decodeEncryptedMessagePayload, type ChatAttachmentMeta } from "./message-payload";
 import { canUserAccessConversation } from "./realtime/channels";
 import { adminChannel, conversationChannel, userChannel } from "./realtime/types";
 import { publishChange } from "@/lib/realtime/publish";
@@ -317,10 +321,11 @@ export async function listChatModerationDashboard(params?: {
 
   const serializedReports = reports.map((r) => {
     let snapshotBody: string | null = null;
+    let snapshotAttachments: ChatAttachmentMeta[] = [];
     if (keyring && r.snapshotCiphertext && r.snapshotNonce) {
       try {
         const subject = splitSnapshotSubject(r.snapshotAadSubject, r.messageId);
-        snapshotBody = decryptMessage(
+        const rawSnapshot = decryptMessage(
           {
             ciphertext: r.snapshotCiphertext,
             nonce: r.snapshotNonce,
@@ -331,8 +336,12 @@ export async function listChatModerationDashboard(params?: {
           },
           keyring,
         );
+        const decoded = decodeEncryptedMessagePayload(rawSnapshot);
+        snapshotBody = decoded.body;
+        snapshotAttachments = decoded.attachments;
       } catch {
         snapshotBody = null;
+        snapshotAttachments = [];
       }
     }
 
@@ -347,6 +356,7 @@ export async function listChatModerationDashboard(params?: {
       messageId: r.messageId,
       messageDeleted: r.message ? Boolean(r.message.deletedAt) : true,
       snapshotBody,
+      snapshotAttachments,
       reporter: r.reporter,
       reportedUser: r.reportedUser
         ? {
@@ -493,6 +503,8 @@ export async function moderateDeletePublicMessage(params: {
     },
   });
 
+  await deleteAttachmentsForMessageIds([message.id]);
+
   await logActivity({
     actorId: params.actor.id,
     actorName: params.actor.name,
@@ -525,6 +537,78 @@ export async function moderateDeletePublicMessage(params: {
   ]);
 
   return { id: message.id, deletedAt: now.toISOString() };
+}
+
+export async function moderateDeleteChatAttachment(params: {
+  attachmentId: string;
+  actor: ModerationActor;
+  reason?: string;
+}) {
+  const parsed = moderateDeleteMessageSchema.safeParse({
+    reason: params.reason,
+  });
+  if (!parsed.success) {
+    throw new ChatServiceError("Invalid moderation note", 400, "VALIDATION_ERROR");
+  }
+
+  const row = await prisma.messageAttachment.findUnique({
+    where: { id: params.attachmentId },
+    select: {
+      id: true,
+      conversationId: true,
+      uploaderId: true,
+      messageId: true,
+      cloudinaryPublicId: true,
+      thumbPublicId: true,
+      deletedAt: true,
+    },
+  });
+
+  if (!row) {
+    throw new ChatServiceError("Attachment not found", 404, "NOT_FOUND");
+  }
+
+  if (row.deletedAt) {
+    return { id: row.id, deletedAt: row.deletedAt.toISOString() };
+  }
+
+  const now = new Date();
+  await prisma.messageAttachment.update({
+    where: { id: row.id },
+    data: { deletedAt: now },
+  });
+
+  const publicIds = [row.cloudinaryPublicId, row.thumbPublicId].filter(
+    (v): v is string => Boolean(v),
+  );
+  scheduleBackgroundPush(async () => {
+    await deleteAuthenticatedCloudinaryAssets(publicIds);
+  });
+
+  await logActivity({
+    actorId: params.actor.id,
+    actorName: params.actor.name,
+    actorEmail: params.actor.email,
+    actorRole: params.actor.role,
+    action: "CHAT_MODERATION_ATTACHMENT_DELETE",
+    targetType: "CHAT_ATTACHMENT",
+    targetId: row.id,
+    details: {
+      conversationId: row.conversationId,
+      messageId: row.messageId,
+      uploaderId: row.uploaderId,
+      reason: parsed.data.reason || null,
+    },
+  });
+
+  await publishChange([adminChannel()], {
+    type: "admin.changed",
+    area: "moderation",
+    action: "attachment_deleted",
+    targetId: row.id,
+  });
+
+  return { id: row.id, deletedAt: now.toISOString() };
 }
 
 function assertModerationTargetAllowed(
