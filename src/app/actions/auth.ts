@@ -423,6 +423,9 @@ export async function changePassword(
         sessionVersion: { increment: 1 },
       },
     }),
+    prisma.pushDevice.deleteMany({
+      where: { userId: user.id },
+    }),
     prisma.apiSession.updateMany({
       where: { userId: user.id, revokedAt: null },
       data: { revokedAt: now, revokedReason: "PASSWORD_CHANGED" },

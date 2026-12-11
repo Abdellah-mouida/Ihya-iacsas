@@ -143,6 +143,9 @@ async function revokeTokenFamily(
 ): Promise<void> {
   const now = new Date();
   await prisma.$transaction([
+    prisma.pushDevice.deleteMany({
+      where: { apiSession: { familyId } },
+    }),
     prisma.apiSession.updateMany({
       where: { familyId, revokedAt: null },
       data: { revokedAt: now, revokedReason: reason },
@@ -377,6 +380,9 @@ export async function revokeAllApiSessionsForUser(
     prisma.user.update({
       where: { id: userId },
       data: { sessionVersion: { increment: 1 } },
+    }),
+    prisma.pushDevice.deleteMany({
+      where: { userId },
     }),
     prisma.apiSession.updateMany({
       where: { userId, revokedAt: null },

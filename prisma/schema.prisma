@@ -67,6 +67,11 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum PushPlatform {
+  ANDROID
+  IOS
+}
+
 model CarouselPost {
   id          String   @id @default(cuid())
   imageUrl    String
@@ -270,6 +275,7 @@ model User {
   reportsReviewed         Report[]             @relation("ReportReviewer")
   notifications           Notification[]
   apiSessions             ApiSession[]
+  pushDevices             PushDevice[]
 
   @@index([email])
   @@index([role])
@@ -592,6 +598,7 @@ model ApiSession {
 
   user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshTokens ApiRefreshToken[]
+  pushDevices   PushDevice[]
 
   @@index([userId, revokedAt])
   @@index([expiresAt])
@@ -613,4 +620,25 @@ model ApiRefreshToken {
   @@index([sessionId])
   @@index([familyId])
   @@index([expiresAt])
+}
+
+model PushDevice {
+  id           String       @id @default(cuid())
+  userId       String
+  token        String       @unique
+  platform     PushPlatform
+  deviceId     String?
+  appVersion   String?
+  locale       String?
+  apiSessionId String?
+  lastSeenAt   DateTime     @default(now())
+  disabledAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiSession ApiSession? @relation(fields: [apiSessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([apiSessionId])
+  @@index([userId, deviceId])
 }
