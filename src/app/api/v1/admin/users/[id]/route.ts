@@ -2,7 +2,10 @@ import { z } from "zod";
 import { handleCorsPreflight, withV1 } from "@/lib/api/v1/cors";
 import { ApiError, jsonOk, parseOptionalJsonBody } from "@/lib/api/v1/errors";
 import { requireApiActor } from "@/lib/api/v1/guard";
-import { deleteOrAnonymizeUserForActor } from "@/lib/services/users";
+import {
+  deleteOrAnonymizeUserForActor,
+  getAdminUserDetailForActor,
+} from "@/lib/services/users";
 
 const deleteSchema = z.object({
   action: z.enum(["delete", "anonymize"]).default("delete"),
@@ -11,6 +14,21 @@ const deleteSchema = z.object({
 
 export function OPTIONS(request: Request) {
   return handleCorsPreflight(request);
+}
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  return withV1(request, async () => {
+    const actor = await requireApiActor(request, { permission: "users:view" });
+    const { id } = await context.params;
+    const user = await getAdminUserDetailForActor(actor, id);
+    if (!user) {
+      throw new ApiError(404, "NOT_FOUND", "User not found");
+    }
+    return jsonOk({ user });
+  });
 }
 
 export async function DELETE(

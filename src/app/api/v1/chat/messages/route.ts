@@ -12,7 +12,8 @@ import {
 
 const sendSchema = z.object({
   conversationId: z.string().trim().min(1).max(64),
-  body: z.string().max(MAX_MESSAGE_LENGTH + 200),
+  body: z.string().max(MAX_MESSAGE_LENGTH + 200).optional().default(""),
+  attachmentIds: z.array(z.string().trim().min(1).max(64)).max(4).optional(),
   clientId: z.string().trim().min(1).max(100).optional(),
   replyToId: z.string().trim().min(1).max(64).optional().nullable(),
 });
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       userId: actor.id,
       conversationId: body.conversationId,
       body: body.body,
+      attachmentIds: body.attachmentIds,
       clientId: body.clientId,
       replyToId: body.replyToId,
       publicTimeoutUntil: actor.chatPublicTimeoutUntil,

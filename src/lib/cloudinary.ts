@@ -205,4 +205,111 @@ export async function deleteImageFromCloudinary(
   }
 }
 
+export async function deleteAuthenticatedCloudinaryAssets(
+  publicIds: Array<string | null | undefined>,
+): Promise<void> {
+  const uniqueIds = Array.from(
+    new Set(
+      publicIds
+        .map((id) => (typeof id === "string" ? id.trim() : ""))
+        .filter(Boolean),
+    ),
+  );
+  if (uniqueIds.length === 0) return;
+
+  configureCloudinary();
+  await Promise.all(
+    uniqueIds.map(
+      (publicId) =>
+        new Promise<void>((resolve) => {
+          try {
+            cloudinary.uploader.destroy(
+              publicId,
+              {
+                resource_type: "image",
+                type: "authenticated",
+                invalidate: true,
+              },
+              (err) => {
+                if (err) {
+                  console.warn(
+                    `[Cloudinary Warning] Failed to delete authenticated asset ${publicId}:`,
+                    err.message,
+                  );
+                }
+                resolve();
+              },
+            );
+          } catch (err) {
+            console.warn(
+              `[Cloudinary Warning] Exception deleting authenticated asset ${publicId}:`,
+              err instanceof Error ? err.message : "unknown_error",
+            );
+            resolve();
+          }
+        }),
+    ),
+  );
+}
+
+export async function uploadAuthenticatedBufferToCloudinary(
+  buffer: Buffer,
+  options: {
+    publicId: string;
+    mime?: string;
+  },
+): Promise<{ public_id: string; bytes: number; width: number; height: number }> {
+  configureCloudinary();
+
+  const mime = options.mime ?? "image/webp";
+  const payload = `data:${mime};base64,${buffer.toString("base64")}`;
+
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader.upload(
+      payload,
+      {
+        public_id: options.publicId,
+        type: "authenticated",
+        resource_type: "image",
+        format: "webp",
+        overwrite: false,
+        agent: httpsAgent,
+      },
+      (error, result) => {
+        if (error || !result) {
+          const msg = error?.message || "Cloudinary authenticated upload failed";
+          reject(new Error(`Cloudinary Error: ${msg}`));
+        } else {
+          resolve({
+            public_id: result.public_id,
+            bytes: result.bytes,
+            width: result.width,
+            height: result.height,
+          });
+        }
+      },
+    );
+  });
+}
+
+export function getSignedAuthenticatedImageUrl(
+  publicId: string,
+  options?: { format?: string; ttlSeconds?: number },
+): { url: string; expiresAt: string } {
+  configureCloudinary();
+  const format = options?.format ?? "webp";
+  const ttlSeconds = Math.max(60, Math.min(3600, options?.ttlSeconds ?? 600));
+  const expiresAtUnix = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const url = cloudinary.utils.private_download_url(publicId, format, {
+    resource_type: "image",
+    type: "authenticated",
+    expires_at: expiresAtUnix,
+    attachment: false,
+  });
+  return {
+    url,
+    expiresAt: new Date(expiresAtUnix * 1000).toISOString(),
+  };
+}
+
 export { cloudinary };

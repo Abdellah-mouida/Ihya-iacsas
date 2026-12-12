@@ -5,7 +5,7 @@ import type {
   RealtimeTokenResponse,
   RealtimeTransport,
 } from "./types";
-import { presenceChannel } from "./types";
+import { presenceChannel, userChannel } from "./types";
 
 type Subscriber = (envelope: RealtimeEnvelope) => void;
 
@@ -254,6 +254,15 @@ export function getLocalOnlineUserIds(): string[] {
     }
   }
   return ids;
+}
+
+export function hasLocalRealtimeConnection(userId: string): boolean {
+  const hub = getHub();
+  const subCount = hub.subscribers.get(userChannel(userId))?.size ?? 0;
+  if (subCount > 0) return true;
+  const entry = hub.presence.get(userId);
+  if (!entry) return false;
+  return entry.connections > 0 || Date.now() - entry.lastSeen <= PRESENCE_TTL_MS;
 }
 
 export const localSseTransport: RealtimeTransport = {

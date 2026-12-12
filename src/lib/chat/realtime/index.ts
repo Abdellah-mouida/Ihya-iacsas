@@ -1,5 +1,5 @@
-import { ablyTransport } from "./ably";
-import { localSseTransport } from "./local-sse";
+import { ablyTransport, hasAblyPresenceConnection } from "./ably";
+import { hasLocalRealtimeConnection, localSseTransport } from "./local-sse";
 import type { RealtimeProviderKind, RealtimeTransport } from "./types";
 
 export function getRealtimeProviderKind(): RealtimeProviderKind {
@@ -14,6 +14,13 @@ export function getRealtimeTransport(): RealtimeTransport {
     return ablyTransport;
   }
   return localSseTransport;
+}
+
+export async function hasLiveRealtimeConnection(userId: string): Promise<boolean> {
+  if (getRealtimeProviderKind() === "ably") {
+    return hasAblyPresenceConnection(userId);
+  }
+  return hasLocalRealtimeConnection(userId);
 }
 
 export * from "./types";

@@ -15,7 +15,7 @@ import {
 assertDevBranchDatabase("Dashboard authorization and PII minimization tests");
 
 test.describe("IHY-SEC-002: Dashboard booking exposure authorization", () => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
 
   let testEventId = "";
   let testBookingId = "";

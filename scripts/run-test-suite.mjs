@@ -21,6 +21,10 @@ const SUITES = {
   ],
   security: [
     "tests/api-v1.spec.ts",
+    "tests/api-v1-admin-parity.spec.ts",
+    "tests/api-v1-chat-attachments.spec.ts",
+    "tests/api-v1-push-delivery.spec.ts",
+    "tests/api-v1-push-tokens.spec.ts",
     "tests/mobile-api-t1.spec.ts",
     "tests/security-booking-concurrency.spec.ts",
     "tests/security-booking-otp-removed.spec.ts",
@@ -61,6 +65,7 @@ const SUITES = {
     "tests/user-avatar.spec.ts",
   ],
   chat: [
+    "tests/chat-attachments-ui.spec.ts",
     "tests/chat-deep-links-t3.spec.ts",
     "tests/chat-dm-mobile-overflow.spec.ts",
     "tests/chat-e2e-full.spec.ts",
