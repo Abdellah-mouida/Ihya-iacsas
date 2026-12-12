@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handleCorsPreflight, withV1 } from "@/lib/api/v1/cors";
-import { jsonOk, readJsonTextWithLimit } from "@/lib/api/v1/errors";
+import { jsonError, jsonOk, readJsonTextWithLimit } from "@/lib/api/v1/errors";
 import { requireApiActor } from "@/lib/api/v1/guard";
 import {
   BranchConflictError,
@@ -37,10 +37,7 @@ export async function PATCH(
     try {
       body = JSON.parse(rawText);
     } catch {
-      return NextResponse.json(
-        { error: { code: "INVALID_JSON", message: "Request body must be valid JSON" } },
-        { status: 400 },
-      );
+      return jsonError(400, "INVALID_JSON", "Request body must be valid JSON");
     }
 
     try {
