@@ -5,12 +5,24 @@ import { MOROCCAN_CITIES } from "@/data/morocco";
 import { branchDistanceKm, createUniqueBranch, normalizeBranchNameKey } from "@/lib/branches/uniqueness";
 import { prisma } from "@/lib/prisma";
 import { assertDevBranchDatabase } from "./helpers/dev-guard";
+import { createSyntheticUser, removeSyntheticUser } from "./helpers/synthetic-user";
 
 assertDevBranchDatabase("Branch create idempotency integration test");
 
 test("two simultaneous identical create requests leave exactly one branch", async () => {
   const existing = await prisma.branch.findMany({ select: { id: true, kind: true, geoId: true, nameAr: true, nameEn: true, nameArKey: true, nameEnKey: true, latitude: true, longitude: true, createdById: true } });
-  const creatorId = existing[0]?.createdById;
+  let creatorId = existing[0]?.createdById;
+  let tempUserId: string | null = null;
+  if (!creatorId) {
+    const admin = await prisma.user.findFirst({ where: { role: "ADMIN" }, select: { id: true } });
+    if (admin) {
+      creatorId = admin.id;
+    } else {
+      const synthetic = await createSyntheticUser("Branch idempotency fallback creator");
+      creatorId = synthetic.id;
+      tempUserId = synthetic.id;
+    }
+  }
   expect(creatorId).toBeTruthy();
 
   const city = MOROCCAN_CITIES.find((candidate) =>
@@ -49,6 +61,9 @@ test("two simultaneous identical create requests leave exactly one branch", asyn
     expect(created[0]?.nameEnKey).toBe(normalizeBranchNameKey(input.nameEn));
   } finally {
     await prisma.branch.deleteMany({ where: { idempotencyKey } });
+    if (tempUserId) {
+      await removeSyntheticUser(tempUserId).catch(() => {});
+    }
     await prisma.$disconnect();
   }
 });
