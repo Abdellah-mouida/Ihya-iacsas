@@ -180,7 +180,7 @@ export function buildPageCspHeader(request: NextRequest, nonce: string): string 
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}${posthogScriptSource}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com",
+    "img-src 'self' data: blob: https://res.cloudinary.com https://api.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com",
     "font-src 'self' data:",
     `connect-src 'self' https://*.ably.io wss://*.ably.io https://*.ably-realtime.com wss://*.ably-realtime.com https://res.cloudinary.com${posthogConnectSource}`,
     "frame-ancestors 'none'",

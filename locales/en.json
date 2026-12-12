@@ -1004,6 +1004,15 @@
     "typingMultiple": "{count} people are typing...",
     "composerPlaceholder": "Write a message...",
     "emojiPickerLabel": "Insert emoji",
+    "attachImageLabel": "Attach image",
+    "photoPreview": "Photo",
+    "attachmentUploading": "Uploading {percent}%",
+    "attachmentRemove": "Remove image",
+    "attachmentMaxError": "Maximum {max} images per message",
+    "attachmentTypeError": "Only JPG, PNG, and WebP images are supported",
+    "attachmentSizeError": "Image exceeds the 4MB size limit",
+    "attachmentUploadError": "Failed to upload image",
+    "attachmentOpenZoom": "View full image",
     "sendLabel": "Send message",
     "sending": "Sending...",
     "sentReceipt": "Sent",
@@ -1247,6 +1256,12 @@
         "title": "New chat report",
         "body": "{actorName} reported a message for moderation review."
       }
+    },
+    "push": {
+      "fallbackTitle": "Ihyaa Program",
+      "newMessage": "New message from {senderName}",
+      "newMessageCount": "{count} new messages from {senderName}",
+      "sentPhoto": "{senderName} sent a photo"
     }
   },
   "seo": {

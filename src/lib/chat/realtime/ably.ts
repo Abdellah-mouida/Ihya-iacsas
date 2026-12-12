@@ -64,3 +64,16 @@ export const ablyTransport: RealtimeTransport = {
     };
   },
 };
+
+export async function hasAblyPresenceConnection(userId: string): Promise<boolean> {
+  try {
+    const rest = getAblyRest();
+    const page = await Promise.race([
+      rest.channels.get(presenceChannel()).presence.get({ clientId: userId }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+    ]);
+    return Boolean(page && page.items && page.items.length > 0);
+  } catch {
+    return false;
+  }
+}

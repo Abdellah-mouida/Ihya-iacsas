@@ -2,7 +2,19 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { dispatchChatMessagePush, scheduleBackgroundPush } from "@/lib/push";
 import { checkRateLimit, checkTokenBucket } from "@/lib/rate-limit";
+import {
+  deleteAttachmentsForMessageIds,
+  isChatAttachmentsEnabled,
+  isPublicChatAttachmentsEnabled,
+  MAX_CHAT_ATTACHMENTS_PER_MESSAGE,
+} from "./attachments";
+import {
+  decodeEncryptedMessagePayload,
+  encodeEncryptedMessagePayload,
+  type ChatAttachmentMeta,
+} from "./message-payload";
 import {
   ChatEncryptionError,
   decryptMessage,
@@ -133,6 +145,7 @@ export interface ChatMessageDTO {
   isAnonymized: boolean;
   type: "TEXT" | "ROOM_INVITE" | "SYSTEM";
   body: string;
+  attachments?: ChatAttachmentMeta[];
   decryptionFailed?: boolean;
   replyTo: {
     id: string;
@@ -193,6 +206,7 @@ export interface ConversationSummaryDTO {
     senderName: string | null;
     type: "TEXT" | "ROOM_INVITE" | "SYSTEM";
     body: string;
+    hasAttachments?: boolean;
     decryptionFailed?: boolean;
     createdAt: string;
     deleted: boolean;
@@ -386,11 +400,19 @@ export function buildWirePayload(
 function serializeMessage(row: MessageRow): ChatMessageDTO {
   const deleted = Boolean(row.deletedAt);
   const decryptedBody = deleted ? "" : safeDecryptRow(row);
+  const decodedBody =
+    decryptedBody !== null
+      ? decodeEncryptedMessagePayload(decryptedBody)
+      : null;
   const decryptedReply = row.replyTo
     ? row.replyTo.deletedAt
       ? ""
       : safeDecryptRow(row.replyTo)
     : null;
+  const decodedReply =
+    decryptedReply !== null
+      ? decodeEncryptedMessagePayload(decryptedReply)
+      : null;
 
   const replyTo = row.replyTo
     ? {
@@ -399,7 +421,7 @@ function serializeMessage(row: MessageRow): ChatMessageDTO {
         senderName: row.replyTo.isAnonymized
           ? null
           : (row.replyTo.sender?.name ?? null),
-        body: decryptedReply ?? "",
+        body: decodedReply?.body ?? "",
         ...(decryptedReply === null ? { decryptionFailed: true } : {}),
         deleted: Boolean(row.replyTo.deletedAt),
       }
@@ -443,7 +465,10 @@ function serializeMessage(row: MessageRow): ChatMessageDTO {
           },
     isAnonymized: row.isAnonymized,
     type: row.type,
-    body: decryptedBody ?? "",
+    body: decodedBody?.body ?? "",
+    ...(decodedBody && decodedBody.attachments.length > 0
+      ? { attachments: decodedBody.attachments }
+      : {}),
     ...(decryptedBody === null ? { decryptionFailed: true } : {}),
     replyTo,
     invite,
@@ -738,12 +763,19 @@ export async function listConversationsForUser(
       lastMessage: latest
         ? (() => {
             const decryptedLatest = safeDecryptRow(latest);
+            const decodedLatest =
+              decryptedLatest !== null
+                ? decodeEncryptedMessagePayload(decryptedLatest)
+                : null;
             return {
               id: latest.id,
               senderId: latest.isAnonymized ? null : latest.senderId,
               senderName: latest.isAnonymized ? null : latest.senderName,
               type: latest.type,
-              body: decryptedLatest ?? "",
+              body: decodedLatest?.body ?? "",
+              ...(decodedLatest && decodedLatest.attachments.length > 0
+                ? { hasAttachments: true }
+                : {}),
               ...(decryptedLatest === null ? { decryptionFailed: true } : {}),
               createdAt: latest.createdAt.toISOString(),
               deleted: Boolean(latest.deletedAt),
@@ -1261,12 +1293,27 @@ export async function sendMessage(params: {
   userId: string;
   conversationId: string;
   body: string;
+  attachmentIds?: string[];
   clientId?: string | null;
   replyToId?: string | null;
   publicTimeoutUntil?: Date | null;
 }): Promise<{ message: ChatMessageDTO; deduplicated: boolean }> {
   const trimmed = params.body.trim();
-  if (!trimmed) {
+  const uniqueAttachmentIds = Array.from(
+    new Set(
+      (params.attachmentIds ?? [])
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0),
+    ),
+  );
+  if (uniqueAttachmentIds.length > MAX_CHAT_ATTACHMENTS_PER_MESSAGE) {
+    throw new ChatServiceError(
+      `At most ${MAX_CHAT_ATTACHMENTS_PER_MESSAGE} attachments per message`,
+      400,
+      "TOO_MANY_ATTACHMENTS",
+    );
+  }
+  if (!trimmed && uniqueAttachmentIds.length === 0) {
     throw new ChatServiceError("Message cannot be empty", 400, "EMPTY_MESSAGE");
   }
   if (trimmed.length > MAX_MESSAGE_LENGTH) {
@@ -1285,6 +1332,23 @@ export async function sendMessage(params: {
   );
   if (!access.ok) {
     throw new ChatServiceError("Conversation not found", 404, "NOT_FOUND");
+  }
+
+  if (uniqueAttachmentIds.length > 0) {
+    if (!isChatAttachmentsEnabled()) {
+      throw new ChatServiceError(
+        "Chat attachments are currently disabled",
+        403,
+        "ATTACHMENTS_DISABLED",
+      );
+    }
+    if (access.conversationType === "PUBLIC" && !isPublicChatAttachmentsEnabled()) {
+      throw new ChatServiceError(
+        "Attachments are disabled in the public chat",
+        403,
+        "PUBLIC_ATTACHMENTS_DISABLED",
+      );
+    }
   }
 
   if (access.conversationType === "PUBLIC") {
@@ -1374,19 +1438,64 @@ export async function sendMessage(params: {
 
   const messageId = `msg_${randomUUID().replace(/-/g, "")}`;
   const keyEpoch = access.keyEpoch && access.keyEpoch > 1 ? access.keyEpoch : 1;
-  const encrypted = encryptMessage({
-    plaintext: trimmed,
-    conversationId: params.conversationId,
-    messageId,
-    senderId: params.userId,
-    keyEpoch,
-  });
-
   const now = new Date();
   let createdRow: MessageRow;
+  let hasAttachments = false;
   try {
-    const [msg] = await Promise.all([
-      prisma.message.create({
+    createdRow = await prisma.$transaction(async (tx) => {
+      let attachmentsMeta: ChatAttachmentMeta[] = [];
+      if (uniqueAttachmentIds.length > 0) {
+        const attachmentRows = await tx.messageAttachment.findMany({
+          where: {
+            id: { in: uniqueAttachmentIds },
+            uploaderId: params.userId,
+            conversationId: params.conversationId,
+            messageId: null,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            mime: true,
+            width: true,
+            height: true,
+            size: true,
+          },
+        });
+        if (attachmentRows.length !== uniqueAttachmentIds.length) {
+          throw new ChatServiceError(
+            "One or more attachments are invalid or unavailable",
+            400,
+            "INVALID_ATTACHMENT",
+          );
+        }
+        const byId = new Map(attachmentRows.map((a) => [a.id, a]));
+        attachmentsMeta = uniqueAttachmentIds.map((id) => {
+          const row = byId.get(id)!;
+          return {
+            id: row.id,
+            kind: "image" as const,
+            mime: row.mime,
+            width: row.width,
+            height: row.height,
+            size: row.size,
+          };
+        });
+        hasAttachments = attachmentsMeta.length > 0;
+      }
+
+      const plaintextPayload = encodeEncryptedMessagePayload(
+        trimmed,
+        attachmentsMeta,
+      );
+      const encrypted = encryptMessage({
+        plaintext: plaintextPayload,
+        conversationId: params.conversationId,
+        messageId,
+        senderId: params.userId,
+        keyEpoch,
+      });
+
+      const msg = await tx.message.create({
         data: {
           id: messageId,
           clientId,
@@ -1401,21 +1510,43 @@ export async function sendMessage(params: {
           createdAt: now,
         },
         include: messageInclude,
-      }),
-      prisma.conversation.update({
+      });
+
+      if (uniqueAttachmentIds.length > 0) {
+        const linked = await tx.messageAttachment.updateMany({
+          where: {
+            id: { in: uniqueAttachmentIds },
+            uploaderId: params.userId,
+            conversationId: params.conversationId,
+            messageId: null,
+            deletedAt: null,
+          },
+          data: { messageId: msg.id },
+        });
+        if (linked.count !== uniqueAttachmentIds.length) {
+          throw new ChatServiceError(
+            "One or more attachments are invalid or unavailable",
+            400,
+            "INVALID_ATTACHMENT",
+          );
+        }
+      }
+
+      await tx.conversation.update({
         where: { id: params.conversationId },
         data: { lastMessageAt: now },
-      }),
-      prisma.conversationMember.updateMany({
+      });
+      await tx.conversationMember.updateMany({
         where: {
           conversationId: params.conversationId,
           userId: params.userId,
           leftAt: null,
         },
         data: { lastReadAt: now, lastDeliveredAt: now },
-      }),
-    ]);
-    createdRow = msg;
+      });
+
+      return msg;
+    });
   } catch (err) {
     if (
       clientId &&
@@ -1460,6 +1591,18 @@ export async function sendMessage(params: {
       params.userId,
       createdRow.createdAt.toISOString(),
     );
+  } else {
+    scheduleBackgroundPush(async () => {
+      await dispatchChatMessagePush({
+        conversationId: params.conversationId,
+        conversationType: access.conversationType!,
+        conversationName: access.conversationName ?? null,
+        messageId: createdRow.id,
+        senderId: params.userId,
+        senderName: createdRow.sender?.name ?? null,
+        hasAttachments,
+      });
+    });
   }
 
   return { message: serializeMessage(createdRow), deduplicated: false };
@@ -1471,9 +1614,6 @@ export async function editMessage(params: {
   body: string;
 }): Promise<ChatMessageDTO> {
   const trimmed = params.body.trim();
-  if (!trimmed) {
-    throw new ChatServiceError("Message cannot be empty", 400, "EMPTY_MESSAGE");
-  }
   if (trimmed.length > MAX_MESSAGE_LENGTH) {
     throw new ChatServiceError(
       `Message exceeds ${MAX_MESSAGE_LENGTH} characters`,
@@ -1489,6 +1629,10 @@ export async function editMessage(params: {
       conversationId: true,
       senderId: true,
       type: true,
+      ciphertext: true,
+      nonce: true,
+      keyVersion: true,
+      keyEpoch: true,
       deletedAt: true,
       isAnonymized: true,
     },
@@ -1523,9 +1667,20 @@ export async function editMessage(params: {
   }
 
   loadKeyringFromEnv();
+  const existingPlaintext = safeDecryptRow(row);
+  const existingDecoded = existingPlaintext
+    ? decodeEncryptedMessagePayload(existingPlaintext)
+    : { body: "", attachments: [] };
+  if (!trimmed && existingDecoded.attachments.length === 0) {
+    throw new ChatServiceError("Message cannot be empty", 400, "EMPTY_MESSAGE");
+  }
+
   const keyEpoch = access.keyEpoch && access.keyEpoch > 1 ? access.keyEpoch : 1;
   const encrypted = encryptMessage({
-    plaintext: trimmed,
+    plaintext: encodeEncryptedMessagePayload(
+      trimmed,
+      existingDecoded.attachments,
+    ),
     conversationId: row.conversationId,
     messageId: row.id,
     senderId: params.userId,
@@ -1613,6 +1768,8 @@ export async function deleteMessage(params: {
     },
     include: messageInclude,
   });
+
+  await deleteAttachmentsForMessageIds([row.id]);
 
   const targets = [conversationChannel(row.conversationId)];
   if (access.conversationType === "DM" && access.dmPeerId) {

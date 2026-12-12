@@ -1004,6 +1004,15 @@
     "typingMultiple": "{count} أشخاص يكتبون الآن...",
     "composerPlaceholder": "اكتب رسالة...",
     "emojiPickerLabel": "إدراج رمز تعبيري",
+    "attachImageLabel": "إرفاق صورة",
+    "photoPreview": "صورة",
+    "attachmentUploading": "جاري الرفع {percent}%",
+    "attachmentRemove": "إزالة الصورة",
+    "attachmentMaxError": "الحد الأقصى {max} صور لكل رسالة",
+    "attachmentTypeError": "يُسمح فقط بصور JPG وPNG وWebP",
+    "attachmentSizeError": "حجم الصورة يتجاوز الحد الأقصى 4 ميجابايت",
+    "attachmentUploadError": "تعذر رفع الصورة",
+    "attachmentOpenZoom": "عرض الصورة بحجم كامل",
     "sendLabel": "إرسال الرسالة",
     "sending": "جاري الإرسال...",
     "sentReceipt": "تم الإرسال",
@@ -1247,6 +1256,12 @@
         "title": "بلاغ دردشة جديد",
         "body": "قام {actorName} بالإبلاغ عن رسالة لمراجعتها."
       }
+    },
+    "push": {
+      "fallbackTitle": "برنامج إحياء",
+      "newMessage": "رسالة جديدة من {senderName}",
+      "newMessageCount": "{count} رسائل جديدة من {senderName}",
+      "sentPhoto": "أرسل {senderName} صورة"
     }
   },
   "seo": {

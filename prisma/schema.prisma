@@ -67,6 +67,11 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum PushPlatform {
+  ANDROID
+  IOS
+}
+
 model CarouselPost {
   id          String   @id @default(cuid())
   imageUrl    String
@@ -270,6 +275,8 @@ model User {
   reportsReviewed         Report[]             @relation("ReportReviewer")
   notifications           Notification[]
   apiSessions             ApiSession[]
+  pushDevices             PushDevice[]
+  uploadedAttachments     MessageAttachment[]  @relation("AttachmentUploader")
 
   @@index([email])
   @@index([role])
@@ -447,6 +454,7 @@ model Conversation {
   messages Message[]
   invites  Invite[]
   reports  Report[]
+  attachments MessageAttachment[]
 
   @@index([type, lastMessageAt(sort: Desc)])
   @@index([ownerId])
@@ -493,6 +501,7 @@ model Message {
   replies      Message[]    @relation("MessageReply")
   invite       Invite?      @relation("InviteMessage")
   reports      Report[]
+  attachments  MessageAttachment[]
 
   @@unique([conversationId, senderId, clientId])
   @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
@@ -592,6 +601,7 @@ model ApiSession {
 
   user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshTokens ApiRefreshToken[]
+  pushDevices   PushDevice[]
 
   @@index([userId, revokedAt])
   @@index([expiresAt])
@@ -613,4 +623,49 @@ model ApiRefreshToken {
   @@index([sessionId])
   @@index([familyId])
   @@index([expiresAt])
+}
+
+model PushDevice {
+  id           String       @id @default(cuid())
+  userId       String
+  token        String       @unique
+  platform     PushPlatform
+  deviceId     String?
+  appVersion   String?
+  locale       String?
+  apiSessionId String?
+  lastSeenAt   DateTime     @default(now())
+  disabledAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiSession ApiSession? @relation(fields: [apiSessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([apiSessionId])
+  @@index([userId, deviceId])
+}
+
+model MessageAttachment {
+  id                 String    @id @default(cuid())
+  conversationId     String
+  uploaderId         String?
+  messageId          String?
+  cloudinaryPublicId String    @unique
+  thumbPublicId      String?
+  mime               String
+  size               Int
+  width              Int
+  height             Int
+  deletedAt          DateTime?
+  createdAt          DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  uploader     User?        @relation("AttachmentUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  message      Message?     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, messageId])
+  @@index([uploaderId, createdAt])
+  @@index([messageId])
+  @@index([deletedAt, createdAt])
 }
