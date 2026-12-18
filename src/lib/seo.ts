@@ -10,13 +10,24 @@ export type SiteLocale = "ar" | "en";
 
 export { CANONICAL_SITE_URL } from "./seo-constants";
 import { CANONICAL_SITE_URL, LEGACY_VERCEL_HOST } from "./seo-constants";
+export const BRAND_NAME_SHORT = "Ihyaa";
 export const BRAND_NAME_AR = "برنامج إحياء الشبابي";
 export const BRAND_NAME_EN = "Ihyaa Youth Program";
+export const BRAND_ALTERNATE_NAMES = [
+  "Ihyaa Youth Program",
+  "Ihyaa Chababi",
+  "برنامج إحياء الشبابي",
+  "إحياء",
+] as const;
 
 export const PUBLIC_INDEXABLE_BASE_PATHS = [
   "/",
+  "/about",
+  "/activities",
   "/events",
   "/gallery",
+  "/branches",
+  "/contact",
   "/terms",
   "/privacy",
 ] as const;
@@ -231,8 +242,10 @@ export function buildOrganizationJsonLd(
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": `${siteUrl}/#organization`,
-    name: BRAND_NAME_AR,
-    alternateName: BRAND_NAME_EN,
+    name: BRAND_NAME_SHORT,
+    alternateName: [...BRAND_ALTERNATE_NAMES],
+    description:
+      "Ihyaa Youth Program (برنامج إحياء الشبابي) — a youth initiative in Morocco promoting Islamic values through educational gatherings, workshops, outings, and purposeful activities.",
     url: siteUrl,
     logo: {
       "@type": "ImageObject",
@@ -250,16 +263,29 @@ export function buildOrganizationJsonLd(
 }
 
 export function buildWebsiteJsonLd(siteUrl: string, locale: SiteLocale) {
+  const searchTemplate =
+    locale === "en"
+      ? `${siteUrl}/en/search?q={search_term_string}`
+      : `${siteUrl}/search?q={search_term_string}`;
+
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${siteUrl}/#website`,
     url: siteUrl,
-    name: BRAND_NAME_AR,
-    alternateName: BRAND_NAME_EN,
+    name: BRAND_NAME_SHORT,
+    alternateName: [...BRAND_ALTERNATE_NAMES],
     inLanguage: locale === "ar" ? "ar-MA" : "en-US",
     publisher: {
       "@id": `${siteUrl}/#organization`,
+    },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: searchTemplate,
+      },
+      "query-input": "required name=search_term_string",
     },
   };
 }
@@ -277,7 +303,7 @@ export function buildWebPageJsonLd({
   locale: SiteLocale;
   title: string;
   description: string;
-  type?: "WebPage" | "CollectionPage";
+  type?: "WebPage" | "CollectionPage" | "AboutPage" | "ContactPage" | "SearchResultsPage";
 }) {
   const fullUrl = `${siteUrl}${path === "/" ? "" : path}` || siteUrl;
   return {
@@ -293,6 +319,119 @@ export function buildWebPageJsonLd({
     },
     about: {
       "@id": `${siteUrl}/#organization`,
+    },
+  };
+}
+
+export function buildEventJsonLd({
+  siteUrl,
+  locale,
+  urlLocale,
+  event,
+}: {
+  siteUrl: string;
+  locale: SiteLocale;
+  urlLocale: SiteLocale;
+  event: {
+    id: string;
+    slug?: string | null;
+    titleAr: string;
+    titleEn?: string | null;
+    descriptionAr?: string | null;
+    descriptionEn?: string | null;
+    date: Date | string;
+    location: string;
+    posterUrl?: string | null;
+    ended?: boolean;
+  };
+}) {
+  const slugOrId = event.slug || event.id;
+  const localizedUrl = `${siteUrl}${getLocalizedPath(`/events/${slugOrId}`, urlLocale)}`;
+  const startDate =
+    event.date instanceof Date ? event.date.toISOString() : String(event.date);
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "@id": localizedUrl,
+    name: locale === "ar" ? event.titleAr : event.titleEn || event.titleAr,
+    description:
+      (locale === "ar"
+        ? event.descriptionAr
+        : event.descriptionEn || event.descriptionAr) || undefined,
+    startDate,
+    inLanguage: locale === "ar" ? "ar-MA" : "en-US",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    eventStatus: event.ended
+      ? "https://schema.org/EventCompleted"
+      : "https://schema.org/EventScheduled",
+    location: {
+      "@type": "Place",
+      name: event.location,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: event.location,
+        addressCountry: "MA",
+      },
+    },
+    image: event.posterUrl
+      ? [
+          event.posterUrl.startsWith("http")
+            ? event.posterUrl
+            : `${siteUrl}${event.posterUrl}`,
+        ]
+      : [`${siteUrl}/events/opengraph-image`],
+    url: localizedUrl,
+    organizer: {
+      "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
+      name: locale === "ar" ? BRAND_NAME_AR : BRAND_NAME_EN,
+      url: siteUrl,
+    },
+  };
+}
+
+export function buildBranchPlaceJsonLd({
+  siteUrl,
+  locale,
+  urlLocale,
+  branch,
+  regionName,
+}: {
+  siteUrl: string;
+  locale: SiteLocale;
+  urlLocale: SiteLocale;
+  branch: {
+    slug: string;
+    nameAr: string;
+    nameEn?: string | null;
+    latitude: number;
+    longitude: number;
+  };
+  regionName: string;
+}) {
+  const localizedUrl = `${siteUrl}${getLocalizedPath(`/branches/${branch.slug}`, urlLocale)}`;
+  const name =
+    locale === "ar"
+      ? `${BRAND_NAME_AR} — ${branch.nameAr}`
+      : `${BRAND_NAME_EN} — ${branch.nameEn || branch.nameAr}`;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Place",
+    "@id": `${localizedUrl}/#place`,
+    name,
+    url: localizedUrl,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: locale === "ar" ? branch.nameAr : branch.nameEn || branch.nameAr,
+      addressRegion: regionName,
+      addressCountry: "MA",
+    },
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: branch.latitude,
+      longitude: branch.longitude,
     },
   };
 }
