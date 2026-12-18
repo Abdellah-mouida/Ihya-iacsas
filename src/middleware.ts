@@ -8,13 +8,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { decideOnboardingRedirect } from "@/lib/onboarding-guard";
 import { getPostHogCspSources } from "@/lib/posthog-config";
+import { PUBLIC_LOCALIZABLE_PATTERN } from "@/lib/locale-links";
 import {
   CANONICAL_SITE_URL,
   LEGACY_VERCEL_HOST,
 } from "@/lib/seo-constants";
-
-const PUBLIC_LOCALIZABLE_PATTERN =
-  /^\/(?:events|gallery(?:\/albums\/[^/]+)?|terms|privacy)?$/;
 
 function stripLocalePrefix(pathname: string): {
   localePrefix: "en" | "ar" | null;
