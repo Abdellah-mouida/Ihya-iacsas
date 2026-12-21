@@ -45,11 +45,16 @@ Ihyaa (`برنامج إحياء الشبابي` / `Ihyaa Youth Program`) already
 | Route Pattern | Classification | Robots / Indexing Policy | Sitemap | Server Auth Enforcement |
 | :--- | :--- | :--- | :--- | :--- |
 | `/`, `/en` | **Public & Indexable** | `index: true, follow: true` | Included (with `ar`/`en`/`x-default`) | None |
-| `/events`, `/en/events` | **Public & Indexable** | `index: true, follow: true` | Included | None |
+| `/about`, `/en/about` | **Public & Indexable** | `index: true, follow: true` | Included | None |
+| `/activities`, `/activities/[slug]`, `/en/activities*` | **Public & Indexable** | `index: true, follow: true` | Included | None |
+| `/events`, `/events/[slug]`, `/en/events*` | **Public & Indexable** | `index: true, follow: true` | Included | None |
 | `/gallery`, `/en/gallery` | **Public & Indexable** | `index: true, follow: true` | Included | None (draft albums filtered to admins only) |
 | `/gallery/albums/[slug]`, `/en/gallery/albums/[slug]` | **Public & Indexable (when `published=true`)** | `index: true, follow: true` if published; `404` for anonymous on draft; `noindex, nofollow` for admin draft preview | Published only | Draft gating in `getAlbumBySlug` |
+| `/branches`, `/branches/[slug]`, `/en/branches*` | **Public & Indexable (when `active=true`)** | `index: true, follow: true` if active; `404` for inactive/unknown | Active branches included | Active gating in `getPublicBranchBySlug` |
+| `/contact`, `/en/contact` | **Public & Indexable** | `index: true, follow: true` | Included | None |
 | `/terms`, `/en/terms` | **Public & Indexable** | `index: true, follow: true` | Included | None |
 | `/privacy`, `/en/privacy` | **Public & Indexable** | `index: true, follow: true` | Included | None |
+| `/search`, `/en/search` | **Public, Non-Indexable** | `index: false, follow: true` | Excluded, disallowed in `robots.txt` | Public data only (rate-limited APIs) |
 | `/login`, `/signup` | **Public, Non-Indexable** | `index: false, follow: true` | Excluded | Redirects signed-in users away |
 | `/forgot-password`, `/verify-email`, `/change-password` | **Public/Auth-Flow, Non-Indexable** | `index: false, follow: false` | Excluded, disallowed in `robots.txt` | Session/token guarded |
 | `/book`, `/events/[slug]/book`, `/events/majlis-ihyaa/book` | **Authenticated Flow, Non-Indexable** | `index: false, follow: false` | Excluded, disallowed in `robots.txt` | Redirects to `/login` + onboarding guard |

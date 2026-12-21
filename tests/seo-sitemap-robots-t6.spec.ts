@@ -69,10 +69,20 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
       const sitemapXml = await sitemapRes.text();
       expect(sitemapXml).toContain("https://ihyaa.is-cool.dev");
       expect(sitemapXml).not.toContain(".vercel.app");
+      expect(sitemapXml).toContain("/about");
+      expect(sitemapXml).toContain("/en/about");
+      expect(sitemapXml).toContain("/activities");
+      expect(sitemapXml).toContain("/en/activities");
+      expect(sitemapXml).toContain("/activities/gatherings");
+      expect(sitemapXml).toContain("/en/activities/gatherings");
       expect(sitemapXml).toContain("/events");
       expect(sitemapXml).toContain("/en/events");
       expect(sitemapXml).toContain("/gallery");
       expect(sitemapXml).toContain("/en/gallery");
+      expect(sitemapXml).toContain("/branches");
+      expect(sitemapXml).toContain("/en/branches");
+      expect(sitemapXml).toContain("/contact");
+      expect(sitemapXml).toContain("/en/contact");
       expect(sitemapXml).toContain("/terms");
       expect(sitemapXml).toContain("/en/terms");
       expect(sitemapXml).toContain("/privacy");
@@ -82,6 +92,7 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
       expect(sitemapXml).toContain('hreflang="ar"');
       expect(sitemapXml).toContain('hreflang="en"');
       expect(sitemapXml).toContain('hreflang="x-default"');
+      expect(sitemapXml).not.toContain("/search");
       expect(sitemapXml).not.toContain(draftSlug);
       for (const priv of PRIVATE_PATHS) {
         expect(sitemapXml, `sitemap must not contain ${priv}`).not.toContain(priv);
@@ -101,8 +112,13 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
       expect(robotsRes.status()).toBe(200);
       const robotsTxt = await robotsRes.text();
       expect(robotsTxt).toContain("Allow: /en");
+      expect(robotsTxt).toContain("Allow: /about");
+      expect(robotsTxt).toContain("Allow: /activities");
+      expect(robotsTxt).toContain("Allow: /branches");
+      expect(robotsTxt).toContain("Allow: /contact");
       expect(robotsTxt).toContain("Disallow: /admin");
       expect(robotsTxt).toContain("Disallow: /api");
+      expect(robotsTxt).toContain("Disallow: /search");
       expect(robotsTxt).toContain("Disallow: /profile");
       expect(robotsTxt).toContain("Disallow: /chat");
       expect(robotsTxt).toContain("Disallow: /messages");
@@ -317,8 +333,15 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
       expect(getSiteUrl()).toBe(CANONICAL_SITE_URL);
 
       expect(isAllowlistedPublicPath("/")).toBe(true);
+      expect(isAllowlistedPublicPath("/about")).toBe(true);
+      expect(isAllowlistedPublicPath("/en/activities/gatherings")).toBe(true);
       expect(isAllowlistedPublicPath("/en/events")).toBe(true);
+      expect(isAllowlistedPublicPath("/events/majlis-ihyaa")).toBe(true);
+      expect(isAllowlistedPublicPath("/branches/rabat")).toBe(true);
+      expect(isAllowlistedPublicPath("/contact")).toBe(true);
       expect(isAllowlistedPublicPath("/gallery/albums/spring-2026")).toBe(true);
+      expect(isAllowlistedPublicPath("/search")).toBe(false);
+      expect(isAllowlistedPublicPath("/events/majlis-ihyaa/book")).toBe(false);
       for (const priv of PRIVATE_PATHS) {
         expect(isAllowlistedPublicPath(priv), `must block ${priv}`).toBe(false);
       }

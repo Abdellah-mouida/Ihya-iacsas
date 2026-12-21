@@ -5,6 +5,7 @@ const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 const BLOCKED_INDEXNOW_PREFIXES = [
   "/admin",
   "/api",
+  "/search",
   "/chat",
   "/messages",
   "/profile",
@@ -23,8 +24,12 @@ const BLOCKED_INDEXNOW_PREFIXES = [
 
 const PUBLIC_EXACT_PATHS = new Set([
   "/",
+  "/about",
+  "/activities",
   "/events",
   "/gallery",
+  "/branches",
+  "/contact",
   "/terms",
   "/privacy",
 ]);
@@ -42,12 +47,16 @@ export function isAllowlistedPublicPath(rawPath: string): boolean {
   if (
     BLOCKED_INDEXNOW_PREFIXES.some(
       (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
-    )
+    ) ||
+    normalized.endsWith("/book")
   ) {
     return false;
   }
   if (PUBLIC_EXACT_PATHS.has(normalized)) return true;
   if (/^\/gallery\/albums\/[^/?#]+$/.test(normalized)) return true;
+  if (/^\/activities\/[^/?#]+$/.test(normalized)) return true;
+  if (/^\/events\/[^/?#]+$/.test(normalized)) return true;
+  if (/^\/branches\/[^/?#]+$/.test(normalized)) return true;
   return false;
 }
 
