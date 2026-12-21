@@ -74,24 +74,6 @@ export default async function Home() {
   const localizedPath = getLocalizedPath("/", urlLocale);
   return (
     <PageBackground variant="default">
-      <JsonLd
-        data={[
-          buildOrganizationJsonLd(siteUrl, branches),
-          buildWebsiteJsonLd(siteUrl, locale),
-          buildWebPageJsonLd({
-            siteUrl,
-            path: localizedPath,
-            locale,
-            title: copy.homeTitle,
-            description: copy.homeDesc,
-          }),
-          buildBreadcrumbJsonLd(
-            siteUrl,
-            [{ name: locale === "ar" ? "الرئيسية" : "Home", path: "/" }],
-            urlLocale,
-          ),
-        ]}
-      />
       <GlassNavbar
         initialBookable={eventFlags.hasBookable}
         initialHasNewEvent={eventFlags.hasNew}
@@ -123,6 +105,24 @@ export default async function Home() {
       <Suspense fallback={null}>
         <div className={deferred.footer}><Footer /></div>
       </Suspense>
+      <JsonLd
+        data={[
+          buildOrganizationJsonLd(siteUrl, branches),
+          buildWebsiteJsonLd(siteUrl, locale),
+          buildWebPageJsonLd({
+            siteUrl,
+            path: localizedPath,
+            locale,
+            title: copy.homeTitle,
+            description: copy.homeDesc,
+          }),
+          buildBreadcrumbJsonLd(
+            siteUrl,
+            [{ name: locale === "ar" ? "الرئيسية" : "Home", path: "/" }],
+            urlLocale,
+          ),
+        ]}
+      />
     </PageBackground>
   );
 }

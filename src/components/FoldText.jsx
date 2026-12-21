@@ -649,7 +649,7 @@ const FoldText = ({
       style={rootStyle}
       {...rest}
     >
-      <span className="fold-text-sr-only">{text}</span>
+      {!ariaLabel ? <span className="fold-text-sr-only">{text}</span> : null}
       <span className="fold-text-visual" aria-hidden="true">
         {segments}
       </span>
