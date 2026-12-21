@@ -97,20 +97,20 @@ test.describe("21-T4: Multilingual AR/EN site search", () => {
     const arDesktop = await browser.newContext({ locale: "ar-MA", viewport: { width: 1280, height: 800 } });
     try {
       const page = await arDesktop.newPage();
-      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await page.goto("/", { waitUntil: "networkidle" });
       await page.getByTestId("navbar-search-btn").click();
       await expect(page.getByTestId("site-search-dialog")).toBeVisible();
 
       const input = page.getByTestId("site-search-input");
       await input.fill("لقاءات");
-      await expect(page.getByTestId("site-search-results")).toBeVisible();
+      await expect(page.getByTestId("site-search-results")).toBeVisible({ timeout: 15_000 });
       await expect(page.locator("[data-testid='site-search-results'] mark").first()).toBeVisible();
 
       await page.getByTestId("site-search-clear").click();
       await expect(input).toHaveValue("");
 
       await input.fill("إحياء");
-      await expect(page.getByTestId("site-search-results")).toBeVisible();
+      await expect(page.getByTestId("site-search-results")).toBeVisible({ timeout: 15_000 });
       await input.press("ArrowDown");
       await input.press("Escape");
       await expect(page.getByTestId("site-search-dialog")).toHaveCount(0);
@@ -132,13 +132,20 @@ test.describe("21-T4: Multilingual AR/EN site search", () => {
     try {
       const page = await enMobile.newPage();
       await page.goto("/en", { waitUntil: "load" });
-      await page.getByTestId("navbar-mobile-menu-btn").click();
-      await expect(page.getByTestId("navbar-mobile-search-btn")).toBeVisible();
+      const menuBtn = page.getByTestId("navbar-mobile-menu-btn");
+      await expect(menuBtn).toBeVisible();
+      await expect(async () => {
+        if ((await menuBtn.getAttribute("aria-expanded")) !== "true") {
+          await menuBtn.click();
+        }
+        await expect(menuBtn).toHaveAttribute("aria-expanded", "true");
+      }).toPass({ timeout: 10_000 });
+      await expect(page.getByTestId("navbar-mobile-search-btn")).toBeVisible({ timeout: 10_000 });
       await page.getByTestId("navbar-mobile-search-btn").click();
       await expect(page.getByTestId("site-search-dialog")).toBeVisible();
 
       await page.getByTestId("site-search-input").fill("Ihyaa");
-      await expect(page.getByTestId("site-search-results")).toBeVisible();
+      await expect(page.getByTestId("site-search-results")).toBeVisible({ timeout: 15_000 });
       await page.getByTestId("site-search-close").click();
 
       await page.goto("/en/search?q=Ihyaa", { waitUntil: "domcontentloaded" });

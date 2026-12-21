@@ -107,7 +107,7 @@ export function EventPoster({
 
           {/* Quick view button hint on hover */}
           <div className="absolute inset-x-0 bottom-3 flex justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-            <span className="glass-strong inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-brass shadow-lg backdrop-blur-md">
+            <span className="glass-strong inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-primary dark:text-brass shadow-lg backdrop-blur-md">
               <Maximize2 className="size-3.5" />
               <span>{title ? "عرض الملصق" : "View Flyer"}</span>
             </span>
@@ -124,9 +124,9 @@ export function EventPoster({
         {badge ? (
           <div
             style={{ transform: "translateZ(70px)" }}
-            className="glass-strong absolute -top-4 start-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-brass shadow-layered"
+            className="glass-strong absolute -top-4 start-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-primary dark:text-brass shadow-layered"
           >
-            <span className="size-2 animate-pulse rounded-full bg-brass" />
+            <span className="size-2 animate-pulse rounded-full bg-primary dark:bg-brass" />
             {badge}
           </div>
         ) : null}
