@@ -149,7 +149,7 @@ export default async function AboutPage() {
             </article>
 
             <article className="glass rounded-3xl border border-border/60 p-6 shadow-layered sm:p-8">
-              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-brass">
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary dark:text-brass">
                 {dict.branchesPage.kicker}
               </span>
               <h2 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">

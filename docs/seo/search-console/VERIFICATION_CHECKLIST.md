@@ -29,10 +29,14 @@ Use this checklist after deploying the `dev` changes to Production (`https://ihy
 - [ ] Run **URL Inspection -> Test Live URL -> Request Indexing** for:
   - [ ] `https://ihyaa.is-cool.dev`
   - [ ] `https://ihyaa.is-cool.dev/en`
+  - [ ] `https://ihyaa.is-cool.dev/about`
+  - [ ] `https://ihyaa.is-cool.dev/activities`
   - [ ] `https://ihyaa.is-cool.dev/events`
   - [ ] `https://ihyaa.is-cool.dev/en/events`
   - [ ] `https://ihyaa.is-cool.dev/gallery`
   - [ ] `https://ihyaa.is-cool.dev/en/gallery`
+  - [ ] `https://ihyaa.is-cool.dev/branches`
+  - [ ] `https://ihyaa.is-cool.dev/contact`
 
 ## C. Bing Webmaster Tools & Rich Results
 

@@ -192,4 +192,33 @@ test.describe("Accessibility Audits (Axe-core)", () => {
     res = await new AxeBuilder({ page }).analyze();
     assertZeroSeriousOrCriticalViolations(res, "Book Mobile EN Dark");
   });
+
+  test("5. Public IA & search routes (/about, /activities, /branches, /contact, /search) pass serious & critical axe scans", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await preparePage(page, { theme: "light", locale: "ar", viewport: VIEWPORTS.desktop }, "/about");
+    let res = await new AxeBuilder({ page }).analyze();
+    assertZeroSeriousOrCriticalViolations(res, "About Desktop AR Light");
+
+    await preparePage(page, { theme: "dark", locale: "en", viewport: VIEWPORTS.mobile }, "/en/about");
+    res = await new AxeBuilder({ page }).analyze();
+    assertZeroSeriousOrCriticalViolations(res, "About Mobile EN Dark");
+
+    await preparePage(page, { theme: "light", locale: "en", viewport: VIEWPORTS.desktop }, "/en/activities");
+    res = await new AxeBuilder({ page }).analyze();
+    assertZeroSeriousOrCriticalViolations(res, "Activities Desktop EN Light");
+
+    await preparePage(page, { theme: "light", locale: "en", viewport: VIEWPORTS.mobile }, "/en/branches");
+    res = await new AxeBuilder({ page }).analyze();
+    assertZeroSeriousOrCriticalViolations(res, "Branches Mobile EN Light");
+
+    await preparePage(page, { theme: "light", locale: "ar", viewport: VIEWPORTS.desktop }, "/contact");
+    res = await new AxeBuilder({ page }).analyze();
+    assertZeroSeriousOrCriticalViolations(res, "Contact Desktop AR Light");
+
+    await preparePage(page, { theme: "light", locale: "ar", viewport: VIEWPORTS.desktop }, "/search?q=%D8%A5%D8%AD%D9%8A%D8%A7%D8%A1");
+    res = await new AxeBuilder({ page }).analyze();
+    assertZeroSeriousOrCriticalViolations(res, "Search Desktop AR Light");
+  });
 });

@@ -178,12 +178,12 @@ export function SearchResultsView({
                 "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
                 active
                   ? "bg-primary text-primary-foreground shadow-sm"
-                  : "glass text-muted-foreground hover:text-foreground",
+                  : "glass text-foreground/85 hover:text-foreground",
               )}
             >
               <span>{t(`search.categories.${tab}`)}</span>
               {query.trim() ? (
-                <span className="text-xs opacity-80">({count})</span>
+                <span className="text-xs">({count})</span>
               ) : null}
             </button>
           );

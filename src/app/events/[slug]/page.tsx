@@ -187,7 +187,7 @@ export default async function EventDetailPage({
             </div>
 
             <div className="flex flex-col items-start justify-center gap-5 text-start">
-              <span className="inline-flex items-center gap-2 rounded-full border border-brass/30 bg-brass/10 px-3.5 py-1 text-xs font-semibold text-brass">
+              <span className="inline-flex items-center gap-2 rounded-full border border-brass/30 bg-brass/10 px-3.5 py-1 text-xs font-semibold text-primary dark:text-brass">
                 {event.isEnded
                   ? dict.eventDetail.statusEnded
                   : event.isRegistrationOpen
