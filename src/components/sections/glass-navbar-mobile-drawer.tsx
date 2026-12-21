@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
-import { Bell, ChevronLeft, LogOut, MessagesSquare, Shield } from "lucide-react";
+import { Bell, ChevronLeft, LogOut, MessagesSquare, Search, Shield } from "lucide-react";
 import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
@@ -22,6 +22,7 @@ const loadMotionFeatures = () => import("framer-motion").then((mod) => mod.domMa
 export function GlassNavbarMobileDrawer({
   open,
   onClose,
+  onOpenSearch,
   session,
   isAuthKnown,
   chatEnabled,
@@ -35,6 +36,7 @@ export function GlassNavbarMobileDrawer({
 }: {
   open: boolean;
   onClose: () => void;
+  onOpenSearch?: () => void;
   session: Session | null | undefined;
   isAuthKnown: boolean;
   chatEnabled: boolean;
@@ -78,6 +80,23 @@ export function GlassNavbarMobileDrawer({
                 animate="show"
                 className="flex flex-col gap-1"
               >
+                {onOpenSearch ? (
+                  <m.li variants={fadeUp} className="mb-1">
+                    <button
+                      type="button"
+                      data-testid="navbar-mobile-search-btn"
+                      onClick={onOpenSearch}
+                      className="flex w-full items-center justify-between rounded-2xl border border-border/60 bg-muted/40 px-4 py-3 text-base font-semibold text-foreground transition-colors hover:bg-muted/70"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Search className="size-4 text-[var(--main)]" aria-hidden />
+                        <span>{t("search.openSearch")}</span>
+                      </span>
+                      <ChevronLeft className="size-4 opacity-40 rtl:rotate-180" />
+                    </button>
+                  </m.li>
+                ) : null}
+
                 {session?.user ? (
                   <m.li variants={fadeUp} className="mb-2">
                     <Link
