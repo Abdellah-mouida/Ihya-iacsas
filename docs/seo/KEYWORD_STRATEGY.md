@@ -21,11 +21,15 @@
 
 1. **Brand Disambiguation (High Priority, Qualitative):** Because `"إحياء"` / `"Ihyaa"` alone is ambiguous in Arabic and English search results, titles and copy must pair the brand with `"برنامج إحياء الشبابي"` / `"برنامج إحياء المغرب"` (Arabic) and `"Ihyaa Youth Program"` / `"Ihyaa Morocco"` (English).
 2. **Strict Intent Separation (Zero Cannibalization):**
-   - `/` & `/en` -> Brand identity, mission ("reviving Islamic values", youth gatherings, outings, dialogues, training), and Moroccan city branches overview (`أكادير، الرباط، مراكش، طاطا`).
-   - `/events` & `/en/events` -> Transactional / schedule intent: upcoming and past events, youth meetings, workshops, reservations.
-   - `/gallery` & `/en/gallery` -> Visual discovery intent: photo archive & curated albums across Morocco.
-   - `/gallery/albums/[slug]` & `/en/gallery/albums/[slug]` -> Specific event/city/album visual intent.
+   - `/` & `/en` -> Brand identity (`برنامج إحياء الشبابي في المغرب` / `Ihyaa Youth Program in Morocco`), mission ("reviving Islamic values", youth gatherings, outings, dialogues, training), and Moroccan city branches overview (`أكادير، الرباط، مراكش، طاطا`).
+   - `/about` & `/en/about` -> Organizational overview, mission, four pillars, and national presence.
+   - `/activities`, `/activities/[slug]` (& `/en/...`) -> Dedicated pillar pages (`gatherings`, `outings`, `dialogues`, `training`).
+   - `/events`, `/events/[slug]` (& `/en/...`) -> Transactional / schedule intent: upcoming and past events, youth meetings, workshops, reservations, and individual `Event` schema detail pages.
+   - `/gallery`, `/gallery/albums/[slug]` (& `/en/...`) -> Visual discovery intent: photo archive & curated albums across Morocco.
+   - `/branches`, `/branches/[slug]` (& `/en/...`) -> Moroccan city & regional branch hubs (`Agadir`, `Rabat`, `Tata`, `Marrakech`, etc.) with live matching events.
+   - `/contact` & `/en/contact` -> Public contact form, phone (`0615789337`), and official social links.
    - `/terms` & `/en/terms`, `/privacy` & `/en/privacy` -> Branded legal & trust compliance intent only (never compete with program/event keywords).
+   - `/search` & `/en/search` -> Internal search (`noindex, follow`, excluded from sitemap).
 3. **Content Fidelity Guardrail:** We do **not** target unrelated commercial keywords, fabricated city landing pages, or terms absent from Ihyaa's real offerings. Also note existing UI copy constraint on `/` (`tests/home-content-social.spec.ts` asserts homepage body copy avoids `"community"` / `"جمعية"`).
 
 ---
@@ -43,14 +47,15 @@
   - **Primary:** `Ihyaa Youth Program`
   - **Secondary:** `youth programs Morocco`, `Moroccan youth initiative`, `Islamic youth gatherings Morocco`, `youth workshops and training Morocco`
 - **Recommended Titles:**
-  - **AR:** `برنامج إحياء الشبابي | لقاءات تربوية وأنشطة شبابية في المغرب`
-  - **EN:** `Ihyaa Youth Program | Youth Gatherings & Workshops in Morocco`
+  - **AR:** `برنامج إحياء الشبابي في المغرب | لقاءات وأنشطة شبابية`
+  - **EN:** `Ihyaa Youth Program in Morocco | Youth Gatherings & Activities`
 - **Recommended Meta Descriptions (115–160 chars):**
   - **AR (140 chars):** `برنامج إحياء الشبابي مبادرة تربوية في المغرب تجمع الشباب في لقاءات ومجالس، دورات تكوينية، وأنشطة هادفة عبر فروع أكادير والرباط ومراكش وطاطا.`
   - **EN (142 chars):** `Ihyaa Youth Program unites young people across Morocco for educational gatherings, workshops, outings, and purposeful activities in four cities.`
 - **Content & Internal Linking Notes:**
-  - Ensure server-rendered `Home` includes structured JSON-LD `Organization` (`alternateName`, `sameAs`, `areaServed`), `WebSite`, `WebPage`, and `BreadcrumbList`.
-  - Link clearly from Hero/Navbar/Footer to `/events` (`/en/events`) and `/gallery` (`/en/gallery`), and keep branch names crawlable in HTML (`Branches` renders branch chips server-passed from `getPublicBranches()`).
+  - Homepage `<h1>` displays `برنامج إحياء الشبابي في المغرب` (AR) / `Ihyaa Youth Program in Morocco` (EN); the supporting Quranic verse renders once as non-heading copy.
+  - Ensure server-rendered `Home` includes structured JSON-LD `Organization` (`alternateName`, `sameAs`, `areaServed`), `WebSite` (with `SearchAction` pointing to `/search`), `WebPage`, and `BreadcrumbList`.
+  - Link clearly from Hero/Navbar/Footer to `/about`, `/activities`, `/events`, `/gallery`, `/branches`, and `/contact`, and keep branch names crawlable in HTML.
 
 ### 3.2 Events Directory (`/events` [Arabic] & `/en/events` [English])
 
@@ -106,8 +111,13 @@
 - **Keywords:** `شروط استخدام برنامج إحياء`, `سياسة خصوصية برنامج إحياء` / `Ihyaa Youth Program Terms of Service`, `Ihyaa Youth Program Privacy Policy`.
 - **Notes:** Keep unique, concise legal titles and descriptions (115–160 chars) with `WebPage` + `BreadcrumbList` JSON-LD and link back to `/` (`/en`) and `/events` (`/en/events`).
 
+### 3.6 Public IA Hubs (`/about`, `/activities`, `/activities/[slug]`, `/branches`, `/branches/[slug]`, `/contact`)
+
+- **Search Intent:** Organizational mission, program pillar discovery, local branch lookup across Morocco, and direct contact.
+- **Notes:** Every hub and detail route renders bilingual metadata, reciprocal `hreflang` (`ar`, `en`, `x-default`), `BreadcrumbList` + page JSON-LD (`AboutPage`, `CollectionPage`, `Place`, `ContactPage`, and `Event` on `/events/[slug]`), and returns real HTTP `404` for unknown or inactive records.
+
 ---
 
 ## 4. Non-Indexable & Private Routes (Zero Keyword Targeting)
 
-`/login`, `/signup` (`noindex, follow`) and `/forgot-password`, `/verify-email`, `/change-password`, `/book`, `/events/*/book`, `/profile`, `/settings`, `/onboarding`, `/notifications`, `/chat`, `/messages`, `/u/*`, `/admin/*`, `/api/*` (`noindex, nofollow`, disallowed in `robots.txt`, excluded from `sitemap.xml`) deliberately avoid SEO keyword optimization to protect user privacy and prevent thin/auth-wall indexing.
+`/search`, `/en/search`, `/login`, `/signup` (`noindex, follow`) and `/forgot-password`, `/verify-email`, `/change-password`, `/book`, `/events/*/book`, `/profile`, `/settings`, `/onboarding`, `/notifications`, `/chat`, `/messages`, `/u/*`, `/admin/*`, `/api/*` (`noindex, nofollow`, disallowed in `robots.txt`, excluded from `sitemap.xml`) deliberately avoid SEO keyword optimization to protect user privacy and prevent thin/auth-wall indexing.
