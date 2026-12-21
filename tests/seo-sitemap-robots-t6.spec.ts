@@ -188,7 +188,7 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
           if (path === "/") {
             expect(seo.ldRaw).toContain("Organization");
             expect(seo.ldRaw).toContain("https://www.instagram.com/i7yae_shabab");
-            expect(seo.h1Text).toContain("And is one who was dead");
+            expect(seo.h1Text).toContain("Ihyaa Youth Program in Morocco");
           }
           if (path === "/gallery") {
             expect(seo.ldRaw).toContain("ImageGallery");

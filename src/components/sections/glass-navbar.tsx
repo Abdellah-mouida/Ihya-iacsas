@@ -455,7 +455,7 @@ export function GlassNavbar({
 
         {/* Desktop links */}
         <ul
-          className="hidden items-center gap-1 lg:flex"
+          className="hidden items-center gap-0.5 xl:gap-1 lg:flex"
           role="menubar"
           onPointerEnter={() => setPillMotionReady(true)}
           onFocusCapture={() => setPillMotionReady(true)}
@@ -470,7 +470,7 @@ export function GlassNavbar({
                   role="menuitem"
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200",
+                    "relative flex items-center whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-semibold transition-colors duration-200",
                     active
                       ? "text-primary-foreground dark:text-primary-foreground"
                       : transparentTop
