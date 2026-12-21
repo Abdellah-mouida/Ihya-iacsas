@@ -2,6 +2,8 @@
 
 import { motion } from "framer-motion";
 import { CalendarDays, MapPin, Maximize2 } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { getPublicEvents } from "@/app/actions/events";
@@ -10,10 +12,12 @@ import { SmoothImage } from "@/components/common/smooth-image";
 import { SectionHeading } from "@/components/common/section-heading";
 import { useLocale } from "@/i18n/locale-provider";
 import { IMAGES } from "@/lib/content";
+import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
 import { fadeUp, staggerContainer, viewportOnce } from "@/lib/motion";
 
 type DisplayPastEvent = {
   id: string;
+  slug?: string;
   title: string;
   dateStr: string;
   locationStr: string;
@@ -24,6 +28,7 @@ type DisplayPastEvent = {
 
 type InitialPastEventInput = {
   id: string;
+  slug?: string | null;
   titleAr: string;
   titleEn: string | null;
   date: string;
@@ -39,10 +44,13 @@ export function PastEvents({
   initialPastEvents?: InitialPastEventInput[];
 } = {}) {
   const { t, locale } = useLocale();
+  const pathname = usePathname();
+  const isEnUrl = isEnglishPrefixedPath(pathname);
   const [pastEvents, setPastEvents] = useState<DisplayPastEvent[] | null>(() =>
     initialPastEvents
       ? initialPastEvents.map((pe) => ({
           id: pe.id,
+          slug: pe.slug ?? undefined,
           title: locale === "ar" ? pe.titleAr : pe.titleEn || pe.titleAr,
           dateStr: new Date(pe.date).toLocaleDateString(
             locale === "ar" ? "ar-MA" : "en-US",
@@ -65,6 +73,7 @@ export function PastEvents({
         setPastEvents(
           res.pastEvents.map((pe) => ({
             id: pe.id,
+            slug: pe.slug ?? undefined,
             title: locale === "ar" ? pe.titleAr : pe.titleEn,
             dateStr: new Date(pe.date).toLocaleDateString(
               locale === "ar" ? "ar-MA" : "en-US",
@@ -150,7 +159,12 @@ export function PastEvents({
 
               <div className="flex flex-1 flex-col gap-3 p-6">
                 <h3 className="font-heading text-xl font-semibold text-balance">
-                  {ev.title}
+                  <Link
+                    href={localizePublicHref(`/events/${ev.slug || ev.id}`, isEnUrl)}
+                    className="hover:text-[var(--main)] hover:underline underline-offset-4"
+                  >
+                    {ev.title}
+                  </Link>
                 </h3>
                 <div className="mt-auto flex flex-col gap-2 text-sm text-muted-foreground">
                   <span className="flex items-center gap-2">
