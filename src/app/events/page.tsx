@@ -44,7 +44,7 @@ export default async function EventsPage() {
   const localizedEventsPath = getLocalizedPath("/events", urlLocale);
 
   const eventSchemas = events.map((ev) => {
-    const eventUrl = `${siteUrl}${localizedEventsPath}#event-${ev.slug || ev.id}`;
+    const eventUrl = `${siteUrl}${getLocalizedPath(`/events/${ev.slug || ev.id}`, urlLocale)}`;
     return {
       "@context": "https://schema.org",
       "@type": "Event",

@@ -4,7 +4,12 @@ import { Languages } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useLocale } from "@/i18n/locale-provider";
-import { isEnglishPrefixedPath, stripEnglishPrefix } from "@/lib/locale-links";
+import {
+  isEnglishPrefixedPath,
+  isLocalizablePublicPath,
+  localizePublicHref,
+  stripEnglishPrefix,
+} from "@/lib/locale-links";
 import { cn } from "@/lib/utils";
 
 export function LanguageSwitcher({
@@ -14,18 +19,28 @@ export function LanguageSwitcher({
   className?: string;
   onDark?: boolean;
 }) {
-  const { toggleLocale, setLocale, explicitLocale, t } = useLocale();
+  const { toggleLocale, setLocale, explicitLocale, locale, t } = useLocale();
   const pathname = usePathname();
   const router = useRouter();
 
   const handleToggle = () => {
+    const search = typeof window !== "undefined" ? window.location.search : "";
     if (explicitLocale === "en" || isEnglishPrefixedPath(pathname)) {
       window.localStorage.setItem("ihyaa-locale", "ar");
       document.cookie = "ihyaa-locale=ar; path=/; max-age=31536000; SameSite=Lax";
       setLocale("ar");
-      router.push(stripEnglishPrefix(pathname));
+      router.push(`${stripEnglishPrefix(pathname)}${search}`);
       return;
     }
+
+    if (locale === "ar" && isLocalizablePublicPath(pathname)) {
+      window.localStorage.setItem("ihyaa-locale", "en");
+      document.cookie = "ihyaa-locale=en; path=/; max-age=31536000; SameSite=Lax";
+      setLocale("en");
+      router.push(`${localizePublicHref(pathname, true)}${search}`);
+      return;
+    }
+
     toggleLocale();
   };
 

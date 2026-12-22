@@ -55,12 +55,20 @@ Role escalation protection:
 | Route | Auth / Access | Onboarding | Purpose |
 |---|---|---|---|
 | `/` | Public | No | Landing page (program overview, carousel, gallery preview, events, contact) |
+| `/about` | Public | No | Mission, Islamic values, four activity pillars, and Moroccan branch footprint |
+| `/activities` | Public | No | Public youth activity pillars hub |
+| `/activities/[slug]` | Public | No | Detailed activity pillar page (`gatherings`, `outings`, `dialogues`, `training`) |
 | `/events` | Public | No | Public upcoming & past events listing |
-| `/events/[slug]/book` | Public page (booking requires login + onboarding) | Booking gated | Event detail and booking form by slug |
+| `/events/[slug]` | Public | No | Individual event details, Event JSON-LD schema, and booking link |
+| `/events/[slug]/book` | Public page (booking requires login + onboarding) | Booking gated | Event booking form by slug |
 | `/events/majlis-ihyaa/book` | Public page (booking requires login + onboarding) | Booking gated | Dedicated booking route for Majlis Ihyaa |
 | `/book` | Public page (booking requires login + onboarding) | Booking gated | Direct booking page for the default/featured active event |
 | `/gallery` | Public | No | Phone-style date-grouped photo gallery & albums (`?view=photos\|albums`) |
 | `/gallery/albums/[slug]` | Public (drafts require `albums:manage`) | No | Published album photo grid ordered by position |
+| `/branches` | Public | No | Interactive Morocco map and active Ihyaa branches directory |
+| `/branches/[slug]` | Public | No | Regional & city branch detail page with related activities and events |
+| `/contact` | Public | No | Public contact page, inquiry form, phone, and official social links |
+| `/search` | Public (`noindex, follow`) | No | Multilingual Arabic/English internal site search results page |
 | `/privacy` | Public | No | Privacy policy |
 | `/terms` | Public | No | Terms of service |
 | `/403` | Public | No | Forbidden / insufficient permissions page |
@@ -100,6 +108,7 @@ All mutating routes below require a valid NextAuth cookie session and pass the m
 | `GET` | `/.well-known/apple-app-site-association` | Public | iOS Universal Links AASA JSON (`APPLE_APP_ID`) |
 | `GET`, `POST` | `/api/auth/[...nextauth]` | Public / NextAuth | Auth.js v5 session, CSRF, credentials & Google OAuth callbacks |
 | `GET` | `/api/themes` | Public (read-only) | Active theme metadata list |
+| `GET` | `/api/search` | Public (rate-limited `60/60s`) | Multilingual Arabic/English search across public events, activities, branches, published albums, and pages |
 | `POST` | `/api/upload` | Authenticated | Upload validated image (magic bytes + rate limit) to Cloudinary; returns `{ url, publicId, uploadProof }` |
 | `GET`, `PATCH` | `/api/user/preferences` | Authenticated | Get/update theme & cover image (requires HMAC `uploadProof` for cover changes) |
 | `PATCH` | `/api/user/privacy` | Authenticated | Update `friendRequestPolicy`, `showOnlineStatus`, `showFriendCount` |
@@ -190,7 +199,7 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
   - `X-Device-Name`, `X-Client-Platform` (optional device metadata on login/refresh; also parsed from JSON body `deviceName` / `platform`)
   - `X-Realtime-Token` (allowed in CORS for SSE stream subscriptions)
 
-### 6.2 Complete `/api/v1/*` Endpoint Table (99 Routes)
+### 6.2 Complete `/api/v1/*` Endpoint Table (100 Routes)
 
 #### A. Auth & Sessions (12 routes)
 
@@ -246,6 +255,7 @@ Designed for mobile apps, React SPAs, and third-party integrations. Built on the
 | `GET`, `OPTIONS` | `/api/v1/gallery/albums/[slug]` | Public (`120/60s` IP limit) | Published album details + cursor-paginated photos ordered by position |
 | `GET`, `OPTIONS` | `/api/v1/carousel` | Public | Active carousel slides (`listCarouselPostsService(true)`) |
 | `GET`, `OPTIONS` | `/api/v1/branches` | Public | Active branches |
+| `GET`, `OPTIONS` | `/api/v1/search` | Public | Multilingual Arabic/English public site search (`?q=&category=&limit=`) |
 | `GET`, `OPTIONS` | `/api/v1/geo/morocco` | Public | Moroccan regions, provinces, and cities dataset |
 | `GET`, `OPTIONS` | `/api/v1/themes` | Public | Active theme definitions |
 | `GET`, `PATCH`, `OPTIONS` | `/api/v1/notifications` | Bearer | List notifications / mark all read |

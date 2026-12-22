@@ -1,12 +1,17 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { InViewReveal } from "@/components/common/in-view-reveal";
 import { OrnamentDivider } from "@/components/common/ornament-divider";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/locale-provider";
+import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
 
 export function Program() {
   const { t } = useLocale();
+  const pathname = usePathname();
+  const isEnUrl = isEnglishPrefixedPath(pathname);
 
   return (
     <section
@@ -43,12 +48,15 @@ export function Program() {
           {t("program.desc")}
         </p>
 
-        <div className="relative z-10 mt-8">
+        <div className="relative z-10 mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button
             asChild
             className="bg-green-gradient h-12 rounded-full px-8 text-base font-semibold text-background shadow-layered ring-1 ring-gold/25 transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl active:translate-y-0"
           >
-            <a href="#contact">{t("program.cta")}</a>
+            <Link href={localizePublicHref("/contact", isEnUrl)}>{t("program.cta")}</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-12 rounded-full px-6">
+            <Link href={localizePublicHref("/about", isEnUrl)}>{t("hero.ctaSecondary")}</Link>
           </Button>
         </div>
       </InViewReveal>

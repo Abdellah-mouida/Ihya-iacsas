@@ -1,6 +1,12 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
-import { getLocalizedPath, getSiteUrl } from "@/lib/seo";
+import { getPublicBranchesWithSlugs } from "@/lib/branches/public-data";
+import { getActivityCatalog } from "@/lib/public-catalog";
+import {
+  PUBLIC_INDEXABLE_BASE_PATHS,
+  getLocalizedPath,
+  getSiteUrl,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -47,55 +53,64 @@ function buildBilingualEntries({
   ];
 }
 
+const STATIC_META: Record<
+  (typeof PUBLIC_INDEXABLE_BASE_PATHS)[number],
+  { changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }
+> = {
+  "/": { changeFrequency: "weekly", priority: 1.0 },
+  "/about": { changeFrequency: "monthly", priority: 0.85 },
+  "/activities": { changeFrequency: "monthly", priority: 0.85 },
+  "/events": { changeFrequency: "daily", priority: 0.9 },
+  "/gallery": { changeFrequency: "weekly", priority: 0.8 },
+  "/branches": { changeFrequency: "weekly", priority: 0.85 },
+  "/contact": { changeFrequency: "monthly", priority: 0.7 },
+  "/terms": { changeFrequency: "monthly", priority: 0.3 },
+  "/privacy": { changeFrequency: "monthly", priority: 0.3 },
+};
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const now = new Date();
 
-  const staticEntries: MetadataRoute.Sitemap = [
-    ...buildBilingualEntries({
-      siteUrl,
-      basePath: "/",
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1.0,
-    }),
-    ...buildBilingualEntries({
-      siteUrl,
-      basePath: "/events",
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.9,
-    }),
-    ...buildBilingualEntries({
-      siteUrl,
-      basePath: "/gallery",
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }),
-    ...buildBilingualEntries({
-      siteUrl,
-      basePath: "/terms",
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.3,
-    }),
-    ...buildBilingualEntries({
-      siteUrl,
-      basePath: "/privacy",
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.3,
-    }),
-  ];
+  const staticEntries: MetadataRoute.Sitemap = PUBLIC_INDEXABLE_BASE_PATHS.flatMap(
+    (basePath) => {
+      const meta = STATIC_META[basePath];
+      return buildBilingualEntries({
+        siteUrl,
+        basePath,
+        lastModified: now,
+        changeFrequency: meta.changeFrequency,
+        priority: meta.priority,
+      });
+    },
+  );
+
+  const activityEntries: MetadataRoute.Sitemap = getActivityCatalog().flatMap(
+    (activity) =>
+      buildBilingualEntries({
+        siteUrl,
+        basePath: `/activities/${activity.slug}`,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: 0.75,
+      }),
+  );
 
   try {
-    const publishedAlbums = await prisma.album.findMany({
-      where: { published: true },
-      select: { slug: true, updatedAt: true },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-      take: 500,
-    });
+    const [publishedAlbums, events, branches] = await Promise.all([
+      prisma.album.findMany({
+        where: { published: true },
+        select: { slug: true, updatedAt: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+        take: 500,
+      }),
+      prisma.event.findMany({
+        select: { id: true, slug: true, updatedAt: true },
+        orderBy: { date: "desc" },
+        take: 500,
+      }),
+      getPublicBranchesWithSlugs(),
+    ]);
 
     const albumEntries: MetadataRoute.Sitemap = publishedAlbums.flatMap((album) =>
       buildBilingualEntries({
@@ -107,8 +122,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     );
 
-    return [...staticEntries, ...albumEntries];
+    const eventEntries: MetadataRoute.Sitemap = events.flatMap((ev) =>
+      buildBilingualEntries({
+        siteUrl,
+        basePath: `/events/${encodeURIComponent(ev.slug || ev.id)}`,
+        lastModified: ev.updatedAt,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      }),
+    );
+
+    const branchEntries: MetadataRoute.Sitemap = branches.flatMap((branch) =>
+      buildBilingualEntries({
+        siteUrl,
+        basePath: `/branches/${encodeURIComponent(branch.slug)}`,
+        lastModified: now,
+        changeFrequency: "monthly",
+        priority: 0.75,
+      }),
+    );
+
+    return [
+      ...staticEntries,
+      ...activityEntries,
+      ...eventEntries,
+      ...branchEntries,
+      ...albumEntries,
+    ];
   } catch {
-    return staticEntries;
+    return [...staticEntries, ...activityEntries];
   }
 }

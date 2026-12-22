@@ -1,12 +1,23 @@
 .heroSection {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  padding-top: clamp(5.25rem, 11vh, 7rem);
+  padding-bottom: 2.5rem;
   min-height: 100vh;
 }
 
 @supports (min-height: 100svh) {
   .heroSection {
+    padding-top: clamp(5.25rem, 11svh, 7rem);
     min-height: 100svh;
+  }
+}
+
+@media (min-width: 1024px) {
+  .heroSection {
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
   }
 }
 
@@ -104,6 +115,7 @@
 .photoFrame {
   z-index: 1;
   isolation: isolate;
+  aspect-ratio: 4096 / 3032;
   border: 0;
   outline: 0 none;
   overflow: hidden;

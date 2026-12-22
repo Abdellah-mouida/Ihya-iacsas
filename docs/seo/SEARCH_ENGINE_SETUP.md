@@ -48,7 +48,7 @@ See the full step-by-step guide and checklist in `docs/seo/search-console/SEARCH
 5. For **IndexNow**:
    - Generate a random key (`openssl rand -hex 16`), set `INDEXNOW_API_KEY` in Vercel Production env vars, and redeploy.
    - Verify `https://ihyaa.is-cool.dev/<YOUR_KEY>.txt` returns `200 text/plain` with the exact key.
-   - Public-only mutations (`createEvent`, `updateEvent`, `deleteEvent`, `createBranch`, `updateBranch`, `deleteBranch`, `createGalleryPhoto`, and **published** `createAdminAlbum` / `updateAdminAlbum`) automatically notify `https://api.indexnow.org/indexnow` with allowlisted `/`, `/en`, `/events`, `/en/events`, `/gallery`, `/en/gallery`, and published album URLs only. Private, chat, auth, admin, and draft URLs are strictly blocked by `src/lib/indexnow.ts`.
+   - Public-only mutations (`createEvent`, `updateEvent`, `deleteEvent`, `createBranch`, `updateBranch`, `deleteBranch`, `createGalleryPhoto`, and **published** `createAdminAlbum` / `updateAdminAlbum`) automatically notify `https://api.indexnow.org/indexnow` with allowlisted `/`, `/about`, `/activities`, `/activities/[slug]`, `/events`, `/events/[slug]`, `/gallery`, `/gallery/albums/[slug]`, `/branches`, `/branches/[slug]`, `/contact` (plus `/en` alternates). Private, `/search`, chat, auth, admin, booking, and draft URLs are strictly blocked by `src/lib/indexnow.ts`.
 
 ### 2.3 Yandex Webmaster (Optional)
 1. Add `https://ihyaa.is-cool.dev` in [Yandex Webmaster](https://webmaster.yandex.com/) if targeting broader international audiences.

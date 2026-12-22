@@ -7,6 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Search } from "lucide-react";
 
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { ThemeToggle } from "@/components/common/theme-toggle";
@@ -32,6 +33,11 @@ const LazyMobileDrawer = dynamic(
 
 const LazyUserMenu = dynamic(
   () => import("./glass-navbar-user-menu").then((mod) => mod.GlassNavbarUserMenu),
+  { ssr: false },
+);
+
+const LazySiteSearchDialog = dynamic(
+  () => import("@/components/search/site-search-dialog").then((mod) => mod.SiteSearchDialog),
   { ssr: false },
 );
 
@@ -85,6 +91,8 @@ export function GlassNavbar({
   const isAuthKnown = session !== undefined || status !== "loading";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMounted, setSearchMounted] = useState(false);
   const [drawerMounted, setDrawerMounted] = useState(false);
   const [pillMotionReady, setPillMotionReady] = useState(pathname !== "/");
   const [hasNewEvent, setHasNewEvent] = useState(initialHasNewEvent ?? staticHasNewEvent);
@@ -397,6 +405,19 @@ export function GlassNavbar({
     };
   }, [open]);
 
+  // Global Cmd/Ctrl+K shortcut for instant search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchMounted(true);
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <header
       className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4"
@@ -455,7 +476,7 @@ export function GlassNavbar({
 
         {/* Desktop links */}
         <ul
-          className="hidden items-center gap-1 lg:flex"
+          className="hidden items-center gap-0.5 xl:gap-1 lg:flex"
           role="menubar"
           onPointerEnter={() => setPillMotionReady(true)}
           onFocusCapture={() => setPillMotionReady(true)}
@@ -470,7 +491,7 @@ export function GlassNavbar({
                   role="menuitem"
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200",
+                    "relative flex items-center whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-semibold transition-colors duration-200",
                     active
                       ? "text-primary-foreground dark:text-primary-foreground"
                       : transparentTop
@@ -529,7 +550,25 @@ export function GlassNavbar({
         </ul>
 
         {/* Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            data-testid="navbar-search-btn"
+            onClick={() => {
+              setSearchMounted(true);
+              setSearchOpen(true);
+            }}
+            aria-label={t("search.openSearch")}
+            className={cn(
+              "inline-flex size-9 items-center justify-center rounded-full border transition-colors sm:size-10",
+              transparentTop
+                ? "border-border/40 bg-background/40 text-foreground hover:bg-background/70 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+                : "border-border/60 bg-background/80 text-foreground hover:border-brass/50 hover:text-[var(--main)]",
+            )}
+          >
+            <Search className="size-4" aria-hidden />
+          </button>
+
           {/* Theme & Language Switchers: ONLY rendered when signed out */}
           {!session?.user ? (
             <>
@@ -654,6 +693,11 @@ export function GlassNavbar({
         <LazyMobileDrawer
           open={open}
           onClose={() => setOpen(false)}
+          onOpenSearch={() => {
+            setOpen(false);
+            setSearchMounted(true);
+            setSearchOpen(true);
+          }}
           session={session}
           isAuthKnown={isAuthKnown}
           chatEnabled={chatEnabled}
@@ -665,6 +709,10 @@ export function GlassNavbar({
           isActive={isActive}
           t={t}
         />
+      ) : null}
+
+      {searchMounted ? (
+        <LazySiteSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
       ) : null}
     </header>
   );

@@ -21,6 +21,11 @@
 | `/en/terms` | `en` / `ltr` | `Terms of Service \| Ihyaa Youth Program` | `Read the Terms of Service governing membership accounts, event reservations, participant conduct, and messaging on the Ihyaa Youth Program platform.` (148 chars) | `https://ihyaa.is-cool.dev/en/terms` | `ar` -> `/terms` <br>`en` -> `/en/terms` <br>`x-default` -> `/terms` | `WebPage`, `BreadcrumbList` | `index, follow` |
 | `/privacy` | `ar` / `rtl` | `سياسة الخصوصية وحماية البيانات \| برنامج إحياء الشبابي` | `تعرف على سياسة الخصوصية وحماية البيانات الشخصية في منصة برنامج إحياء الشبابي، وكيفية معالجة معلومات الحضور والمحادثات بأمان.` (124 chars) | `https://ihyaa.is-cool.dev/privacy` | `ar` -> `/privacy` <br>`en` -> `/en/privacy` <br>`x-default` -> `/privacy` | `WebPage`, `BreadcrumbList` | `index, follow` |
 | `/en/privacy` | `en` / `ltr` | `Privacy Policy \| Ihyaa Youth Program` | `Learn how Ihyaa Youth Program collects, protects, and processes personal account details, event registrations, and private messages securely.` (141 chars) | `https://ihyaa.is-cool.dev/en/privacy` | `ar` -> `/privacy` <br>`en` -> `/en/privacy` <br>`x-default` -> `/privacy` | `WebPage`, `BreadcrumbList` | `index, follow` |
+| `/about`, `/en/about` | `ar`/`en` | `عن برنامج إحياء الشبابي` / `About Ihyaa Youth Program` | Localized mission & four-pillar overview | `https://ihyaa.is-cool.dev/about` (`& /en/about`) | `ar`, `en`, `x-default` | `AboutPage`, `BreadcrumbList` | `index, follow` |
+| `/activities`, `/activities/[slug]` (+ `/en`) | `ar`/`en` | Activity hub & pillar pages (`gatherings`, `outings`, `dialogues`, `training`) | Localized pillar descriptions & highlights | `https://ihyaa.is-cool.dev/activities*` | `ar`, `en`, `x-default` | `CollectionPage`/`WebPage`, `BreadcrumbList` | `index, follow` |
+| `/events/[slug]`, `/en/events/[slug]` | `ar`/`en` | Dynamic DB event title | Event description & location summary | `https://ihyaa.is-cool.dev/events/[slug]` | `ar`, `en`, `x-default` | `Event`, `WebPage`, `BreadcrumbList` | `index, follow` |
+| `/branches`, `/branches/[slug]` (+ `/en`) | `ar`/`en` | Branches directory & Moroccan city pages | Active branch region/province summary | `https://ihyaa.is-cool.dev/branches*` | `ar`, `en`, `x-default` | `CollectionPage`/`Place`, `BreadcrumbList` | `index, follow` |
+| `/contact`, `/en/contact` | `ar`/`en` | `تواصل معنا` / `Contact Ihyaa` | Contact form, phone, and official socials | `https://ihyaa.is-cool.dev/contact` | `ar`, `en`, `x-default` | `ContactPage`, `BreadcrumbList` | `index, follow` |
 
 ---
 
@@ -30,6 +35,7 @@
 | :--- | :--- |
 | `/ar`, `/ar/events`, `/ar/gallery`, `/ar/gallery/albums/[slug]`, `/ar/terms`, `/ar/privacy` | `308` permanent redirect to unprefixed Arabic canonical (`/`, `/events`, etc.) |
 | `https://ihya-iacsas.vercel.app/*` (Production) | `308` permanent redirect to `https://ihyaa.is-cool.dev/*` |
+| `/search`, `/en/search` | `robots: noindex, follow`, disallowed in `robots.txt`, excluded from `sitemap.xml` |
 | `/login`, `/signup` | `robots: noindex, follow` (no `hreflang`, excluded from `sitemap.xml`) |
 | `/forgot-password`, `/verify-email`, `/change-password`, `/403`, `/forbidden` | `robots: noindex, nofollow`, disallowed in `robots.txt` |
 | `/book`, `/events/[slug]/book`, `/events/majlis-ihyaa/book` | `robots: noindex, nofollow`, auth-redirected, disallowed in `robots.txt` |

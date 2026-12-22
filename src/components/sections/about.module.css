@@ -1,5 +1,5 @@
 .activityCard {
-  --activity-safe-inset: clamp(2.5rem, 5.5vw, 4rem);
+  --activity-safe-inset: clamp(3.15rem, 5.5vw, 4rem);
   padding: var(--activity-safe-inset);
 }
 

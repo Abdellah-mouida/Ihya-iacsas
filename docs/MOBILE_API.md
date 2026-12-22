@@ -234,6 +234,7 @@ Common codes: `INVALID_JSON` (`400`), `VALIDATION_ERROR` (`400`), `UNAUTHORIZED`
 | `GET` | `/api/v1/gallery/albums/[slug]` | Public | Public (published only) | Path `slug`, Query `?cursor=<opaque>&limit=60` (`max 60`) | `200` `{ album, photos, nextCursor, hasMore, total }` (cached `60s`) | `400`, `404`, `429` | `gallery_album_detail:<ip>` `120/60s` |
 | `GET` | `/api/v1/carousel` | Public | Public | None | `200` `{ posts }` (cached `60s`) | — | — |
 | `GET` | `/api/v1/branches` | Public | Public | None | `200` `{ branches }` (cached `120s`) | — | — |
+| `GET` | `/api/v1/search` | Public | Public | Query `?q=<text>&category=all\|event\|activity\|branch\|album\|page&limit=20` (`max 40`) | `200` `{ query, normalizedQuery, total, counts, results }` (`no-store`) | — | — |
 | `GET` | `/api/v1/geo/morocco` | Public | Public | None | `200` `{ regions, provinces, cities }` (cached `1h`) | — | — |
 | `GET` | `/api/v1/themes` | Public | Public | None | `200` `{ themes }` (cached `5m`) | — | — |
 | `POST` | `/api/v1/contacts` | Public | Public | Body `{ name, email, message }` | `201` `{ contact }` | `400`, `429` | `contact:<ip>` `5/600s` |
