@@ -3,12 +3,14 @@
 import { motion } from "framer-motion";
 import { CalendarDays, Clock, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { EventPoster } from "@/components/common/event-poster";
 import { OrnamentDivider } from "@/components/common/ornament-divider";
 import { Button } from "@/components/ui/button";
 import { StatusNotice } from "@/components/common/status-notice";
 import { useLocale } from "@/i18n/locale-provider";
+import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
 import { EVENT, IMAGES } from "@/lib/content";
 import { isEventEnded } from "@/lib/event-time";
 import { fadeUp, slideIn, staggerContainer, viewportOnce } from "@/lib/motion";
@@ -43,10 +45,17 @@ type FeaturedEventProps = {
 
 export function FeaturedEvent({ event, isFirst = true }: FeaturedEventProps) {
   const { t, locale, dir } = useLocale();
+  const pathname = usePathname();
+  const isEnUrl = isEnglishPrefixedPath(pathname);
   const eventId = event?.id || "majlis-ihyaa";
   const bookingStatus = event?.userBookingStatus ?? null;
   const isBooked = Boolean(bookingStatus);
   const isEnded = event?.date ? isEventEnded(event.date, event.time) : false;
+
+  const detailHref = localizePublicHref(
+    `/events/${event?.slug || eventId}`,
+    isEnUrl,
+  );
 
   const title = event
     ? locale === "ar"
@@ -173,7 +182,13 @@ export function FeaturedEvent({ event, isFirst = true }: FeaturedEventProps) {
             )}
 
             <h3 className="font-heading text-xl font-semibold text-balance sm:text-2xl">
-              {title}
+              {event?.id ? (
+                <Link href={detailHref} className="hover:text-[var(--main)] hover:underline underline-offset-4">
+                  {title}
+                </Link>
+              ) : (
+                title
+              )}
             </h3>
 
             {event?.capacityType === "LIMITED" && (

@@ -19,7 +19,7 @@ test.describe("Task 3: Active Nav Link Highlight with Framer Motion layoutId Pil
     const eventsLink = page.locator('header nav ul a[href="/events"]');
     await eventsLink.click();
     await page.waitForURL((url) => url.pathname.includes("/events"));
-    await expect(page.locator("main h2")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("main h1")).toBeVisible({ timeout: 30_000 });
 
     await expect(page.locator('header nav ul a[href="/events"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect(page.locator('header nav ul a[href="/"]')).not.toHaveAttribute("aria-current", "page", { timeout: 30_000 });
@@ -32,7 +32,7 @@ test.describe("Task 3: Active Nav Link Highlight with Framer Motion layoutId Pil
     const galleryLink = page.locator('header nav ul a[href="/gallery"]');
     await galleryLink.click();
     await page.waitForURL((url) => url.pathname.includes("/gallery"));
-    await expect(page.locator("main h2")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("main h1")).toBeVisible({ timeout: 30_000 });
 
     await expect(page.locator('header nav ul a[href="/gallery"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect(page.locator('header nav ul a[href="/events"]')).not.toHaveAttribute("aria-current", "page", { timeout: 30_000 });
@@ -45,15 +45,20 @@ test.describe("Task 3: Active Nav Link Highlight with Framer Motion layoutId Pil
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/events");
-    await page.waitForLoadState("domcontentloaded");
+    await page.goto("/events", { waitUntil: "load" });
 
     // Open mobile hamburger menu
     const menuBtn = page.locator('[data-testid="navbar-mobile-menu-btn"]');
-    await menuBtn.click();
+    await expect(menuBtn).toBeVisible();
+    await expect(async () => {
+      if ((await menuBtn.getAttribute("aria-expanded")) !== "true") {
+        await menuBtn.click();
+      }
+      await expect(menuBtn).toHaveAttribute("aria-expanded", "true");
+    }).toPass({ timeout: 10_000 });
 
-    const mobileEventsLink = page.locator('dialog a[href="/events"], div[role="dialog"] a[href="/events"]').first();
-    await expect(mobileEventsLink).toBeVisible();
+    const mobileEventsLink = page.locator('[data-testid="navbar-mobile-drawer"] a[href="/events"]').first();
+    await expect(mobileEventsLink).toBeVisible({ timeout: 10_000 });
     await expect(mobileEventsLink).toHaveAttribute("aria-current", "page");
   });
 });

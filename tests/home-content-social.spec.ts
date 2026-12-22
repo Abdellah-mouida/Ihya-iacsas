@@ -36,7 +36,7 @@ test("home content and official social links stay localized and responsive", asy
   await mkdir(screenshotDir, { recursive: true });
 
   for (const locale of ["ar", "en"] as const) {
-    await page.goto("/");
+    await page.goto(locale === "en" ? "/en" : "/");
     await page.evaluate((nextLocale) => localStorage.setItem("ihyaa-locale", nextLocale), locale);
     await page.reload();
     const expectedDirection = locale === "ar" ? "rtl" : "ltr";
@@ -46,7 +46,8 @@ test("home content and official social links stay localized and responsive", asy
     await expect(page.locator("html")).toHaveAttribute("dir", expectedDirection);
 
     for (const route of ["/", "/terms", "/privacy"] as const) {
-      if (route !== "/") await page.goto(route);
+      const targetRoute = locale === "en" ? (route === "/" ? "/en" : `/en${route}`) : route;
+      if (route !== "/") await page.goto(targetRoute);
       await expect(page.locator("body")).toBeVisible();
       const socialContainers = route === "/"
         ? [page.locator("#contact"), page.locator("footer")]

@@ -62,18 +62,23 @@ export const hasNewEvent = false;
 export type NavLink = { key: string; href: string; indicator?: boolean };
 export const NAV_LINKS: NavLink[] = [
   { key: "nav.home", href: "/" },
+  { key: "nav.about", href: "/about" },
+  { key: "nav.activities", href: "/activities" },
   { key: "nav.events", href: "/events", indicator: true },
   { key: "nav.gallery", href: "/gallery" },
+  { key: "nav.branches", href: "/branches" },
+  { key: "nav.contact", href: "/contact" },
 ];
 
-// Footer keeps a richer set of jump links to the homepage sections; absolute
-// hrefs so they resolve from any route.
+// Footer keeps a richer set of links to the dedicated IA pages.
 export const FOOTER_LINKS: NavLink[] = [
   { key: "nav.home", href: "/" },
-  { key: "nav.about", href: "/#about" },
-  { key: "nav.gallery", href: "/gallery" },
+  { key: "nav.about", href: "/about" },
+  { key: "nav.activities", href: "/activities" },
   { key: "nav.events", href: "/events" },
-  { key: "nav.contact", href: "/#contact" },
+  { key: "nav.gallery", href: "/gallery" },
+  { key: "nav.branches", href: "/branches" },
+  { key: "nav.contact", href: "/contact" },
 ];
 
 export type Activity = { icon: LucideIcon; num: string; titleKey: string; descKey: string };

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Search, MapPin } from "lucide-react";
@@ -16,6 +18,8 @@ import {
 import { useLocale } from "@/i18n/locale-provider";
 import { MOROCCAN_PROVINCES, MOROCCAN_REGIONS, normalizeMoroccanCityValue } from "@/data/morocco";
 import type { PublicBranch } from "@/lib/branches/types";
+import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
+import { getPublicBranchSlug } from "@/lib/public-catalog";
 import { cn } from "@/lib/utils";
 
 function MapSkeleton() {
@@ -29,6 +33,8 @@ const MoroccoMap = dynamic(
 
 export function Branches({ branches }: { branches: PublicBranch[] }) {
   const { t, locale } = useLocale();
+  const pathname = usePathname();
+  const isEnUrl = isEnglishPrefixedPath(pathname);
   const isAr = locale === "ar";
   const [activeId, setActiveId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
@@ -167,8 +173,12 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
                   {visibleBranches.map((branch) => {
                     const active = activeId === branch.id;
                     const currentName = isAr ? branch.nameAr : branch.nameEn || branch.nameAr;
+                    const branchHref = localizePublicHref(
+                      `/branches/${getPublicBranchSlug(branch)}`,
+                      isEnUrl,
+                    );
                     return (
-                      <li key={branch.id} data-branch-region={branch.regionId} data-testid="branch-inline-item" className="min-w-0 max-w-full">
+                      <li key={branch.id} data-branch-region={branch.regionId} data-testid="branch-inline-item" className="min-w-0 max-w-full inline-flex items-center gap-1">
                         <button
                           type="button"
                           onMouseEnter={() => setActiveId(branch.id)}
@@ -184,6 +194,13 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
                         >
                           <span data-testid="branch-chip-name" className="whitespace-nowrap font-heading text-sm font-semibold text-foreground"><bdi>{currentName}</bdi></span>
                         </button>
+                        <Link
+                          href={branchHref}
+                          aria-label={`${t("branchesPage.openBranch")}: ${currentName}`}
+                          className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-[var(--main)] hover:underline px-1"
+                        >
+                          ↗
+                        </Link>
                       </li>
                     );
                   })}
@@ -191,6 +208,15 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
               ) : (
                 <p className="rounded-2xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("branches.noResults")}</p>
               )}
+
+              <div className="pt-2">
+                <Link
+                  href={localizePublicHref("/branches", isEnUrl)}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--main)] underline-offset-4 hover:underline"
+                >
+                  {t("aboutPage.viewAllBranches")}
+                </Link>
+              </div>
             </div>
           </div>
         )}

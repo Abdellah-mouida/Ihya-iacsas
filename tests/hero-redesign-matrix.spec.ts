@@ -9,6 +9,10 @@ const LOCALES = ["ar", "en"] as const;
 const WIDTHS = [320, 360, 390, 768, 1280, 1440, 1920, 2560] as const;
 const SCREENSHOT_WIDTHS = new Set([360, 768, 1440, 1920]);
 const EXPECTED_HEADLINE = {
+  ar: "برنامج إحياء الشبابي في المغرب",
+  en: "Ihyaa Youth Program in Morocco",
+} as const;
+const EXPECTED_VERSE = {
   ar: "أَوَمَن كَانَ مَيۡتٗا فَأَحۡيَيۡنَٰهُ",
   en: "“And is one who was dead and We gave him life”",
 } as const;
@@ -69,6 +73,12 @@ test.describe("Home hero redesign", () => {
           const hero = page.locator("#home");
           const heading = hero.getByRole("heading", { level: 1 });
           await expect(heading).toHaveText(EXPECTED_HEADLINE[locale]);
+          await expect(hero.getByTestId("hero-verse")).toHaveText(EXPECTED_VERSE[locale]);
+          const verseOccurrences = await page.evaluate(
+            (verseText) => (document.body.innerHTML.split(verseText).length - 1),
+            EXPECTED_VERSE[locale],
+          );
+          expect(verseOccurrences, "Quranic verse must not be duplicated in HTML").toBe(1);
           await expect(hero.getByTestId("hero-reference")).toHaveCount(0);
           const minTitleContrast = await page.evaluate(() => {
             const context = document.createElement("canvas").getContext("2d");
@@ -94,7 +104,6 @@ test.describe("Home hero redesign", () => {
               .map((node) => contrast(rgb(getComputedStyle(node).color), background)));
           });
           expect(minTitleContrast, `Hero title contrast in ${locale}/${theme}`).toBeGreaterThanOrEqual(3);
-          await expect(hero.getByText(locale === "ar" ? "برنامج إحياء الشبابي" : "Ihyaa Youth Program")).toBeVisible();
           await expect(hero.getByRole("link", { name: locale === "ar" ? /اكتشف الفعاليات/ : /Explore events/ })).toBeVisible();
           await expect(hero.getByRole("link", { name: locale === "ar" ? /عن البرنامج/ : /About the program/ })).toBeVisible();
 
@@ -215,7 +224,8 @@ test.describe("Home hero redesign", () => {
     const context = await browser.newContext({ viewport: { width: 360, height: 850 }, reducedMotion: "reduce" });
     try {
       const page = await context.newPage();
-      await page.goto("/", { waitUntil: "networkidle" });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(page.locator("#home h1")).toBeVisible();
       const states = await page.locator("#home h1 [data-testid='hero-heading-word'], #home img[src*='group-portrait'], #home .splashOrnaments").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName));
       expect(states.length).toBeGreaterThan(0);
       expect(states.every((animation) => animation === "none")).toBe(true);
