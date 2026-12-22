@@ -72,7 +72,7 @@ export function GlassNavbarMobileDrawer({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -16, scale: 0.98 }}
               transition={{ duration: 0.3, ease: EASE }}
-              className="glass-strong absolute inset-x-3 top-[4.5rem] z-10 origin-top rounded-[1.75rem] p-4 shadow-layered sm:inset-x-4 lg:hidden"
+              className="glass-strong absolute inset-x-3 top-[4.5rem] z-10 max-h-[calc(100dvh-5.5rem)] origin-top overflow-y-auto rounded-[1.75rem] p-4 shadow-layered sm:inset-x-4 lg:hidden"
             >
               <m.ul
                 variants={staggerContainer(0.06)}
@@ -265,32 +265,25 @@ export function GlassNavbarMobileDrawer({
               </m.ul>
 
               <div className="mt-3 flex flex-col gap-2.5 border-t border-border/60 pt-3">
-                {!session?.user ? (
-                  <div className="flex items-center gap-2">
-                    <LanguageSwitcher className="flex-1 justify-center" />
-                    <ThemeToggle />
-                    {hasBookableEvents === true ? (
-                      <Button
-                        asChild
-                        data-testid="navbar-book-btn-mobile"
-                        className="bg-brass-gradient h-11 flex-1 rounded-full font-semibold text-night"
-                      >
-                        <Link href={EVENT.bookHref} onClick={onClose}>
-                          {t("nav.book")}
-                        </Link>
-                      </Button>
-                    ) : null}
+                {hasBookableEvents === true ? (
+                  <div className="pt-1">
+                    <Button
+                      asChild
+                      data-testid="navbar-book-btn-mobile"
+                      className="bg-brass-gradient h-11 w-full rounded-full font-semibold text-night"
+                    >
+                      <Link href={EVENT.bookHref} onClick={onClose}>
+                        {t("nav.book")}
+                      </Link>
+                    </Button>
                   </div>
-                ) : hasBookableEvents === true ? (
-                  <Button
-                    asChild
-                    data-testid="navbar-book-btn-mobile"
-                    className="bg-brass-gradient h-11 w-full rounded-full font-semibold text-night"
-                  >
-                    <Link href={EVENT.bookHref} onClick={onClose}>
-                      {t("nav.book")}
-                    </Link>
-                  </Button>
+                ) : null}
+
+                {!session?.user ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <LanguageSwitcher className="min-w-0 flex-1 justify-center" />
+                    <ThemeToggle />
+                  </div>
                 ) : null}
 
                 {session?.user ? (
