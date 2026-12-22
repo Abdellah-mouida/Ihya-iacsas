@@ -7,13 +7,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useLocale } from "@/i18n/locale-provider";
-import { EVENT, IMAGES, NAV_LINKS, hasNewEvent as staticHasNewEvent } from "@/lib/content";
+import {
+  EVENT,
+  IMAGES,
+  PRIMARY_NAV_LINKS,
+  SECONDARY_NAV_LINKS,
+  hasNewEvent as staticHasNewEvent,
+} from "@/lib/content";
 import { isEnglishPrefixedPath, localizePublicHref, stripEnglishPrefix } from "@/lib/locale-links";
 import { getPublicEvents } from "@/app/actions/events";
 import { cn } from "@/lib/utils";
@@ -84,8 +96,9 @@ export function GlassNavbar({
   initialSession?: Session | null;
   initialChatEnabled?: boolean;
 } = {}) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const pathname = usePathname();
+  const isAr = locale === "ar";
   const { data: clientSession, status } = useSession();
   const session = clientSession !== undefined ? clientSession : initialSession;
   const isAuthKnown = session !== undefined || status !== "loading";
@@ -353,6 +366,8 @@ export function GlassNavbar({
       ? normalizedPathname === "/"
       : normalizedPathname === href || normalizedPathname.startsWith(`${href}/`);
 
+  const hasActiveSecondary = SECONDARY_NAV_LINKS.some((link) => isActive(link.href));
+
   // Transparent at the very top of every page; background after scrolling.
   const transparentTop = !scrolled;
 
@@ -423,8 +438,9 @@ export function GlassNavbar({
       className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4"
     >
       <nav
+        aria-label={t("nav.primaryNavAria")}
         className={cn(
-          "relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-4 overflow-hidden rounded-[1.9rem] border px-3 transition-all duration-500 sm:px-4",
+          "relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-2.5 rounded-[1.9rem] border px-3 transition-all duration-500 sm:gap-3 sm:px-4",
           scrolled ? "py-1.5" : "py-2.5",
           transparentTop
             ? "border-transparent bg-transparent shadow-none backdrop-blur-0"
@@ -450,7 +466,7 @@ export function GlassNavbar({
         {/* Logo */}
         <Link
           href={localizePublicHref("/", isEnUrl)}
-          className="group flex items-center gap-2.5"
+          className="group flex shrink-0 items-center gap-2 sm:gap-2.5"
           aria-label={t("nav.brand")}
         >
           <span className="relative shrink-0">
@@ -459,12 +475,12 @@ export function GlassNavbar({
               alt={t("nav.brand")}
               width={40}
               height={40}
-              className="size-10 object-contain transition-transform duration-300 group-hover:scale-105"
+              className="size-9 object-contain transition-transform duration-300 group-hover:scale-105 sm:size-10"
             />
           </span>
           <span
             className={cn(
-              "font-heading text-xl font-bold transition-colors duration-300",
+              "whitespace-nowrap font-heading text-lg font-bold transition-colors duration-300 sm:text-xl",
               transparentTop
                 ? "text-foreground dark:text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.25)]"
                 : "text-foreground dark:text-gradient-brass",
@@ -474,29 +490,29 @@ export function GlassNavbar({
           </span>
         </Link>
 
-        {/* Desktop links */}
+        {/* Desktop links: Primary links inline on lg+, Secondary links inline on xl+ and grouped in "More" on lg–xl */}
         <ul
-          className="hidden items-center gap-0.5 xl:gap-1 lg:flex"
+          className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1"
           role="menubar"
           onPointerEnter={() => setPillMotionReady(true)}
           onFocusCapture={() => setPillMotionReady(true)}
         >
-          {NAV_LINKS.map((link) => {
+          {PRIMARY_NAV_LINKS.map((link) => {
             const active = isActive(link.href);
             const showDot = Boolean(link.indicator) && hasNewEvent;
             return (
-              <li key={link.href} className="relative" role="none">
+              <li key={link.href} className="relative shrink-0" role="none">
                 <Link
                   href={localizePublicHref(link.href, isEnUrl)}
                   role="menuitem"
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-semibold transition-colors duration-200",
+                    "relative flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "text-primary-foreground dark:text-primary-foreground"
                       : transparentTop
-                      ? "text-foreground/85 hover:text-foreground dark:text-white/90 dark:hover:text-white"
-                      : "text-foreground/80 hover:text-foreground",
+                      ? "text-foreground/85 hover:bg-foreground/5 hover:text-foreground dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
+                      : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
                   )}
                 >
                   {active ? (
@@ -514,20 +530,103 @@ export function GlassNavbar({
               </li>
             );
           })}
+
+          {SECONDARY_NAV_LINKS.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <li key={link.href} className="relative hidden shrink-0 xl:block" role="none">
+                <Link
+                  href={localizePublicHref(link.href, isEnUrl)}
+                  role="menuitem"
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "text-primary-foreground dark:text-primary-foreground"
+                      : transparentTop
+                      ? "text-foreground/85 hover:bg-foreground/5 hover:text-foreground dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
+                      : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
+                  )}
+                >
+                  {active ? (
+                    pillMotionReady ? (
+                      <LazyActiveNavPill />
+                    ) : (
+                      <span className="absolute inset-0 rounded-full bg-primary shadow-sm" />
+                    )
+                  ) : null}
+                  <span className="relative z-10 flex items-center">
+                    {t(link.key)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+
+          {/* Medium desktop ("More" dropdown for secondary pages on lg .. <xl) */}
+          <li className="relative shrink-0 xl:hidden" role="none">
+            <DropdownMenu dir={isAr ? "rtl" : "ltr"}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  data-testid="navbar-more-btn"
+                  aria-label={t("nav.moreAria")}
+                  className={cn(
+                    "relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    hasActiveSecondary
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : transparentTop
+                      ? "text-foreground/85 hover:bg-foreground/5 hover:text-foreground dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
+                      : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
+                  )}
+                >
+                  <span>{t("nav.more")}</span>
+                  <ChevronDown className="size-3.5 opacity-75" aria-hidden />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align={isAr ? "start" : "end"}
+                sideOffset={10}
+                data-testid="navbar-more-menu"
+                className="w-48 rounded-2xl border border-border/70 bg-popover/95 p-1.5 text-popover-foreground shadow-layered backdrop-blur-xl"
+              >
+                {SECONDARY_NAV_LINKS.map((link) => {
+                  const active = isActive(link.href);
+                  return (
+                    <DropdownMenuItem key={link.href} asChild>
+                      <Link
+                        href={localizePublicHref(link.href, isEnUrl)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
+                          active
+                            ? "bg-primary/15 text-primary dark:text-brass"
+                            : "text-foreground hover:bg-muted/70",
+                        )}
+                      >
+                        <span>{t(link.key)}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </li>
+
           {session?.user && chatEnabled ? (
-            <li className="relative" role="none">
+            <li className="relative shrink-0" role="none">
               <Link
                 href="/chat"
                 role="menuitem"
                 data-testid="navbar-chat-link"
                 aria-current={isActive("/chat") ? "page" : undefined}
                 className={cn(
-                  "relative flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200",
+                  "relative flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive("/chat")
                     ? "text-primary-foreground dark:text-primary-foreground"
                     : transparentTop
-                    ? "text-foreground/85 hover:text-foreground dark:text-white/90 dark:hover:text-white"
-                    : "text-foreground/80 hover:text-foreground",
+                    ? "text-foreground/85 hover:bg-foreground/5 hover:text-foreground dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
+                    : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
                 )}
               >
                 {isActive("/chat") ? (
@@ -550,7 +649,7 @@ export function GlassNavbar({
         </ul>
 
         {/* Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             data-testid="navbar-search-btn"
@@ -558,9 +657,10 @@ export function GlassNavbar({
               setSearchMounted(true);
               setSearchOpen(true);
             }}
+            title={t("search.openSearch")}
             aria-label={t("search.openSearch")}
             className={cn(
-              "inline-flex size-9 items-center justify-center rounded-full border transition-colors sm:size-10",
+              "inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-10",
               transparentTop
                 ? "border-border/40 bg-background/40 text-foreground hover:bg-background/70 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                 : "border-border/60 bg-background/80 text-foreground hover:border-brass/50 hover:text-[var(--main)]",
@@ -573,6 +673,7 @@ export function GlassNavbar({
           {!session?.user ? (
             <>
               <LanguageSwitcher
+                variant="compact"
                 className="hidden sm:inline-flex"
                 onDark={transparentTop}
               />
@@ -585,7 +686,7 @@ export function GlassNavbar({
               asChild
               data-testid="navbar-book-btn"
               className={cn(
-                "bg-brass-gradient hidden h-10 rounded-full px-5 text-sm font-semibold text-night transition-all hover:-translate-y-0.5 hover:opacity-95 sm:inline-flex",
+                "bg-brass-gradient hidden h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-night transition-all hover:-translate-y-0.5 hover:opacity-95 sm:inline-flex sm:h-10 sm:px-5",
                 transparentTop ? "shadow-none" : "shadow-layered",
               )}
             >
@@ -605,15 +706,15 @@ export function GlassNavbar({
                 t={t}
               />
             ) : (
-              <div className="hidden sm:inline-flex items-center gap-2">
+              <div className="hidden shrink-0 items-center gap-1.5 md:inline-flex">
                 <Link
                   href="/login"
                   data-testid="navbar-login-btn"
                   className={cn(
-                    "rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors",
+                    "inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10",
                     transparentTop
-                      ? "text-foreground/90 hover:text-foreground dark:text-white/90 dark:hover:text-white hover:bg-white/10"
-                      : "text-foreground/85 hover:text-primary hover:bg-muted/60",
+                      ? "text-foreground/90 hover:bg-foreground/5 hover:text-foreground dark:text-white/90 dark:hover:bg-white/10 dark:hover:text-white"
+                      : "text-foreground/85 hover:bg-muted/70 hover:text-foreground",
                   )}
                 >
                   {t("nav.login")}
@@ -622,10 +723,8 @@ export function GlassNavbar({
                   href="/signup"
                   data-testid="navbar-signup-btn"
                   className={cn(
-                    "rounded-full border border-border/80 px-3.5 py-1.5 text-sm font-semibold transition-colors hover:border-primary/60 hover:text-primary",
-                    transparentTop
-                      ? "border-white/30 text-foreground dark:border-white/40 dark:text-white"
-                      : "bg-background/80 text-foreground",
+                    "inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:px-5",
+                    "bg-primary text-primary-foreground shadow-sm hover:opacity-92",
                   )}
                 >
                   {t("nav.signup")}
@@ -633,7 +732,7 @@ export function GlassNavbar({
               </div>
             )
           ) : (
-            <div className="hidden sm:block size-8 rounded-full bg-muted/40 animate-pulse" />
+            <div className="hidden shrink-0 md:block size-9 rounded-full bg-muted/40 animate-pulse" />
           )}
 
           {/* Animated hamburger */}
@@ -647,7 +746,7 @@ export function GlassNavbar({
             aria-label={t("nav.menu")}
             aria-expanded={open}
             className={cn(
-              "relative grid size-10 place-items-center rounded-full transition-all duration-300 hover:scale-105 lg:hidden",
+              "relative grid size-10 shrink-0 place-items-center rounded-full transition-all duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden",
               transparentTop
                 ? "text-foreground dark:text-white"
                 : "glass text-foreground",

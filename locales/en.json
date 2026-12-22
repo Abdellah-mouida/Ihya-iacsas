@@ -41,13 +41,18 @@
     "signOut": "Sign Out",
     "userMenu": "User Menu",
     "adminPortal": "Admin Portal",
-    "logs": "Logs"
+    "logs": "Logs",
+    "more": "More",
+    "moreAria": "More pages",
+    "primaryNavAria": "Primary navigation"
   },
   "lang": {
     "toggle": "Change language",
     "arabic": "العربية",
     "english": "English",
-    "switchTo": "العربية"
+    "switchTo": "العربية",
+    "codeAr": "AR",
+    "codeEn": "EN"
   },
   "theme": {
     "toggle": "Toggle theme",

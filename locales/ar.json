@@ -41,13 +41,18 @@
     "signOut": "تسجيل الخروج",
     "userMenu": "قائمة المستخدم",
     "adminPortal": "لوحة التحكم",
-    "logs": "السجلات"
+    "logs": "السجلات",
+    "more": "المزيد",
+    "moreAria": "المزيد من الصفحات",
+    "primaryNavAria": "التنقل الرئيسي"
   },
   "lang": {
     "toggle": "تغيير اللغة",
     "arabic": "العربية",
     "english": "English",
-    "switchTo": "English"
+    "switchTo": "English",
+    "codeAr": "AR",
+    "codeEn": "EN"
   },
   "theme": {
     "toggle": "تبديل السمة",
