@@ -139,22 +139,25 @@ export default async function ActivityDetailPage({
             </div>
 
             <div className="p-6 sm:p-10">
-              <div className="flex items-center gap-3 text-sm font-semibold text-[var(--main)]">
+              <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-[var(--main)]">
                 <span className="grid size-10 place-items-center rounded-xl bg-[var(--main)]/12">
                   <Icon className="size-5" aria-hidden />
                 </span>
-                <span>{activity.num}</span>
+                <span>{dict.activitiesPage.trackLabel} {activity.num}</span>
+                <span className="rounded-full border border-border/60 bg-card/60 px-3 py-0.5 text-xs font-medium text-muted-foreground">
+                  {locale === "ar" ? activity.summaryAr : activity.summaryEn}
+                </span>
               </div>
 
-              <h1 className="mt-4 font-heading text-3xl font-extrabold sm:text-4xl lg:text-5xl">
+              <h1 className="mt-4 font-heading text-3xl font-extrabold text-balance sm:text-4xl lg:text-5xl">
                 {title}
               </h1>
-              <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {lead}
               </p>
 
-              <div className="mt-8 grid gap-6 md:grid-cols-[1.4fr_1fr]">
-                <section className="glass rounded-2xl border border-border/60 p-5">
+              <div className="mt-8 grid gap-6 md:grid-cols-[1.35fr_1fr]">
+                <section className="glass rounded-2xl border border-border/60 p-5 sm:p-6">
                   <h2 className="font-heading text-xl font-bold">
                     {dict.activitiesPage.highlightsTitle}
                   </h2>
@@ -168,22 +171,29 @@ export default async function ActivityDetailPage({
                   </ul>
                 </section>
 
-                <aside className="glass rounded-2xl border border-border/60 p-5">
-                  <h2 className="font-heading text-lg font-bold">
-                    {dict.activitiesPage.audienceLabel}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {audience}
-                  </p>
+                <aside className="glass flex flex-col justify-between rounded-2xl border border-border/60 p-5 sm:p-6">
+                  <div>
+                    <h2 className="font-heading text-lg font-bold">
+                      {dict.activitiesPage.audienceLabel}
+                    </h2>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      {audience}
+                    </p>
+                  </div>
                   <div className="mt-6 flex flex-col gap-2.5">
-                    <Button asChild className="bg-brass-gradient rounded-full font-semibold text-night">
-                      <Link href={getLocalizedPath("/events", urlLocale)}>
+                    <Button asChild size="lg" className="bg-brass-gradient h-11 min-h-11 rounded-full font-semibold text-night">
+                      <Link href={getLocalizedPath("/events", urlLocale)} className="whitespace-nowrap">
                         {dict.activitiesPage.browseEvents}
                       </Link>
                     </Button>
-                    <Button asChild variant="outline" className="rounded-full">
-                      <Link href={getLocalizedPath("/branches", urlLocale)}>
+                    <Button asChild variant="outline" size="lg" className="h-11 min-h-11 rounded-full font-semibold">
+                      <Link href={getLocalizedPath("/branches", urlLocale)} className="whitespace-nowrap">
                         {dict.activitiesPage.browseBranches}
+                      </Link>
+                    </Button>
+                    <Button asChild variant="ghost" size="sm" className="h-10 rounded-full font-medium">
+                      <Link href={getLocalizedPath("/gallery", urlLocale)} className="whitespace-nowrap">
+                        {dict.activitiesPage.browseGallery}
                       </Link>
                     </Button>
                   </div>

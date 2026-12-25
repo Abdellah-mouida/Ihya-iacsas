@@ -1334,7 +1334,9 @@
     "branchesSummary": "نتواجد اليوم عبر {count} فروع نشطة في مدن وجهات المغرب.",
     "viewAllBranches": "عرض كل الفروع",
     "viewEvents": "استعراض الفعاليات",
-    "contactCta": "تواصل مع الفريق"
+    "contactCta": "تواصل مع الفريق",
+    "photoCaption": "شباب إحياء في لقاء تربوي جامع يجسد قيم الصحبة والأخوة والعطاء.",
+    "programAnchor": "الرسالة التربوية والعمل الشبابي"
   },
   "activitiesPage": {
     "kicker": "محاور البرنامج",
@@ -1346,7 +1348,8 @@
     "backToActivities": "جميع الأنشطة",
     "browseEvents": "الفعاليات المفتوحة والسابقة",
     "browseGallery": "معرض الصور والألبومات",
-    "browseBranches": "تصفح فروع إحياء"
+    "browseBranches": "تصفح فروع إحياء",
+    "trackLabel": "المسار"
   },
   "eventDetail": {
     "backToEvents": "العودة إلى الفعاليات",
