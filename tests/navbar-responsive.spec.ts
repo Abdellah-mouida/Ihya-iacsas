@@ -38,6 +38,31 @@ test.describe("Responsive Navbar Redesign & Button Stability", () => {
           expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(width + 1);
 
           if (width >= 1024) {
+            // Desktop: navigation bar has zero internal overflow or overlap with controls
+            const layoutMetrics = await nav.evaluate((navEl) => {
+              const ul = navEl.querySelector("ul");
+              const searchBtn = navEl.querySelector("[data-testid='navbar-search-btn']");
+              const brandLink = navEl.querySelector("a[href]");
+              if (!ul || !searchBtn || !brandLink) return null;
+              const ur = ul.getBoundingClientRect();
+              const sr = searchBtn.getBoundingClientRect();
+              const br = brandLink.getBoundingClientRect();
+              const overlaps = (a: DOMRect, b: DOMRect) =>
+                a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+              return {
+                ulScrollWidth: ul.scrollWidth,
+                ulClientWidth: ul.clientWidth,
+                overlapsSearch: overlaps(ur, sr),
+                overlapsBrand: overlaps(ur, br),
+              };
+            });
+            expect(layoutMetrics).not.toBeNull();
+            expect(layoutMetrics!.ulScrollWidth, `Nav list overflow at ${width}px (${locale})`).toBeLessThanOrEqual(
+              layoutMetrics!.ulClientWidth + 1,
+            );
+            expect(layoutMetrics!.overlapsSearch, `Nav list overlaps search at ${width}px (${locale})`).toBe(false);
+            expect(layoutMetrics!.overlapsBrand, `Nav list overlaps brand at ${width}px (${locale})`).toBe(false);
+
             // Desktop: auth buttons visible, single line, comfortable height (>= 36px), never cramped
             const loginBtn = page.getByTestId("navbar-login-btn");
             const signupBtn = page.getByTestId("navbar-signup-btn");
@@ -73,13 +98,15 @@ test.describe("Responsive Navbar Redesign & Button Stability", () => {
             await expect(langBtn).toHaveAttribute("aria-label", /.+/);
           }
 
-          if (width >= 1024 && width < 1280) {
-            // Medium desktop: More menu houses secondary links cleanly and closes with Escape
+          if (width >= 1024 && width < 1536) {
+            // Medium & standard desktop (1024..1440): More menu houses secondary links cleanly and closes with Escape
             const moreBtn = page.getByTestId("navbar-more-btn");
             await expect(moreBtn).toBeVisible();
             await moreBtn.click();
             const moreMenu = page.getByTestId("navbar-more-menu");
             await expect(moreMenu).toBeVisible();
+            await expect(moreMenu.locator('a[href*="/about"]')).toBeVisible();
+            await expect(moreMenu.locator('a[href*="/activities"]')).toBeVisible();
             await expect(moreMenu.locator('a[href*="/branches"]')).toBeVisible();
             await expect(moreMenu.locator('a[href*="/contact"]')).toBeVisible();
 
@@ -92,8 +119,8 @@ test.describe("Responsive Navbar Redesign & Button Stability", () => {
             await expect(moreMenu).not.toBeVisible();
           }
 
-          if (width >= 1280) {
-            // Wide desktop: full inline navigation visible without More button
+          if (width >= 1536) {
+            // Ultra-wide desktop: full inline navigation visible without More button
             await expect(page.getByTestId("navbar-more-btn")).not.toBeVisible();
             await expect(nav.locator('ul a[href*="/branches"]')).toBeVisible();
             await expect(nav.locator('ul a[href*="/contact"]')).toBeVisible();

@@ -62,12 +62,12 @@ export const hasNewEvent = false;
 export type NavLink = { key: string; href: string; indicator?: boolean };
 export const PRIMARY_NAV_LINKS: NavLink[] = [
   { key: "nav.home", href: "/" },
-  { key: "nav.about", href: "/about" },
-  { key: "nav.activities", href: "/activities" },
   { key: "nav.events", href: "/events", indicator: true },
   { key: "nav.gallery", href: "/gallery" },
 ];
 export const SECONDARY_NAV_LINKS: NavLink[] = [
+  { key: "nav.about", href: "/about" },
+  { key: "nav.activities", href: "/activities" },
   { key: "nav.branches", href: "/branches" },
   { key: "nav.contact", href: "/contact" },
 ];
