@@ -99,11 +99,27 @@ test.describe("Home hero redesign", () => {
               return (lighter + 0.05) / (darker + 0.05);
             };
             const background = rgb(getComputedStyle(document.documentElement).getPropertyValue("--background").trim());
-            return Math.min(...[...document.querySelectorAll("#home h1 [data-testid='hero-fold-piece']")]
+            const foldPieces = [...document.querySelectorAll("#home [data-testid='hero-fold-piece']")]
               .filter((node) => node.textContent?.trim())
-              .map((node) => contrast(rgb(getComputedStyle(node).color), background)));
+              .map((node) => contrast(rgb(getComputedStyle(node).color), background));
+            const h1Node = document.querySelector("#home h1");
+            const h1Contrast = h1Node ? contrast(rgb(getComputedStyle(h1Node).color), background) : 0;
+            return Math.min(...foldPieces, h1Contrast);
           });
-          expect(minTitleContrast, `Hero title contrast in ${locale}/${theme}`).toBeGreaterThanOrEqual(3);
+          expect(minTitleContrast, `Hero title & verse contrast in ${locale}/${theme}`).toBeGreaterThanOrEqual(3);
+          const typographyHierarchy = await page.evaluate(() => {
+            const h1 = document.querySelector("#home h1");
+            const verse = document.querySelector("#home [data-testid='hero-verse']");
+            if (!h1 || !verse) return null;
+            return {
+              verseTag: verse.tagName.toLowerCase(),
+              h1FontSize: Number.parseFloat(getComputedStyle(h1).fontSize),
+              verseFontSize: Number.parseFloat(getComputedStyle(verse).fontSize),
+            };
+          });
+          expect(typographyHierarchy).not.toBeNull();
+          expect(typographyHierarchy!.verseTag).toBe("p");
+          expect(typographyHierarchy!.verseFontSize).toBeGreaterThan(typographyHierarchy!.h1FontSize);
           await expect(hero.getByRole("link", { name: locale === "ar" ? /اكتشف الفعاليات/ : /Explore events/ })).toBeVisible();
           await expect(hero.getByRole("link", { name: locale === "ar" ? /عن البرنامج/ : /About the program/ })).toBeVisible();
 
