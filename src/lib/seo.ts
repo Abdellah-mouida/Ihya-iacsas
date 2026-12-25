@@ -15,9 +15,17 @@ export const BRAND_NAME_AR = "برنامج إحياء الشبابي";
 export const BRAND_NAME_EN = "Ihyaa Youth Program";
 export const BRAND_ALTERNATE_NAMES = [
   "Ihyaa Youth Program",
+  "Ihyaa Program",
   "Ihyaa Chababi",
+  "Ihyaa Youth Initiative",
+  "Ihyaa Morocco",
+  "Ihyaa Youth Organization",
   "برنامج إحياء الشبابي",
+  "برنامج إحياء",
+  "إحياء الشبابي",
   "إحياء",
+  "مبادرة إحياء الشبابية",
+  "برنامج إحياء الشبابي بالمغرب",
 ] as const;
 
 export const PUBLIC_INDEXABLE_BASE_PATHS = [
@@ -275,6 +283,7 @@ export function buildWebsiteJsonLd(siteUrl: string, locale: SiteLocale) {
     url: siteUrl,
     name: BRAND_NAME_SHORT,
     alternateName: [...BRAND_ALTERNATE_NAMES],
+    description: getSeoCopy(locale).homeDesc,
     inLanguage: locale === "ar" ? "ar-MA" : "en-US",
     publisher: {
       "@id": `${siteUrl}/#organization`,
