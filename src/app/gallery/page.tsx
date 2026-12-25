@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { auth } from "@/auth";
+import { Breadcrumbs } from "@/components/common/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Footer } from "@/components/sections/footer";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
@@ -102,7 +103,13 @@ export default async function GalleryPage({
         ]}
       />
       <GlassNavbar />
-      <main id="main-content" className="relative z-10 flex flex-1 flex-col pt-16">
+      <main id="main-content" className="relative z-10 flex flex-1 flex-col pt-24 sm:pt-28">
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+          <Breadcrumbs
+            items={[{ label: locale === "ar" ? "معرض الصور" : "Gallery" }]}
+            className="mb-2"
+          />
+        </div>
         <GalleryPageContent
           initialPhotos={photoPage.photos}
           initialCursor={photoPage.nextCursor}

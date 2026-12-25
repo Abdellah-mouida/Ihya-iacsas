@@ -197,13 +197,13 @@ export default async function BranchDetailPage({
               </div>
             </dl>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild className="bg-brass-gradient rounded-full px-6 font-semibold text-night">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Button asChild size="lg" className="bg-brass-gradient h-11 min-h-11 shrink-0 whitespace-nowrap rounded-full px-6 font-semibold text-night">
                 <Link href={getLocalizedPath("/events", urlLocale)}>
                   {dict.branchesPage.exploreEvents}
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="rounded-full px-6">
+              <Button asChild variant="outline" size="lg" className="h-11 min-h-11 shrink-0 whitespace-nowrap rounded-full px-6 font-semibold">
                 <Link href={getLocalizedPath("/contact", urlLocale)}>
                   {dict.branchesPage.contactBranch}
                 </Link>
