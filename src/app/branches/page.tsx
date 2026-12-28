@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 
 import { auth } from "@/auth";
 import { Breadcrumbs } from "@/components/common/breadcrumbs";
 import { PageBackground } from "@/components/common/page-background";
+import { PageHeader } from "@/components/common/page-header";
 import { Branches } from "@/components/sections/branches";
 import { Footer } from "@/components/sections/footer";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
 import { JsonLd } from "@/components/seo/json-ld";
+import { Button } from "@/components/ui/button";
 import { getPublicBranchesWithSlugs } from "@/lib/branches/public-data";
-import { getBranchGeoNames } from "@/lib/public-catalog";
+import { MOROCCAN_REGIONS } from "@/data/morocco";
 import {
   buildBreadcrumbJsonLd,
   buildPageMetadata,
@@ -43,12 +45,18 @@ export default async function BranchesPage() {
     getRequestLocaleState(),
     getPublicBranchesWithSlugs().catch(() => []),
   ]);
-
   const dict = locale === "en" ? en : ar;
   const copy = getSeoCopy(locale);
   const siteUrl = getSiteUrl();
   const localizedPath = getLocalizedPath("/branches", urlLocale);
-  const ArrowIcon = locale === "ar" ? ArrowLeft : ArrowRight;
+
+  const activeRegionIds = Array.from(new Set(branches.map((b) => b.regionId)));
+  const activeRegionNames = activeRegionIds
+    .map((regionId) => {
+      const region = MOROCCAN_REGIONS.find((item) => item.id === regionId);
+      return region ? region.name[locale === "ar" ? "ar" : "en"] : null;
+    })
+    .filter((name): name is string => Boolean(name));
 
   return (
     <>
@@ -77,52 +85,62 @@ export default async function BranchesPage() {
         <main className="relative z-10 pt-28 pb-16 sm:pt-36">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <Breadcrumbs items={[{ label: dict.breadcrumbs.branches }]} />
-            <header className="mb-8 max-w-3xl">
-              <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-foreground">
-                <span className="size-1.5 rounded-full bg-brass" />
-                {dict.branchesPage.kicker}
-              </span>
-              <h1 className="mt-4 font-heading text-3xl font-extrabold text-balance sm:text-4xl lg:text-5xl">
-                {dict.branchesPage.title}
-              </h1>
-              <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
-                {dict.branchesPage.lead}
-              </p>
-            </header>
 
-            {branches.length > 0 ? (
-              <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {branches.map((branch) => {
-                  const geo = getBranchGeoNames(branch);
-                  const branchName =
-                    locale === "ar" ? branch.nameAr : branch.nameEn || branch.nameAr;
-                  const regionName = locale === "ar" ? geo.regionAr : geo.regionEn;
-                  return (
-                    <Link
-                      key={branch.id}
-                      href={getLocalizedPath(`/branches/${branch.slug}`, urlLocale)}
-                      className="glass group flex items-center justify-between rounded-2xl border border-border/60 p-5 shadow-layered transition-all hover:-translate-y-0.5 hover:border-brass/50"
-                    >
-                      <div className="flex items-start gap-3">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--main)]/12 text-[var(--main)]">
-                          <MapPin className="size-5" aria-hidden />
-                        </span>
-                        <div>
-                          <h2 className="font-heading text-lg font-bold group-hover:text-[var(--main)]">
-                            {branchName}
-                          </h2>
-                          <p className="text-xs text-muted-foreground">{regionName}</p>
-                        </div>
-                      </div>
-                      <ArrowIcon className="size-4 shrink-0 text-muted-foreground group-hover:text-[var(--main)]" aria-hidden />
+            <PageHeader
+              kicker={dict.branchesPage.kicker}
+              title={dict.branchesPage.title}
+              lead={dict.branchesPage.lead}
+              meta={
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/65 px-3 py-1 text-xs font-semibold text-muted-foreground tabular-nums">
+                  <MapPin className="size-3.5 text-brass" aria-hidden />
+                  <span>
+                    {dict.aboutPage.branchesSummary.replace(
+                      "{count}",
+                      new Intl.NumberFormat(locale).format(branches.length),
+                    )}
+                  </span>
+                </span>
+              }
+              actions={
+                <>
+                  <Button
+                    asChild
+                    size="lg"
+                    className="bg-brass-gradient h-11 min-h-11 rounded-full px-6 font-semibold text-night shadow-sm hover:opacity-95"
+                  >
+                    <Link href={getLocalizedPath("/events", urlLocale)} className="whitespace-nowrap">
+                      {dict.branchesPage.exploreEvents}
                     </Link>
-                  );
-                })}
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="lg"
+                    className="h-11 min-h-11 rounded-full px-6 font-semibold"
+                  >
+                    <Link href={getLocalizedPath("/contact", urlLocale)} className="whitespace-nowrap">
+                      {dict.branchesPage.contactBranch}
+                    </Link>
+                  </Button>
+                </>
+              }
+            />
+
+            {activeRegionNames.length > 0 ? (
+              <div className="mt-6 flex flex-wrap items-center gap-2" aria-label={dict.branchesPage.regionLabel}>
+                {activeRegionNames.map((regionName) => (
+                  <span
+                    key={regionName}
+                    className="rounded-full border border-border/60 bg-card/55 px-3 py-1 text-xs font-medium text-muted-foreground"
+                  >
+                    {regionName}
+                  </span>
+                ))}
               </div>
             ) : null}
           </div>
 
-          <Branches branches={branches} />
+          <Branches branches={branches} embedded />
         </main>
         <Footer />
       </PageBackground>

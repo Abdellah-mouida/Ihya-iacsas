@@ -192,6 +192,11 @@ export function buildPageCspHeader(request: NextRequest, nonce: string): string 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Allow Next.js metadata / AI discovery endpoints cleanly through middleware
+  if (pathname === "/llms.txt" || pathname === "/llms-full.txt") {
+    return NextResponse.next();
+  }
+
   if (pathname.startsWith("/api/v1") || pathname.startsWith("/.well-known/")) {
     return NextResponse.next();
   }

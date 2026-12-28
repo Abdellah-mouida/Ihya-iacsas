@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { auth } from "@/auth";
+import { Breadcrumbs } from "@/components/common/breadcrumbs";
 import { PageBackground } from "@/components/common/page-background";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EventsClientView } from "@/components/sections/events-client-view";
@@ -105,6 +106,12 @@ export default async function EventsPage() {
       />
       <GlassNavbar initialSession={session} />
       <main className="relative">
+        <div className="mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-28">
+          <Breadcrumbs
+            items={[{ label: locale === "ar" ? "الفعاليات" : "Events" }]}
+            className="mb-0"
+          />
+        </div>
         <EventsClientView initialEvents={events} />
       </main>
       <Footer />

@@ -240,13 +240,13 @@ export default async function EventDetailPage({
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 {!event.isEnded && event.bookingOpen ? (
-                  <Button asChild className="bg-brass-gradient h-11 rounded-full px-7 font-semibold text-night">
+                  <Button asChild size="lg" className="bg-brass-gradient h-11 min-h-11 shrink-0 whitespace-nowrap rounded-full px-7 font-semibold text-night">
                     <Link href={`/events/${canonicalSlug}/book`}>
                       {dict.eventDetail.bookCta}
                     </Link>
                   </Button>
                 ) : null}
-                <Button asChild variant="outline" className="h-11 rounded-full px-5">
+                <Button asChild variant="outline" size="lg" className="h-11 min-h-11 shrink-0 whitespace-nowrap rounded-full px-6 font-semibold">
                   <Link href={getLocalizedPath("/events", urlLocale)}>
                     {dict.eventDetail.viewAllEvents}
                   </Link>

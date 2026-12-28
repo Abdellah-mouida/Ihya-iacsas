@@ -14,6 +14,12 @@ export interface ActivityDetail {
   summaryEn: string;
   leadAr: string;
   leadEn: string;
+  overviewAr: string;
+  overviewEn: string;
+  formatAr: string;
+  formatEn: string;
+  outcomesAr: string[];
+  outcomesEn: string[];
   highlightsAr: string[];
   highlightsEn: string[];
   audienceAr: string;
@@ -35,6 +41,22 @@ const ACTIVITY_CATALOG: ActivityDetail[] = [
       "مجالس تربوية وإيمانية دورية تجمع الشباب في أجواء أخوية دافئة لإحياء القيم الإسلامية وتبادل التجارب وبناء الصحبة الصالحة.",
     leadEn:
       "Regular educational and faith-centered circles bringing young people together in a welcoming space to nurture Islamic values and meaningful companionship.",
+    overviewAr:
+      "يركّز مسار اللقاءات على بناء بيئة شبابية مستقرة تجعل من التذكير بالله، والإنصات المتبادل، والصحبة الواعية جزءاً من الحياة اليومية للمشارك، بعيداً عن الجمود أو الوعظ المنفصل عن واقع الشباب المغربي.",
+    overviewEn:
+      "The Gatherings track builds a welcoming rhythm where spiritual reflection, sincere brotherhood and sisterhood, and practical moral grounding fit naturally into the everyday life of Moroccan youth and university students.",
+    formatAr: "جلسات دورية حضورية في إطار مجموعات شبابية متقاربة",
+    formatEn: "Recurring in-person circles hosted in welcoming youth groups",
+    outcomesAr: [
+      "ترسيخ علاقة متوازنة بين القيم الإيمانية والسلوك اليومي",
+      "توفير مساحة آمنة للتعارف والتثبيت في المسار الجامعي والمهني",
+      "ربط الشباب بمرجعيات قرآنية وتربوية واضحة وملهمة",
+    ],
+    outcomesEn: [
+      "Connect spiritual reminders directly with daily character and study habits",
+      "Build trusted peer circles that encourage consistency and mutual care",
+      "Anchor youth belonging in clear Quranic and ethical principles",
+    ],
     highlightsAr: [
       "مجالس تذكر وتوجيه قيمي بأسلوب شبابي قريب من الواقع",
       "حلقات تعارف وبناء روابط أخوية إيجابية بين المشاركين",
@@ -62,6 +84,22 @@ const ACTIVITY_CATALOG: ActivityDetail[] = [
       "خرجات جماعية وأنشطة رياضية في الهواء الطلق توازن بين الترفيه المباح، العمل الجماعي، والروح الرياضية.",
     leadEn:
       "Group outdoor outings and sports activities that balance healthy recreation, teamwork, and positive camaraderie.",
+    overviewAr:
+      "يمزج مسار الخرجات بين الحركة والانفتاح على الطبيعة وروح الفريق، ليمنح الشباب متنفساً صحياً يجدد النشاط البدني والذهني ويكسر عزلة الشاشات في جو من الانضباط والألفة.",
+    overviewEn:
+      "The Outings track pairs physical movement and open-air exploration with shared responsibility, offering young participants a healthy reset away from screen fatigue while strengthening teamwork and resilience.",
+    formatAr: "أنشطة رياضية جماعية ورحلات ميدانية منظمة",
+    formatEn: "Organized group excursions and team sports sessions",
+    outcomesAr: [
+      "تعزيز الصحة البدنية والانضباط الجماعي بروح رياضية عالية",
+      "تطوير مهارات التعاون وتحمل المسؤولية أثناء الرحلات الميدانية",
+      "ترسيخ الألفة بين المشاركين خارج القاعات المغلقة",
+    ],
+    outcomesEn: [
+      "Encourage physical vitality, fair play, and team spirit",
+      "Practice shared planning and responsibility during field trips",
+      "Deepen friendships in natural outdoor and athletic settings",
+    ],
     highlightsAr: [
       "أنشطة رياضية جماعية تعزز اللياقة البدنية وروح الفريق",
       "رحلات وخرجات ميدانية تتيح استكشاف الطبيعة وبناء الذكريات",
@@ -89,6 +127,22 @@ const ACTIVITY_CATALOG: ActivityDetail[] = [
       "جلسات حوارية وثقافية تفتح المجال أمام الشباب لمناقشة الأفكار المعاصرة، تنمية التفكير النقدي، والتعبير باحترام ووعي.",
     leadEn:
       "Interactive cultural and intellectual dialogues encouraging young people to engage contemporary topics thoughtfully and respectfully.",
+    overviewAr:
+      "يهيئ مسار الحوارات بيئة فكرية رصينة تُدرّب الشباب على طرح الأسئلة الجادة، وتحليل التحولات الثقافية المعاصرة بروح منفتحة تستند إلى العلم والحكمة واحترام الرأي الآخر.",
+    overviewEn:
+      "The Dialogues track cultivates thoughtful literacy and respectful exchange, giving young participants a structured forum to examine cultural, ethical, and societal questions with depth rather than noise.",
+    formatAr: "ندوات تفاعلية، نوادي قراءة، وحلقات نقاش مؤطرة",
+    formatEn: "Moderated seminars, reading circles, and interactive roundtables",
+    outcomesAr: [
+      "الارتقاء بجودة التعبير وبناء الرأي على الحجة والبرهان",
+      "تعميق الوعي بقضايا الهوية والثقافة والواقع المغربي المعاصر",
+      "ترسيخ آداب الاختلاف والحوار الهادئ بين الشباب",
+    ],
+    outcomesEn: [
+      "Strengthen structured reasoning, clarity of thought, and eloquence",
+      "Deepen awareness of cultural identity and contemporary Moroccan realities",
+      "Model calm, principled disagreement and attentive listening",
+    ],
     highlightsAr: [
       "نقاشات مفتوحة حول الهوية، القيم، والتحديات الثقافية المعاصرة",
       "تنمية مهارات الاستماع الفعّال والحوار البنّاء القائم على الحجة",
@@ -116,6 +170,22 @@ const ACTIVITY_CATALOG: ActivityDetail[] = [
       "ورشات عملية ودورات تكوينية تساعد الشباب على صقل مهاراتهم الشخصية والتواصلية والتنظيمية لخدمة مجتمعهم بفاعلية.",
     leadEn:
       "Practical workshops and structured training courses equipping young people with communication, teamwork, and organizational skills.",
+    overviewAr:
+      "ينقل مسار التكوين الشباب من الحماس النظري إلى الممارسة المنظمة عبر ورشات تطبيقية في التخطيط، التواصل، وإدارة المبادرات الجماعية بما ينعكس إيجاباً على مسارهم الدراسي والمجتمعي.",
+    overviewEn:
+      "The Training track bridges good intentions and effective execution through hands-on workshops in communication, project coordination, and personal discipline tailored to young leaders and volunteers.",
+    formatAr: "ورشات تطبيقية وتداريب مهارية بإشراف مؤطرين",
+    formatEn: "Hands-on workshops and skill labs led by experienced mentors",
+    outcomesAr: [
+      "اكتساب أدوات عملية في التنظيم والتواصل والعمل ضمن فرق",
+      "الربط بين الإتقان المهاري والأمانة القيمية في المبادرات الشبابية",
+      "تمكين المشاركين من قيادة أنشطة ومشاريع محلية بفاعلية",
+    ],
+    outcomesEn: [
+      "Gain repeatable methods for team coordination and clear communication",
+      "Pair technical excellence with integrity and civic responsibility",
+      "Prepare young contributors to organize purposeful local initiatives",
+    ],
     highlightsAr: [
       "ورشات تطبيقية في المهارات الحياتية والعمل الجماعي والتنظيم",
       "تأطير عملي يربط بين القيم الأخلاقية والكفاءة المهنية والاجتماعية",

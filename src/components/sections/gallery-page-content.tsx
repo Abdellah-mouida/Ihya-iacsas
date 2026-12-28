@@ -152,16 +152,17 @@ export function GalleryPageContent({
   }, [dateGroups]);
 
   return (
-    <div className="relative isolate flex flex-1 flex-col overflow-x-clip pt-10 pb-12 sm:pt-14 sm:pb-16">
+    <div className="relative isolate flex flex-1 flex-col overflow-x-clip pt-4 pb-12 sm:pt-6 sm:pb-16">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-4 z-[1] h-64 w-[min(92vw,48rem)] -translate-x-1/2 bg-[radial-gradient(ellipse_55%_55%_at_center,color-mix(in_oklch,var(--main)_14%,transparent)_0%,transparent_80%)]"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="glass-strong flex flex-col gap-5 rounded-3xl border border-border/60 p-6 shadow-layered sm:flex-row sm:items-end sm:justify-between sm:p-8">
           <SectionHeading
             as="h1"
+            align="start"
             kicker={t("gallery.pageKicker")}
             title={t("gallery.pageTitle")}
             desc={t("gallery.pageDesc")}
@@ -172,7 +173,7 @@ export function GalleryPageContent({
             role="tablist"
             aria-label={t("gallery.pageTitle")}
             data-testid="gallery-view-tabs"
-            className="inline-flex w-full max-w-xs self-start rounded-full border border-border/60 bg-card/80 p-1 backdrop-blur-md sm:w-auto sm:self-end"
+            className="inline-flex w-full shrink-0 self-start rounded-full border border-border/60 bg-card/80 p-1 backdrop-blur-md sm:w-auto sm:self-end"
           >
             <button
               type="button"
@@ -180,7 +181,7 @@ export function GalleryPageContent({
               aria-selected={view === "photos"}
               data-testid="gallery-tab-photos"
               onClick={() => handleSwitchView("photos")}
-              className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:flex-initial ${
+              className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:flex-initial ${
                 view === "photos"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-foreground/80 hover:text-foreground"
@@ -197,7 +198,7 @@ export function GalleryPageContent({
               aria-selected={view === "albums"}
               data-testid="gallery-tab-albums"
               onClick={() => handleSwitchView("albums")}
-              className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:flex-initial ${
+              className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:flex-initial ${
                 view === "albums"
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-foreground/80 hover:text-foreground"

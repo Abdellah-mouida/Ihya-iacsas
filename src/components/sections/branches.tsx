@@ -31,7 +31,13 @@ const MoroccoMap = dynamic(
   { ssr: false, loading: () => <MapSkeleton /> },
 );
 
-export function Branches({ branches }: { branches: PublicBranch[] }) {
+export function Branches({
+  branches,
+  embedded = false,
+}: {
+  branches: PublicBranch[];
+  embedded?: boolean;
+}) {
   const { t, locale } = useLocale();
   const pathname = usePathname();
   const isEnUrl = isEnglishPrefixedPath(pathname);
@@ -108,9 +114,18 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
 
 
   return (
-    <section ref={sectionRef} id="branches" className="relative z-0 overflow-visible py-24 sm:py-32">
-      <div className="relative z-10 mx-auto max-w-6xl px-5">
-        <SectionHeading kicker={t("branches.kicker")} title={t("branches.title")} desc={t("branches.desc")} />
+    <section
+      ref={sectionRef}
+      id="branches"
+      className={cn(
+        "relative z-0 overflow-visible",
+        embedded ? "pt-10 pb-12 sm:pt-12 sm:pb-16" : "py-24 sm:py-32",
+      )}
+    >
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+        {!embedded ? (
+          <SectionHeading kicker={t("branches.kicker")} title={t("branches.title")} desc={t("branches.desc")} />
+        ) : null}
 
         {branches.length === 0 ? (
           <div className="mx-auto mt-12 max-w-xl rounded-2xl border border-dashed border-border/60 bg-card/30 p-8 text-center text-muted-foreground">
@@ -197,7 +212,7 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
                         <Link
                           href={branchHref}
                           aria-label={`${t("branchesPage.openBranch")}: ${currentName}`}
-                          className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-[var(--main)] hover:underline px-1"
+                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/50 bg-card/50 text-xs font-semibold text-muted-foreground transition-colors hover:border-brass/40 hover:text-[var(--main)]"
                         >
                           ↗
                         </Link>
@@ -209,14 +224,16 @@ export function Branches({ branches }: { branches: PublicBranch[] }) {
                 <p className="rounded-2xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">{t("branches.noResults")}</p>
               )}
 
-              <div className="pt-2">
-                <Link
-                  href={localizePublicHref("/branches", isEnUrl)}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--main)] underline-offset-4 hover:underline"
-                >
-                  {t("aboutPage.viewAllBranches")}
-                </Link>
-              </div>
+              {!embedded ? (
+                <div className="pt-2">
+                  <Link
+                    href={localizePublicHref("/branches", isEnUrl)}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--main)] underline-offset-4 hover:underline"
+                  >
+                    {t("aboutPage.viewAllBranches")}
+                  </Link>
+                </div>
+              ) : null}
             </div>
           </div>
         )}

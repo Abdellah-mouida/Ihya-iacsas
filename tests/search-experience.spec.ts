@@ -52,10 +52,13 @@ test.describe("21-T4: Multilingual AR/EN site search", () => {
         "احياء",
         "إحياء الشبابي",
         "برنامج إحياء الشبابي",
+        "مبادرة إحياء الشبابية",
         "Ihyaa",
         "Ihyaa Program",
         "Ihyaa Chababi",
         "Ihyaa Youth Program",
+        "Ihyaa Morocco",
+        "Ihyaa Youth Initiative",
       ];
 
       for (const q of queries) {

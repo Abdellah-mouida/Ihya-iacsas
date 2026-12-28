@@ -14,8 +14,8 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
   weight: ["400", "600", "700", "800"],
-  preload: false,
-  display: "swap",
+  preload: true,
+  display: "optional",
 });
 
 const notoKufi = Noto_Kufi_Arabic({
@@ -23,7 +23,7 @@ const notoKufi = Noto_Kufi_Arabic({
   subsets: ["arabic"],
   weight: ["400", "600", "700"],
   preload: true,
-  display: "swap",
+  display: "optional",
 });
 
 export async function generateMetadata(): Promise<Metadata> {

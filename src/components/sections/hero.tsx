@@ -158,69 +158,77 @@ export function Hero() {
           data-testid="hero-copy"
           className="relative z-10 order-2 flex flex-col items-start text-start lg:order-1"
         >
-          <p
-            data-testid="hero-verse"
-            className="w-full min-h-[3em] sm:min-h-[1.75em] text-base font-semibold text-[var(--main)] sm:text-lg"
-          >
-            {supportingVerse}
-          </p>
+          <h1 className="inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-border/60 bg-card/65 px-3 text-xs font-semibold leading-none tracking-wide text-foreground/90 backdrop-blur-sm sm:h-10 sm:px-3.5 sm:text-sm">
+            <span className="size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
+            <span className="truncate">{headline}</span>
+          </h1>
 
-          <FoldText
-            key={locale}
-            as="h1"
-            data-rb="FoldText"
-            text={headline}
-            ariaLabel={headline}
-            foldStyle="paper"
-            splitBy={locale === "ar" ? "word" : "char"}
-            hinge="top"
-            trigger="mount"
-            foldAngle={92}
-            duration={0.65}
-            stagger={0.045}
-            staggerFrom="start"
-            ease="power3.out"
-            loopDelay={1.4}
-            hoverRefold={!lowPower}
-            refoldRadius={140}
-            refoldAngle={45}
-            perspective={700}
-            creaseShading={0.55}
-            fontSize="inherit"
-            fontWeight={800}
-            gradient={["var(--hero-title-start)", "var(--hero-title-end)"]}
-            paused={foldPaused}
-            onStateChange={handleFoldStateChange}
-            wordTestId="hero-heading-word"
-            pieceTestId="hero-fold-piece"
-            className={`${styles.heroTitle} mt-1.5 sm:mt-3 block w-full max-w-[21ch] text-balance font-heading text-[clamp(1.5rem,7vw,2.75rem)] font-extrabold min-h-[3.85em] ${locale === "ar" ? "leading-[1.28]" : "leading-[1.12]"} lg:min-h-[2.6em] lg:max-w-none lg:text-[clamp(2.4rem,3.2vw,3.3rem)]`}
-          />
+          <div className="relative mt-3 w-full sm:mt-4">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-4 -inset-y-3 -z-10 rounded-3xl bg-[radial-gradient(ellipse_70%_65%_at_35%_50%,color-mix(in_oklch,var(--main)_13%,transparent)_0%,transparent_75%)]"
+            />
+            <FoldText
+              key={locale}
+              as="p"
+              data-rb="FoldText"
+              data-testid="hero-verse"
+              text={supportingVerse}
+              foldStyle="paper"
+              splitBy={locale === "ar" ? "word" : "char"}
+              hinge="top"
+              trigger="mount"
+              foldAngle={92}
+              duration={0.65}
+              stagger={0.045}
+              staggerFrom="start"
+              ease="power3.out"
+              loopDelay={1.4}
+              hoverRefold={!lowPower}
+              refoldRadius={140}
+              refoldAngle={45}
+              perspective={700}
+              creaseShading={0.55}
+              fontSize="inherit"
+              fontWeight={800}
+              gradient={["var(--hero-title-start)", "var(--hero-title-end)"]}
+              paused={foldPaused}
+              onStateChange={handleFoldStateChange}
+              wordTestId="hero-heading-word"
+              pieceTestId="hero-fold-piece"
+              className={`${styles.heroTitle} block w-full max-w-[34rem] min-h-[8.5rem] font-heading font-extrabold sm:min-h-[7.5rem] lg:min-h-[9.5rem] lg:max-w-none ${
+                locale === "ar"
+                  ? "text-[clamp(1.65rem,6.8vw,2.85rem)] leading-[1.38] lg:text-[clamp(2.55rem,3.6vw,3.45rem)]"
+                  : "text-[clamp(1.38rem,5.4vw,2.55rem)] leading-[1.2] lg:text-[clamp(2.3rem,3.15vw,3.15rem)]"
+              }`}
+            />
+          </div>
 
-          <p className="mt-2.5 sm:mt-5 min-h-[8.25em] sm:min-h-[5em] lg:min-h-[6.5em] w-full max-w-[34rem] text-pretty text-base leading-relaxed text-foreground sm:text-lg">
+          <p className="mt-3 sm:mt-4 min-h-[10rem] sm:min-h-[6rem] lg:min-h-[6.5rem] w-full max-w-[34rem] text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
             {t("hero.supportingDesc")}
           </p>
-          <div className="mt-4 sm:mt-7 flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+          <div className="mt-4 sm:mt-7 flex w-full flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <Button
               asChild
               size="lg"
-              className="h-12 w-full rounded-full bg-[var(--main)] px-6 font-semibold text-background transition-[transform,opacity] hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
+              className="h-12 min-h-12 w-full shrink-0 rounded-full bg-[var(--main)] px-6 font-semibold text-background transition-[transform,opacity] hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
             >
-              <Link href={localizePublicHref(EVENTS_HREF, isEnUrl)} dir="ltr">
-                <CalendarDays aria-hidden className="size-5" />
-                <span dir="auto" className="inline-block w-40 text-center">
+              <Link href={localizePublicHref(EVENTS_HREF, isEnUrl)} dir="ltr" className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                <CalendarDays aria-hidden className="size-5 shrink-0" />
+                <span dir="auto" className="inline-block min-w-[8.5rem] text-center">
                   {t("hero.ctaPrimary")}
                 </span>
               </Link>
             </Button>
             <Button
               asChild
-              variant="ghost"
+              variant="outline"
               size="lg"
-              className="h-12 w-full rounded-full px-5 text-foreground transition-[transform,background-color] hover:-translate-y-0.5 sm:w-auto"
+              className="h-12 min-h-12 w-full shrink-0 rounded-full border-border/70 bg-background/50 px-6 font-semibold text-foreground backdrop-blur-sm transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-muted/70 sm:w-auto"
             >
-              <Link href={localizePublicHref("/about", isEnUrl)} dir="ltr">
-                <Info aria-hidden className="size-5" />
-                <span dir="auto" className="inline-block w-40 text-center">
+              <Link href={localizePublicHref("/about", isEnUrl)} dir="ltr" className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                <Info aria-hidden className="size-5 shrink-0" />
+                <span dir="auto" className="inline-block min-w-[8.5rem] text-center">
                   {t("hero.ctaSecondary")}
                 </span>
               </Link>

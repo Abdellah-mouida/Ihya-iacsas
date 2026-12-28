@@ -237,7 +237,7 @@ export function FeaturedEvent({ event, isFirst = true }: FeaturedEventProps) {
                 <Button
                   asChild
                   data-testid={`book-btn-${eventId}`}
-                  className="bg-brass-gradient h-12 rounded-full px-7 text-base font-semibold text-night shadow-layered transition-all hover:-translate-y-0.5 hover:opacity-95"
+                  className="bg-brass-gradient h-12 min-h-12 shrink-0 whitespace-nowrap rounded-full px-7 text-base font-semibold text-night shadow-layered transition-all hover:-translate-y-0.5 hover:opacity-95"
                 >
                   <Link href={bookHref}>
                     {event?.capacityType === "LIMITED"

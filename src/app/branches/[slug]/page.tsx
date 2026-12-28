@@ -37,9 +37,10 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const [{ slug }, { locale, urlLocale }] = await Promise.all([
+  const [{ slug }, { locale, urlLocale }, allEvents] = await Promise.all([
     params,
     getRequestLocaleState(),
+    getCachedPublicEventsSummary().catch(() => []),
   ]);
   const branch = await getPublicBranchBySlug(slug).catch(() => null);
   if (!branch) {
@@ -68,12 +69,14 @@ export async function generateMetadata({
     .replace("{name}", name)
     .replace("{region}", region);
 
+  const hasCityEvents = allEvents.some((ev) => doesEventMatchBranch(ev.location, branch));
   return buildPageMetadata({
     locale,
     urlLocale,
     path: `/branches/${branch.slug}`,
     title,
     description: description.slice(0, 160),
+    robots: hasCityEvents ? { index: true, follow: true } : { index: false, follow: true },
   });
 }
 
@@ -197,13 +200,13 @@ export default async function BranchDetailPage({
               </div>
             </dl>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild className="bg-brass-gradient rounded-full px-6 font-semibold text-night">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Button asChild size="lg" className="bg-brass-gradient h-11 min-h-11 shrink-0 whitespace-nowrap rounded-full px-6 font-semibold text-night">
                 <Link href={getLocalizedPath("/events", urlLocale)}>
                   {dict.branchesPage.exploreEvents}
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="rounded-full px-6">
+              <Button asChild variant="outline" size="lg" className="h-11 min-h-11 shrink-0 whitespace-nowrap rounded-full px-6 font-semibold">
                 <Link href={getLocalizedPath("/contact", urlLocale)}>
                   {dict.branchesPage.contactBranch}
                 </Link>
@@ -242,9 +245,14 @@ export default async function BranchDetailPage({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                  {dict.branchesPage.noEventsInBranch}
-                </p>
+                <div className="mt-4 space-y-3">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {dict.branchesPage.noEventsInBranch}
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground/90">
+                    {dict.branchesPage.hubHint}
+                  </p>
+                </div>
               )}
             </div>
 

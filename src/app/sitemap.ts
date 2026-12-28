@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { getPublicBranchesWithSlugs } from "@/lib/branches/public-data";
-import { getActivityCatalog } from "@/lib/public-catalog";
+import { doesEventMatchBranch, getActivityCatalog } from "@/lib/public-catalog";
+import { getCachedPublicEventsSummary } from "@/lib/public-home-data";
 import {
   PUBLIC_INDEXABLE_BASE_PATHS,
   getLocalizedPath,
@@ -97,7 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   try {
-    const [publishedAlbums, events, branches] = await Promise.all([
+    const [publishedAlbums, events, branches, allEvents] = await Promise.all([
       prisma.album.findMany({
         where: { published: true },
         select: { slug: true, updatedAt: true },
@@ -110,6 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         take: 500,
       }),
       getPublicBranchesWithSlugs(),
+      getCachedPublicEventsSummary().catch(() => []),
     ]);
 
     const albumEntries: MetadataRoute.Sitemap = publishedAlbums.flatMap((album) =>
@@ -132,15 +134,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     );
 
-    const branchEntries: MetadataRoute.Sitemap = branches.flatMap((branch) =>
-      buildBilingualEntries({
-        siteUrl,
-        basePath: `/branches/${encodeURIComponent(branch.slug)}`,
-        lastModified: now,
-        changeFrequency: "monthly",
-        priority: 0.75,
-      }),
-    );
+    const branchEntries: MetadataRoute.Sitemap = branches
+      .filter((branch) => allEvents.some((ev) => doesEventMatchBranch(ev.location, branch)))
+      .flatMap((branch) =>
+        buildBilingualEntries({
+          siteUrl,
+          basePath: `/branches/${encodeURIComponent(branch.slug)}`,
+          lastModified: now,
+          changeFrequency: "monthly",
+          priority: 0.75,
+        }),
+      );
 
     return [
       ...staticEntries,

@@ -41,13 +41,18 @@
     "signOut": "Sign Out",
     "userMenu": "User Menu",
     "adminPortal": "Admin Portal",
-    "logs": "Logs"
+    "logs": "Logs",
+    "more": "More",
+    "moreAria": "More pages",
+    "primaryNavAria": "Primary navigation"
   },
   "lang": {
     "toggle": "Change language",
     "arabic": "العربية",
     "english": "English",
-    "switchTo": "العربية"
+    "switchTo": "العربية",
+    "codeAr": "AR",
+    "codeEn": "EN"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -255,6 +260,7 @@
   "contact": {
     "kicker": "Get in touch",
     "title": "Let's stay connected",
+    "formHeading": "Send a Direct Inquiry",
     "desc": "Send us your message and we'll get back to you soon.",
     "name": "Name",
     "email": "Email",
@@ -1276,7 +1282,7 @@
     }
   },
   "seo": {
-    "homeTitle": "Ihyaa Youth Program in Morocco | Ihyaa",
+    "homeTitle": "Ihyaa Youth Program",
     "homeDesc": "Ihyaa Youth Program unites young people across Morocco for educational gatherings, workshops, outings, and purposeful activities.",
     "aboutTitle": "About Ihyaa & Our Mission",
     "aboutDesc": "Learn about Ihyaa Youth Program in Morocco, our mission to nurture Islamic values among youth, and our educational, cultural, and sports pillars.",
@@ -1329,7 +1335,26 @@
     "branchesSummary": "Currently active across {count} branches in Moroccan cities and regions.",
     "viewAllBranches": "View all branches",
     "viewEvents": "Browse events",
-    "contactCta": "Contact our team"
+    "contactCta": "Contact our team",
+    "photoCaption": "Ihyaa youth gathered in an educational circle reflecting companionship, values, and shared purpose.",
+    "programAnchor": "Youth Education & Values",
+    "historyLead": "Rooted in Moroccan student and community life, Ihyaa brings young men and women into structured circles that pair faith-inspired ethics with practical mentorship.",
+    "approachTitle": "How Ihyaa Works",
+    "approachItems": [
+      {
+        "title": "Anchored in Living Values",
+        "body": "Educational gatherings translate Quranic guidance into practical character, honesty, and everyday service."
+      },
+      {
+        "title": "Balanced Youth Development",
+        "body": "Activities combine spiritual circles, cultural dialogues, outdoor recreation, and skill workshops."
+      },
+      {
+        "title": "Connected Across Morocco",
+        "body": "Local branches coordinate regular gatherings in their cities while sharing a unified national vision."
+      }
+    ],
+    "pillarsSubtitle": "Each track serves a distinct need in a young person's growth — click any pillar to inspect its format and outcomes."
   },
   "activitiesPage": {
     "kicker": "Program Tracks",
@@ -1337,11 +1362,15 @@
     "lead": "Four educational, recreational, cultural, and training pillars designed to support young people across Morocco.",
     "audienceLabel": "Designed for",
     "highlightsTitle": "What this pillar includes",
+    "overviewTitle": "Purpose & Approach",
+    "formatLabel": "Format",
+    "outcomesTitle": "Participant Outcomes",
     "relatedLinksTitle": "Explore more",
     "backToActivities": "All activities",
     "browseEvents": "Upcoming & past events",
     "browseGallery": "Photo gallery & albums",
-    "browseBranches": "Browse Ihyaa branches"
+    "browseBranches": "Browse Ihyaa branches",
+    "trackLabel": "Track"
   },
   "eventDetail": {
     "backToEvents": "Back to events",
@@ -1368,14 +1397,19 @@
     "noEventsInBranch": "No events are currently listed for this city. Browse all Ihyaa events across Morocco.",
     "activitiesInBranch": "Available activity pillars",
     "exploreEvents": "Browse all events",
-    "contactBranch": "Inquire about this branch"
+    "contactBranch": "Inquire about this branch",
+    "directoryHeading": "Active City Branches & Map",
+    "hubHint": "Use the national directory and interactive map on the main Branches page to filter by region, compare cities, and access upcoming gatherings."
   },
   "contactPage": {
     "kicker": "Get in touch",
     "title": "Contact Ihyaa Youth Program",
     "lead": "Reach out to the Ihyaa Youth Program team in Morocco with questions about upcoming gatherings, activities, or local branches.",
     "exploreBranches": "Explore Moroccan branches",
-    "exploreEvents": "View upcoming events"
+    "exploreEvents": "View upcoming events",
+    "channelsTitle": "Direct Communication Channels",
+    "channelsBody": "Use the inquiry form below to reach program coordinators, call our contact number directly during inquiries, or follow verified announcements on Facebook, Instagram, and YouTube.",
+    "branchesNote": "Looking for a local gathering? Check active branches in Agadir, Rabat, Marrakech, and Tata."
   },
   "search": {
     "title": "Search Ihyaa",

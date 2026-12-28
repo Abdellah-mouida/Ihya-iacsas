@@ -98,6 +98,7 @@ test.describe("21-T3: Public IA hub & detail routes", () => {
           const arSeo = await arPage.evaluate(() => ({
             title: document.title.trim(),
             description: document.querySelector('meta[name="description"]')?.getAttribute("content")?.trim() ?? "",
+            robots: document.querySelector('meta[name="robots"]')?.getAttribute("content") ?? "",
             canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? "",
             arAlt: document.querySelector('link[rel="alternate"][hreflang="ar"]')?.getAttribute("href") ?? "",
             enAlt: document.querySelector('link[rel="alternate"][hreflang="en"]')?.getAttribute("href") ?? "",
@@ -109,12 +110,20 @@ test.describe("21-T3: Public IA hub & detail routes", () => {
           expect(arSeo.title.length).toBeGreaterThan(5);
           expect(arSeo.description.length).toBeGreaterThan(15);
           expect(arSeo.canonical).toBe(`https://ihyaa.is-cool.dev${route}`);
-          expect(arSeo.arAlt).toBe(`https://ihyaa.is-cool.dev${route}`);
-          expect(arSeo.enAlt).toBe(`https://ihyaa.is-cool.dev/en${route}`);
-          expect(arSeo.xDef).toBe(`https://ihyaa.is-cool.dev${route}`);
+          if (!route.startsWith("/branches/")) {
+            expect(arSeo.arAlt).toBe(`https://ihyaa.is-cool.dev${route}`);
+            expect(arSeo.enAlt).toBe(`https://ihyaa.is-cool.dev/en${route}`);
+            expect(arSeo.xDef).toBe(`https://ihyaa.is-cool.dev${route}`);
+          }
           expect(arSeo.ld).toContain("BreadcrumbList");
           if (route.startsWith("/events/")) expect(arSeo.ld).toContain('"@type":"Event"');
-          if (route.startsWith("/branches/")) expect(arSeo.ld).toContain('"@type":"Place"');
+          if (route.startsWith("/branches/")) {
+            expect(arSeo.ld).toContain('"@type":"Place"');
+            expect(arSeo.robots).toContain("noindex");
+            expect(arSeo.robots).toContain("follow");
+          } else {
+            expect(arSeo.robots).not.toContain("noindex");
+          }
           expect(arSeo.overflow, `AR 320px overflow on ${route}`).toBe(false);
           titlesAr.add(arSeo.title);
 
@@ -139,8 +148,10 @@ test.describe("21-T3: Public IA hub & detail routes", () => {
           expect(enSeo.title.length).toBeGreaterThan(5);
           expect(enSeo.description.length).toBeGreaterThan(15);
           expect(enSeo.canonical).toBe(`https://ihyaa.is-cool.dev${enRoute}`);
-          expect(enSeo.arAlt).toBe(`https://ihyaa.is-cool.dev${route}`);
-          expect(enSeo.enAlt).toBe(`https://ihyaa.is-cool.dev${enRoute}`);
+          if (!route.startsWith("/branches/")) {
+            expect(enSeo.arAlt).toBe(`https://ihyaa.is-cool.dev${route}`);
+            expect(enSeo.enAlt).toBe(`https://ihyaa.is-cool.dev${enRoute}`);
+          }
           expect(enSeo.overflow, `EN 320px overflow on ${enRoute}`).toBe(false);
           titlesEn.add(enSeo.title);
         } finally {

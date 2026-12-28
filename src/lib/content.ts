@@ -56,19 +56,22 @@ export const PAST_EVENTS: IhyaaEvent[] = [];
 // Drives the navbar "new event" indicator — determined dynamically from DB events.
 export const hasNewEvent = false;
 
-// Primary navigation — intentionally minimal (Home + Events) and easy to
-// extend later. `indicator: true` links surface the "new event" dot when
-// `hasNewEvent` is set from the events data above.
+// Primary & secondary navigation — wide desktop displays all links, while medium
+// desktop (`lg`–`xl`) keeps primary links inline and groups secondary links
+// under an accessible "More" menu so auth and booking actions stay uncramped.
 export type NavLink = { key: string; href: string; indicator?: boolean };
-export const NAV_LINKS: NavLink[] = [
+export const PRIMARY_NAV_LINKS: NavLink[] = [
   { key: "nav.home", href: "/" },
-  { key: "nav.about", href: "/about" },
-  { key: "nav.activities", href: "/activities" },
   { key: "nav.events", href: "/events", indicator: true },
   { key: "nav.gallery", href: "/gallery" },
+];
+export const SECONDARY_NAV_LINKS: NavLink[] = [
+  { key: "nav.about", href: "/about" },
+  { key: "nav.activities", href: "/activities" },
   { key: "nav.branches", href: "/branches" },
   { key: "nav.contact", href: "/contact" },
 ];
+export const NAV_LINKS: NavLink[] = [...PRIMARY_NAV_LINKS, ...SECONDARY_NAV_LINKS];
 
 // Footer keeps a richer set of links to the dedicated IA pages.
 export const FOOTER_LINKS: NavLink[] = [
