@@ -105,7 +105,7 @@ export default async function AboutPage() {
                   {dict.aboutPage.lead}
                 </p>
                 <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  {dict.about.p2}
+                  {dict.aboutPage.historyLead}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <Button
@@ -215,6 +215,31 @@ export default async function AboutPage() {
             </article>
           </section>
 
+          {/* Approach & Methodology (distinct from homepage) */}
+          <section aria-labelledby="approach-heading" className="mt-10">
+            <h2 id="approach-heading" className="mb-5 font-heading text-2xl font-bold sm:text-3xl">
+              {dict.aboutPage.approachTitle}
+            </h2>
+            <div className="grid gap-5 md:grid-cols-3">
+              {dict.aboutPage.approachItems.map((item, index) => (
+                <article
+                  key={item.title}
+                  className="glass flex flex-col justify-between rounded-3xl border border-border/60 p-6 shadow-layered"
+                >
+                  <div>
+                    <span className="font-mono text-xs font-bold text-primary dark:text-brass">
+                      0{index + 1}
+                    </span>
+                    <h3 className="mt-2 font-heading text-lg font-bold">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
           {/* Four Activity Pillars */}
           <section aria-labelledby="pillars-heading" className="mt-14">
             <div className="mb-8 text-center">
@@ -222,7 +247,7 @@ export default async function AboutPage() {
                 {dict.aboutPage.pillarsTitle}
               </h2>
               <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-                {dict.aboutPage.pillarsDesc}
+                {dict.aboutPage.pillarsSubtitle}
               </p>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -246,7 +271,7 @@ export default async function AboutPage() {
                         {locale === "ar" ? activity.titleAr : activity.titleEn}
                       </h3>
                       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                        {locale === "ar" ? activity.leadAr : activity.leadEn}
+                        {locale === "ar" ? activity.overviewAr : activity.overviewEn}
                       </p>
                     </div>
                     <Link

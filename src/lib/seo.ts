@@ -20,6 +20,7 @@ export const BRAND_ALTERNATE_NAMES = [
   "Ihyaa Youth Initiative",
   "Ihyaa Morocco",
   "Ihyaa Youth Organization",
+  "is-cool.dev",
   "برنامج إحياء الشبابي",
   "برنامج إحياء",
   "إحياء الشبابي",
@@ -184,7 +185,7 @@ export function buildPageMetadata({
   const fullTitle = rawTitle ? title : formatTitle(title, locale);
   const ogLocale = locale === "ar" ? "ar_MA" : "en_US";
   const alternateLocale = locale === "ar" ? ["en_US"] : ["ar_MA"];
-  const siteName = locale === "ar" ? BRAND_NAME_AR : BRAND_NAME_EN;
+  const siteName = BRAND_NAME_SHORT;
   const verification = includeVerification ? getSiteVerification() : undefined;
 
   return {

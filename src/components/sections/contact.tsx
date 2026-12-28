@@ -96,7 +96,7 @@ export function Contact({ embedded = false }: { embedded?: boolean }) {
             ) : (
               <div className="flex flex-col gap-1.5">
                 <h2 className="font-heading text-2xl font-bold sm:text-3xl">
-                  {t("contact.title")}
+                  {t("contact.formHeading")}
                 </h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">{t("contact.desc")}</p>
               </div>

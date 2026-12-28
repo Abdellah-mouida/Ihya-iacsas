@@ -106,7 +106,7 @@ export function VerifyEmailView() {
           <div className="relative size-16 rounded-full overflow-hidden border-2 border-brass/40 shadow-lg mb-4">
             <SmoothImage
               src="/images/logo-circle.png"
-              alt="Ihyaa Program Logo"
+              alt="Ihyaa Youth Program logo"
               fill
               className="object-cover"
             />

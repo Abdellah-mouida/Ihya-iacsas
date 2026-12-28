@@ -99,6 +99,20 @@ export default async function ContactPage() {
                 </>
               }
             />
+            <section className="mt-6 grid gap-4 sm:grid-cols-2">
+              <article className="glass rounded-2xl border border-border/60 p-5">
+                <h2 className="font-heading text-lg font-bold">{dict.contactPage.channelsTitle}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {dict.contactPage.channelsBody}
+                </p>
+              </article>
+              <article className="glass rounded-2xl border border-border/60 p-5">
+                <h2 className="font-heading text-lg font-bold">{dict.branchesPage.kicker}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {dict.contactPage.branchesNote}
+                </p>
+              </article>
+            </section>
           </div>
           <Contact embedded />
         </main>

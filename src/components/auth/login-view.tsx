@@ -276,7 +276,7 @@ export function LoginView() {
           <div className="size-11 rounded-full bg-primary-foreground/10 backdrop-blur-md border border-primary-foreground/20 flex items-center justify-center p-1.5 shadow-inner">
             <SmoothImage
               src="/images/logo-circle.png"
-              alt="Ihyaa Logo"
+              alt="Ihyaa Youth Program logo"
               width={36}
               height={36}
               className="size-full object-contain"
