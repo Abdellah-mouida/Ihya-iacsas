@@ -7,7 +7,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { decideOnboardingRedirect } from "@/lib/onboarding-guard";
-import { getPostHogCspSources } from "@/lib/posthog-config";
 import { PUBLIC_LOCALIZABLE_PATTERN } from "@/lib/locale-links";
 import {
   CANONICAL_SITE_URL,
@@ -166,21 +165,14 @@ export function buildPageCspHeader(request: NextRequest, nonce: string): string 
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https:" ||
     process.env.VERCEL === "1";
-  const { scriptSources, connectSources } = getPostHogCspSources(
-    process.env.NEXT_PUBLIC_POSTHOG_HOST,
-  );
-  const posthogScriptSource =
-    scriptSources.length > 0 ? ` ${scriptSources.join(" ")}` : "";
-  const posthogConnectSource =
-    connectSources.length > 0 ? ` ${connectSources.join(" ")}` : "";
 
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}${posthogScriptSource}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://res.cloudinary.com https://api.cloudinary.com https://images.unsplash.com https://*.googleusercontent.com",
     "font-src 'self' data:",
-    `connect-src 'self' https://*.ably.io wss://*.ably.io https://*.ably-realtime.com wss://*.ably-realtime.com https://res.cloudinary.com${posthogConnectSource}`,
+    "connect-src 'self' https://*.ably.io wss://*.ably.io https://*.ably-realtime.com wss://*.ably-realtime.com https://res.cloudinary.com",
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
