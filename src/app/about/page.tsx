@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Compass, GraduationCap, MapPin, MessageCircle, Users } from "lucide-react";
 
@@ -7,6 +6,7 @@ import { auth } from "@/auth";
 import { Breadcrumbs } from "@/components/common/breadcrumbs";
 import { OrnamentDivider } from "@/components/common/ornament-divider";
 import { PageBackground } from "@/components/common/page-background";
+import { SmoothImage } from "@/components/common/smooth-image";
 import { Footer } from "@/components/sections/footer";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -86,12 +86,17 @@ export default async function AboutPage() {
         <main className="relative z-10 mx-auto max-w-6xl px-4 pt-28 pb-20 sm:px-6 sm:pt-36">
           <Breadcrumbs items={[{ label: dict.breadcrumbs.about }]} />
 
+          {/* Editorial Hero reusing homepage group portrait meaningfully */}
           <section className="glass-strong relative isolate overflow-hidden rounded-3xl border border-border/60 p-6 shadow-layered sm:p-10">
-            <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 end-10 z-[1] h-64 w-80 rounded-full bg-[radial-gradient(ellipse_at_center,color-mix(in_oklch,var(--main)_16%,transparent)_0%,transparent_72%)] blur-2xl"
+            />
+            <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
               <div className="flex flex-col items-start gap-4 text-start">
-                <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-foreground">
-                  <span className="size-1.5 rounded-full bg-brass" />
-                  {dict.aboutPage.kicker}
+                <span className="inline-flex items-center gap-2 rounded-full glass px-4 py-1.5 text-xs font-semibold tracking-wide text-foreground">
+                  <span className="size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
+                  <span>{dict.aboutPage.kicker}</span>
                 </span>
                 <h1 className="font-heading text-3xl font-extrabold text-balance sm:text-4xl lg:text-5xl">
                   {dict.aboutPage.title}
@@ -100,43 +105,64 @@ export default async function AboutPage() {
                   {dict.aboutPage.lead}
                 </p>
                 <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  {dict.about.p2}
+                  {dict.aboutPage.historyLead}
                 </p>
-                <div className="mt-2 flex flex-wrap gap-3">
-                  <Button asChild className="bg-brass-gradient rounded-full px-6 font-semibold text-night">
-                    <Link href={getLocalizedPath("/events", urlLocale)}>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="bg-brass-gradient h-11 min-h-11 rounded-full px-6 font-semibold text-night shadow-sm hover:opacity-95"
+                  >
+                    <Link href={getLocalizedPath("/events", urlLocale)} className="whitespace-nowrap">
                       {dict.aboutPage.viewEvents}
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" className="rounded-full px-6">
-                    <Link href={getLocalizedPath("/contact", urlLocale)}>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="lg"
+                    className="h-11 min-h-11 rounded-full px-6 font-semibold"
+                  >
+                    <Link href={getLocalizedPath("/contact", urlLocale)} className="whitespace-nowrap">
                       {dict.aboutPage.contactCta}
                     </Link>
                   </Button>
                 </div>
               </div>
 
-              <div className="flex flex-col items-center justify-center gap-4">
-                <div className="relative size-44 sm:size-56">
-                  <Image
-                    src={IMAGES.logoCircle}
-                    alt={locale === "ar" ? "شعار برنامج إحياء الشبابي" : "Ihyaa Youth Program logo"}
+              <figure className="relative flex flex-col gap-3">
+                <div
+                  data-testid="about-group-portrait"
+                  className="relative isolate aspect-[4096/3032] w-full overflow-hidden rounded-2xl border border-brass/30 bg-card/40 shadow-layered"
+                >
+                  <SmoothImage
+                    src={IMAGES.groupPortraitHero}
+                    alt={dict.hero.photoAlt}
                     fill
-                    sizes="224px"
-                    className="object-contain"
                     priority
+                    sizes="(max-width: 1023px) calc(100vw - 3rem), 520px"
+                    className="object-cover object-center"
                   />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent"
+                  />
+                  <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-xl border border-border/50 bg-background/80 px-3 py-2 text-xs font-semibold text-foreground backdrop-blur-md">
+                    <span>{dict.aboutPage.programAnchor}</span>
+                    <span className="size-2 shrink-0 rounded-full bg-brass" aria-hidden="true" />
+                  </div>
                 </div>
-                <p className="text-center text-sm font-medium text-muted-foreground">
-                  {dict.hero.title}
-                </p>
-              </div>
+                <figcaption className="text-center text-xs leading-relaxed text-muted-foreground sm:text-start">
+                  {dict.aboutPage.photoCaption}
+                </figcaption>
+              </figure>
             </div>
           </section>
 
-          <section aria-labelledby="mission-heading" className="mt-12 grid gap-6 lg:grid-cols-2">
-            <article className="glass rounded-3xl border border-border/60 p-6 shadow-layered sm:p-8">
-              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--main)]">
+          {/* Mission + Morocco Branches Footprint */}
+          <section aria-labelledby="mission-heading" className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+            <article className="glass relative isolate overflow-hidden rounded-3xl border border-border/60 p-6 shadow-layered sm:p-8">
+              <span className="text-xs font-semibold tracking-wide text-[var(--main)]">
                 {dict.aboutPage.missionKicker}
               </span>
               <h2 id="mission-heading" className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
@@ -146,10 +172,13 @@ export default async function AboutPage() {
               <p className="leading-relaxed text-muted-foreground">
                 {dict.aboutPage.missionBody}
               </p>
+              <p className="mt-4 rounded-2xl border border-brass/25 bg-brass/8 px-4 py-3 text-sm font-medium text-foreground/90">
+                {dict.hero.title}
+              </p>
             </article>
 
             <article className="glass rounded-3xl border border-border/60 p-6 shadow-layered sm:p-8">
-              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary dark:text-brass">
+              <span className="text-xs font-semibold tracking-wide text-primary dark:text-brass">
                 {dict.branchesPage.kicker}
               </span>
               <h2 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
@@ -186,13 +215,39 @@ export default async function AboutPage() {
             </article>
           </section>
 
+          {/* Approach & Methodology (distinct from homepage) */}
+          <section aria-labelledby="approach-heading" className="mt-10">
+            <h2 id="approach-heading" className="mb-5 font-heading text-2xl font-bold sm:text-3xl">
+              {dict.aboutPage.approachTitle}
+            </h2>
+            <div className="grid gap-5 md:grid-cols-3">
+              {dict.aboutPage.approachItems.map((item, index) => (
+                <article
+                  key={item.title}
+                  className="glass flex flex-col justify-between rounded-3xl border border-border/60 p-6 shadow-layered"
+                >
+                  <div>
+                    <span className="font-mono text-xs font-bold text-primary dark:text-brass">
+                      0{index + 1}
+                    </span>
+                    <h3 className="mt-2 font-heading text-lg font-bold">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* Four Activity Pillars */}
           <section aria-labelledby="pillars-heading" className="mt-14">
             <div className="mb-8 text-center">
               <h2 id="pillars-heading" className="font-heading text-3xl font-bold sm:text-4xl">
                 {dict.aboutPage.pillarsTitle}
               </h2>
               <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-                {dict.aboutPage.pillarsDesc}
+                {dict.aboutPage.pillarsSubtitle}
               </p>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -216,7 +271,7 @@ export default async function AboutPage() {
                         {locale === "ar" ? activity.titleAr : activity.titleEn}
                       </h3>
                       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                        {locale === "ar" ? activity.leadAr : activity.leadEn}
+                        {locale === "ar" ? activity.overviewAr : activity.overviewEn}
                       </p>
                     </div>
                     <Link

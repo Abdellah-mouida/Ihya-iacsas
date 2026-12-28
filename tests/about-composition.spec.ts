@@ -35,7 +35,7 @@ test("About cards stay inside their wavy frames at requested widths, themes and 
       const page = await context.newPage();
       await page.goto("/", { waitUntil: "domcontentloaded" });
       if (locale === "en") {
-        await page.getByTestId("language-switcher-btn").click();
+        await page.getByTestId("language-switcher-btn").first().click();
       }
       const about = page.locator("#about");
       const cards = about.locator("article[data-testid='home-activity-card']");

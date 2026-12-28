@@ -81,6 +81,8 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
       expect(sitemapXml).toContain("/en/gallery");
       expect(sitemapXml).toContain("/branches");
       expect(sitemapXml).toContain("/en/branches");
+      expect(sitemapXml).not.toContain("/branches/agadir");
+      expect(sitemapXml).not.toContain("/branches/rabat");
       expect(sitemapXml).toContain("/contact");
       expect(sitemapXml).toContain("/en/contact");
       expect(sitemapXml).toContain("/terms");
@@ -116,6 +118,11 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
       expect(robotsTxt).toContain("Allow: /activities");
       expect(robotsTxt).toContain("Allow: /branches");
       expect(robotsTxt).toContain("Allow: /contact");
+      expect(robotsTxt).toContain("Allow: /llms.txt");
+      expect(robotsTxt).toContain("User-Agent: OAI-SearchBot");
+      expect(robotsTxt).toContain("User-Agent: Claude-SearchBot");
+      expect(robotsTxt).toContain("User-Agent: PerplexityBot");
+      expect(robotsTxt).toContain("User-Agent: GPTBot");
       expect(robotsTxt).toContain("Disallow: /admin");
       expect(robotsTxt).toContain("Disallow: /api");
       expect(robotsTxt).toContain("Disallow: /search");
@@ -123,6 +130,22 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
       expect(robotsTxt).toContain("Disallow: /chat");
       expect(robotsTxt).toContain("Disallow: /messages");
       expect(robotsTxt).toContain("Sitemap: https://ihyaa.is-cool.dev/sitemap.xml");
+
+      // 2a. llms.txt & llms-full.txt AI reference endpoints
+      const llmsRes = await request.get("/llms.txt");
+      expect(llmsRes.status()).toBe(200);
+      expect(llmsRes.headers()["content-type"]).toContain("text/plain");
+      const llmsText = await llmsRes.text();
+      expect(llmsText).toContain("# Ihyaa (Ihyaa Youth Program / برنامج إحياء الشبابي)");
+      expect(llmsText).toContain("https://ihyaa.is-cool.dev/activities/gatherings");
+      expect(llmsText).not.toContain(draftSlug);
+
+      const llmsFullRes = await request.get("/llms-full.txt");
+      expect(llmsFullRes.status()).toBe(200);
+      expect(llmsFullRes.headers()["content-type"]).toContain("text/plain");
+      const llmsFullText = await llmsFullRes.text();
+      expect(llmsFullText).toContain("is-cool.dev");
+      expect(llmsFullText).toContain("0615789337");
 
       // 2b. /ar redirect check (no duplicate Arabic URLs)
       const arRedirectRes = await request.get("/ar/events", { maxRedirects: 0 });
@@ -202,6 +225,7 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
           expect(seo.descLength, `${path} description len`).toBeLessThanOrEqual(165);
           expect(seo.ldCount, `${path} JSON-LD`).toBeGreaterThan(0);
           if (path === "/") {
+            expect(seo.title).toBe("Ihyaa Youth Program");
             expect(seo.ldRaw).toContain("Organization");
             expect(seo.ldRaw).toContain("https://www.instagram.com/i7yae_shabab");
             expect(seo.h1Text).toContain("Ihyaa Youth Program in Morocco");
@@ -305,6 +329,9 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
         expect(data.ldCount, pair.en).toBeGreaterThan(0);
 
         expect(seenTitles.has(data.title), `Duplicate title on ${pair.en}`).toBe(false);
+        if (pair.en === "/en") {
+          expect(data.title).toBe("Ihyaa Youth Program");
+        }
         expect(seenDescs.has(data.desc), `Duplicate desc on ${pair.en}`).toBe(false);
         seenTitles.add(data.title);
         seenDescs.add(data.desc);

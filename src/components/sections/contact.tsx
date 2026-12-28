@@ -17,10 +17,11 @@ import { useLocale } from "@/i18n/locale-provider";
 import { SOCIAL_LINKS } from "@/config/social";
 import { EVENT } from "@/lib/content";
 import { getNetworkErrorMessage } from "@/lib/network-status";
+import { cn } from "@/lib/utils";
 
 type Errors = { name?: string; email?: string; message?: string };
 
-export function Contact() {
+export function Contact({ embedded = false }: { embedded?: boolean }) {
   const { t, locale } = useLocale();
   const [values, setValues] = useState({ name: "", email: "", message: "" });
   const [errors, setErrors] = useState<Errors>({});
@@ -68,23 +69,38 @@ export function Contact() {
   ];
 
   return (
-    <section id="contact" className="relative overflow-x-clip py-24 sm:py-32">
+    <section
+      id="contact"
+      className={cn(
+        "relative overflow-x-clip",
+        embedded ? "pt-10 pb-12 sm:pt-12 sm:pb-16" : "py-24 sm:py-32",
+      )}
+    >
       <div className="bg-spirit-gradient absolute inset-x-0 bottom-0 -z-10 h-72 opacity-[0.06] blur-3xl" />
-      <div className="mx-auto max-w-6xl px-5">
-        <div className="grid gap-12 lg:grid-cols-2">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
           {/* Form */}
           <InViewReveal className="flex flex-col gap-5">
-            <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
-            <div className="flex flex-col gap-3">
-              <span className="inline-flex w-max items-center gap-2 rounded-full glass px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-foreground">
-                <span className="size-1.5 rounded-full bg-brass" />
-                {t("contact.kicker")}
-              </span>
-              <h2 className="font-heading text-3xl font-semibold sm:text-4xl">
-                {t("contact.title")}
-              </h2>
-              <p className="text-muted-foreground">{t("contact.desc")}</p>
-            </div>
+            <form noValidate onSubmit={handleSubmit} className="glass-strong flex flex-col gap-5 rounded-3xl border border-border/60 p-6 shadow-layered sm:p-8">
+            {!embedded ? (
+              <div className="flex flex-col gap-3">
+                <span className="inline-flex w-max items-center gap-2 rounded-full glass px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-foreground">
+                  <span className="size-1.5 rounded-full bg-brass" />
+                  {t("contact.kicker")}
+                </span>
+                <h2 className="font-heading text-3xl font-semibold sm:text-4xl">
+                  {t("contact.title")}
+                </h2>
+                <p className="text-muted-foreground">{t("contact.desc")}</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                <h2 className="font-heading text-2xl font-bold sm:text-3xl">
+                  {t("contact.formHeading")}
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">{t("contact.desc")}</p>
+              </div>
+            )}
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="name">{t("contact.name")}</Label>
@@ -138,13 +154,13 @@ export function Contact() {
               ) : null}
             </div>
 
-            <div>
+            <div className="pt-1">
               <Button
                 type="submit"
                 disabled={status === "sending"}
-                className="bg-brass-gradient h-12 w-full rounded-full text-base font-semibold text-night shadow-layered transition-all hover:-translate-y-0.5 hover:opacity-95 sm:w-auto sm:px-8"
+                className="bg-brass-gradient h-11 min-h-11 w-full shrink-0 whitespace-nowrap rounded-full px-8 text-sm font-semibold text-night shadow-layered transition-all hover:-translate-y-0.5 hover:opacity-95 sm:w-auto sm:text-base"
               >
-                <Send className="size-5" />
+                <Send className="size-4 shrink-0" />
                 {status === "sending"
                   ? t("contact.sending")
                   : status === "success"

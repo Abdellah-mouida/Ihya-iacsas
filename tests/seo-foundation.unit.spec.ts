@@ -17,6 +17,7 @@ import {
   CANONICAL_SITE_URL,
   PUBLIC_INDEXABLE_BASE_PATHS,
 } from "../src/lib/seo";
+import { expandBrandSearchTerms } from "../src/lib/search";
 
 test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", () => {
   test("localizable public routes cover IA pages and exclude private/booking paths", () => {
@@ -122,19 +123,36 @@ test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", ()
     expect(org.alternateName).toEqual(
       expect.arrayContaining([
         "Ihyaa Youth Program",
+        "Ihyaa Program",
         "Ihyaa Chababi",
+        "Ihyaa Youth Initiative",
+        "Ihyaa Morocco",
+        "Ihyaa Youth Organization",
+        "is-cool.dev",
         "برنامج إحياء الشبابي",
+        "برنامج إحياء",
+        "إحياء الشبابي",
         "إحياء",
+        "مبادرة إحياء الشبابية",
+        "برنامج إحياء الشبابي بالمغرب",
       ]),
     );
     expect(org.url).toBe(CANONICAL_SITE_URL);
     expect(org.sameAs).toHaveLength(3);
 
     const website = buildWebsiteJsonLd(CANONICAL_SITE_URL, "ar");
+    expect(website.name).toBe("Ihyaa");
+    expect(website.alternateName).toEqual(org.alternateName);
+    expect(website.description).toBeTruthy();
     expect(website.potentialAction["@type"]).toBe("SearchAction");
     expect(website.potentialAction.target.urlTemplate).toBe(
       `${CANONICAL_SITE_URL}/search?q={search_term_string}`,
     );
+
+    expect(expandBrandSearchTerms("Ihyaa Morocco")).toContain("ihyaa");
+    expect(expandBrandSearchTerms("Ihyaa Youth Initiative")).toContain("ihyaa");
+    expect(expandBrandSearchTerms("مُبَادَرَةُ إِحْيَاءَ الشَّبَابِيَّة")).toContain("احياء");
+    expect(expandBrandSearchTerms("برنامج إحياء الشبابي بالمغرب")).toContain("ihyaa");
 
     const meta = buildPageMetadata({
       locale: "en",
@@ -144,6 +162,7 @@ test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", ()
       description:
         "Learn about Ihyaa Youth Program in Morocco, our mission, educational pillars, and youth gatherings across Moroccan cities.",
     });
+    expect(meta.openGraph && "siteName" in meta.openGraph ? meta.openGraph.siteName : undefined).toBe("Ihyaa");
     expect(meta.alternates?.canonical).toBe("/en/about");
     expect(meta.alternates?.languages).toEqual({
       ar: "/about",

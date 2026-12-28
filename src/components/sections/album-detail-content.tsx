@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getPublicAlbumDetail } from "@/app/actions/albums";
+import { Breadcrumbs } from "@/components/common/breadcrumbs";
 import { PhotoZoom, usePhotoZoom } from "@/components/common/photo-zoom";
 import { SectionHeading } from "@/components/common/section-heading";
 import { PhoneGalleryGrid, toZoomItems } from "@/components/sections/phone-gallery-grid";
@@ -107,16 +108,24 @@ export function AlbumDetailContent({
       : album.descriptionEn || album.descriptionAr;
 
   return (
-    <div className="relative isolate flex flex-1 flex-col overflow-x-clip pt-8 pb-12 sm:pt-12 sm:pb-16">
+    <div className="relative isolate flex flex-1 flex-col overflow-x-clip pt-10 pb-12 sm:pt-14 sm:pb-16">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-4 z-[1] h-64 w-[min(92vw,48rem)] -translate-x-1/2 bg-[radial-gradient(ellipse_55%_55%_at_center,color-mix(in_oklch,var(--main)_14%,transparent)_0%,transparent_80%)]"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Button asChild variant="outline" size="sm" className="rounded-full">
-            <Link href="/gallery?view=albums" className="inline-flex items-center gap-1.5">
+        <Breadcrumbs
+          items={[
+            { label: t("breadcrumbs.gallery"), href: "/gallery" },
+            { label: title },
+          ]}
+          className="mb-4"
+        />
+
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <Button asChild variant="outline" size="sm" className="h-9 rounded-full px-4">
+            <Link href="/gallery?view=albums" className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <ArrowLeft className="size-4 rtl:rotate-180" />
               <span>{t("gallery.albumBackToAll")}</span>
             </Link>
@@ -133,6 +142,7 @@ export function AlbumDetailContent({
 
         <SectionHeading
           as="h1"
+          align="start"
           kicker={t("gallery.albumsTab")}
           title={title}
           desc={desc || undefined}
