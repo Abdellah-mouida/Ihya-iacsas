@@ -20,7 +20,6 @@ import {
 } from "@/lib/chat/client-crypto";
 import { conversationHref } from "@/lib/chat/conversation-href";
 import type { WireEncryptedMessagePayload } from "@/lib/chat/realtime/types";
-import { capturePostHogEvent } from "@/lib/posthog-client";
 import { notify } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { ChatConversationPane } from "./chat-conversation-pane";
@@ -1045,10 +1044,6 @@ export function ChatWorkspace({
             if (res.ok && data.message) {
               queue.shift();
               const saved = data.message;
-              void capturePostHogEvent("chat_message_sent", {
-                conversation_type: item.conversationType,
-                is_reply: Boolean(item.replyToId),
-              });
               setMessagesByConv((prev) => ({
                 ...prev,
                 [conversationId]: reconcileIncomingMessage(
