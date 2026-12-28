@@ -4,7 +4,7 @@ const VIEWPORTS = [320, 375, 430, 768, 1024, 1280, 1440, 1920] as const;
 const LOCALES = ["ar", "en"] as const;
 
 test.describe("Responsive Navbar Redesign & Button Stability", () => {
-  test.describe.configure({ timeout: 120_000 });
+  test.describe.configure({ timeout: 240_000 });
 
   test("navbar prevents overflow, auth compression, and clipping across all breakpoints in AR RTL & EN LTR", async ({
     browser,

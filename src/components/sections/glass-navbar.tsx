@@ -472,7 +472,7 @@ export function GlassNavbar({
           <span className="relative shrink-0">
             <Image
               src={IMAGES.logoCircle}
-              alt={t("nav.brand")}
+              alt=""
               width={40}
               height={40}
               className="size-9 object-contain transition-transform duration-300 group-hover:scale-105 sm:size-10"
@@ -490,10 +490,9 @@ export function GlassNavbar({
           </span>
         </Link>
 
-        {/* Desktop links: Primary links inline on lg+, Secondary links inline on xl+ (when signed out or spacious) and grouped in "More" on lg–xl */}
+        {/* Desktop links: Primary links inline on lg+, Secondary links inline on 2xl+ and grouped in "More" on lg–2xl */}
         <ul
           className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1"
-          role="menubar"
           onPointerEnter={() => setPillMotionReady(true)}
           onFocusCapture={() => setPillMotionReady(true)}
         >
@@ -501,10 +500,9 @@ export function GlassNavbar({
             const active = isActive(link.href);
             const showDot = Boolean(link.indicator) && hasNewEvent;
             return (
-              <li key={link.href} className="relative shrink-0" role="none">
+              <li key={link.href} className="relative shrink-0">
                 <Link
                   href={localizePublicHref(link.href, isEnUrl)}
-                  role="menuitem"
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative flex items-center whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-3",
@@ -531,13 +529,12 @@ export function GlassNavbar({
             );
           })}
 
-            {SECONDARY_NAV_LINKS.map((link) => {
+          {SECONDARY_NAV_LINKS.map((link) => {
             const active = isActive(link.href);
             return (
-              <li key={link.href} className="relative hidden shrink-0 2xl:block" role="none">
+              <li key={link.href} className="relative hidden shrink-0 2xl:block">
                 <Link
                   href={localizePublicHref(link.href, isEnUrl)}
-                  role="menuitem"
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative flex items-center whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-3",
@@ -564,7 +561,7 @@ export function GlassNavbar({
           })}
 
           {/* Medium/Standard desktop ("More" dropdown for secondary pages on lg .. <2xl) */}
-          <li className="relative shrink-0 2xl:hidden" role="none">
+          <li className="relative shrink-0 2xl:hidden">
             <DropdownMenu dir={isAr ? "rtl" : "ltr"}>
               <DropdownMenuTrigger asChild>
                 <button
@@ -614,10 +611,9 @@ export function GlassNavbar({
           </li>
 
           {session?.user && chatEnabled ? (
-            <li className="relative shrink-0" role="none">
+            <li className="relative shrink-0">
               <Link
                 href="/chat"
-                role="menuitem"
                 data-testid="navbar-chat-link"
                 aria-current={isActive("/chat") ? "page" : undefined}
                 className={cn(

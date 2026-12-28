@@ -49,7 +49,9 @@ export function LanguageSwitcher({
   const isCompact = variant === "compact";
   const currentCode = locale === "ar" ? t("lang.codeAr") : t("lang.codeEn");
   const targetLabel = t("lang.switchTo");
-  const accessibleLabel = `${t("lang.toggle")}: ${targetLabel}`;
+  const accessibleLabel = isCompact
+    ? `${currentCode} — ${t("lang.toggle")}: ${targetLabel}`
+    : `${t("lang.toggle")}: ${targetLabel}`;
 
   return (
     <button
