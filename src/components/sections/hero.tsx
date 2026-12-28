@@ -174,7 +174,6 @@ export function Hero() {
               data-rb="FoldText"
               data-testid="hero-verse"
               text={supportingVerse}
-              ariaLabel={supportingVerse}
               foldStyle="paper"
               splitBy={locale === "ar" ? "word" : "char"}
               hinge="top"
@@ -199,13 +198,13 @@ export function Hero() {
               pieceTestId="hero-fold-piece"
               className={`${styles.heroTitle} block w-full max-w-[34rem] min-h-[8.5rem] font-heading font-extrabold sm:min-h-[7.5rem] lg:min-h-[9.5rem] lg:max-w-none ${
                 locale === "ar"
-                  ? "text-[clamp(1.75rem,7.2vw,2.85rem)] leading-[1.38] lg:text-[clamp(2.55rem,3.6vw,3.45rem)]"
-                  : "text-[clamp(1.7rem,6.4vw,2.55rem)] leading-[1.16] lg:text-[clamp(2.3rem,3.15vw,3.15rem)]"
+                  ? "text-[clamp(1.65rem,6.8vw,2.85rem)] leading-[1.38] lg:text-[clamp(2.55rem,3.6vw,3.45rem)]"
+                  : "text-[clamp(1.38rem,5.4vw,2.55rem)] leading-[1.2] lg:text-[clamp(2.3rem,3.15vw,3.15rem)]"
               }`}
             />
           </div>
 
-          <p className="mt-3 sm:mt-4 min-h-[9.5em] sm:min-h-[5.5em] lg:min-h-[6.5em] w-full max-w-[34rem] text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="mt-3 sm:mt-4 min-h-[10rem] sm:min-h-[6rem] lg:min-h-[6.5rem] w-full max-w-[34rem] text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
             {t("hero.supportingDesc")}
           </p>
           <div className="mt-4 sm:mt-7 flex w-full flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -216,7 +215,7 @@ export function Hero() {
             >
               <Link href={localizePublicHref(EVENTS_HREF, isEnUrl)} dir="ltr" className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
                 <CalendarDays aria-hidden className="size-5 shrink-0" />
-                <span dir="auto" className="inline-block w-40 text-center">
+                <span dir="auto" className="inline-block min-w-[8.5rem] text-center">
                   {t("hero.ctaPrimary")}
                 </span>
               </Link>
@@ -229,7 +228,7 @@ export function Hero() {
             >
               <Link href={localizePublicHref("/about", isEnUrl)} dir="ltr" className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
                 <Info aria-hidden className="size-5 shrink-0" />
-                <span dir="auto" className="inline-block w-40 text-center">
+                <span dir="auto" className="inline-block min-w-[8.5rem] text-center">
                   {t("hero.ctaSecondary")}
                 </span>
               </Link>

@@ -75,10 +75,15 @@ test.describe("Home hero redesign", () => {
           await expect(heading).toHaveText(EXPECTED_HEADLINE[locale]);
           await expect(hero.getByTestId("hero-verse")).toHaveText(EXPECTED_VERSE[locale]);
           const verseOccurrences = await page.evaluate(
-            (verseText) => (document.body.innerHTML.split(verseText).length - 1),
+            (verseText) => {
+              const els = [...document.querySelectorAll("#home [data-testid='hero-verse']")];
+              return els.filter((el) => el.textContent?.trim() === verseText).length;
+            },
             EXPECTED_VERSE[locale],
           );
-          expect(verseOccurrences, "Quranic verse must not be duplicated in HTML").toBe(1);
+          expect(verseOccurrences, "Quranic verse must appear once in the hero").toBe(1);
+          const srOnlyCount = await hero.locator(".fold-text-sr-only").count();
+          expect(srOnlyCount, "Hero FoldText must not render duplicate sr-only text").toBe(0);
           await expect(hero.getByTestId("hero-reference")).toHaveCount(0);
           const minTitleContrast = await page.evaluate(() => {
             const context = document.createElement("canvas").getContext("2d");
@@ -242,7 +247,7 @@ test.describe("Home hero redesign", () => {
       const page = await context.newPage();
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await expect(page.locator("#home h1")).toBeVisible();
-      const states = await page.locator("#home h1 [data-testid='hero-heading-word'], #home img[src*='group-portrait'], #home .splashOrnaments").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName));
+      const states = await page.locator("#home [data-testid='hero-heading-word'], #home img[src*='group-portrait'], #home .splashOrnaments").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationName));
       expect(states.length).toBeGreaterThan(0);
       expect(states.every((animation) => animation === "none")).toBe(true);
       await expect(page.locator("#home h1")).toBeVisible();
