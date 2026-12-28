@@ -20,7 +20,6 @@ import { notify } from "@/lib/notifications";
 import { safeActionError } from "@/lib/safe-error";
 import { adminChannel, eventsChannel, userChannel } from "@/lib/chat/realtime/types";
 import { publishChange } from "@/lib/realtime/publish";
-import { logBookingCreated } from "@/lib/posthog-logger";
 
 /**
  * Returns the current authenticated user state for the booking flow:
@@ -151,11 +150,6 @@ export async function createAuthenticatedBooking(data: {
     safeRevalidatePath("/settings");
     safeRevalidatePath("/admin");
     safeRevalidatePath("/admin/bookings");
-
-    await logBookingCreated({
-      bookingStatus: result.status,
-      eventId: result.eventId,
-    });
 
     return {
       success: true,
