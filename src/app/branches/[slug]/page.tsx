@@ -37,9 +37,10 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const [{ slug }, { locale, urlLocale }] = await Promise.all([
+  const [{ slug }, { locale, urlLocale }, allEvents] = await Promise.all([
     params,
     getRequestLocaleState(),
+    getCachedPublicEventsSummary().catch(() => []),
   ]);
   const branch = await getPublicBranchBySlug(slug).catch(() => null);
   if (!branch) {
@@ -68,12 +69,14 @@ export async function generateMetadata({
     .replace("{name}", name)
     .replace("{region}", region);
 
+  const hasCityEvents = allEvents.some((ev) => doesEventMatchBranch(ev.location, branch));
   return buildPageMetadata({
     locale,
     urlLocale,
     path: `/branches/${branch.slug}`,
     title,
     description: description.slice(0, 160),
+    robots: hasCityEvents ? { index: true, follow: true } : { index: false, follow: true },
   });
 }
 
@@ -242,9 +245,14 @@ export default async function BranchDetailPage({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                  {dict.branchesPage.noEventsInBranch}
-                </p>
+                <div className="mt-4 space-y-3">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {dict.branchesPage.noEventsInBranch}
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground/90">
+                    {dict.branchesPage.hubHint}
+                  </p>
+                </div>
               )}
             </div>
 

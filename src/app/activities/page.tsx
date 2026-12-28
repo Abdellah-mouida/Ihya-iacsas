@@ -196,6 +196,10 @@ export default async function ActivitiesPage() {
 
                       <h2 className="font-heading text-2xl font-bold sm:text-3xl">{title}</h2>
                       <p className="mt-3 leading-relaxed text-muted-foreground">{lead}</p>
+                      <p className="mt-2 text-xs font-medium text-foreground/80">
+                        <span className="text-muted-foreground">{dict.activitiesPage.formatLabel}: </span>
+                        {locale === "ar" ? activity.formatAr : activity.formatEn}
+                      </p>
 
                       <ul className="mt-4 flex flex-wrap gap-2">
                         {highlights.slice(0, 2).map((item) => (

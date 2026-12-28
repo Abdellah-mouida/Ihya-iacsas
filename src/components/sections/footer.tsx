@@ -48,10 +48,11 @@ export function Footer() {
             <Link
               href={localizePublicHref("/", isEnUrl)}
               className="flex w-max items-center gap-3"
+              aria-label={t("nav.brand")}
             >
               <Image
                 src={IMAGES.logoCircle}
-                alt={t("nav.brand")}
+                alt=""
                 width={44}
                 height={44}
                 className="size-11 object-contain"

@@ -87,6 +87,9 @@ export default async function ActivityDetailPage({
   const localizedPath = getLocalizedPath(basePath, urlLocale);
   const title = locale === "ar" ? activity.titleAr : activity.titleEn;
   const lead = locale === "ar" ? activity.leadAr : activity.leadEn;
+  const overview = locale === "ar" ? activity.overviewAr : activity.overviewEn;
+  const format = locale === "ar" ? activity.formatAr : activity.formatEn;
+  const outcomes = locale === "ar" ? activity.outcomesAr : activity.outcomesEn;
   const highlights = locale === "ar" ? activity.highlightsAr : activity.highlightsEn;
   const audience = locale === "ar" ? activity.audienceAr : activity.audienceEn;
   const alt = locale === "ar" ? activity.imageAltAr : activity.imageAltEn;
@@ -155,6 +158,35 @@ export default async function ActivityDetailPage({
               <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 {lead}
               </p>
+
+              <div className="mt-6 grid gap-4 rounded-2xl border border-border/60 bg-card/45 p-5 sm:grid-cols-2">
+                <div>
+                  <h2 className="font-heading text-base font-bold text-foreground">
+                    {dict.activitiesPage.overviewTitle}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {overview}
+                  </p>
+                </div>
+                <div>
+                  <h2 className="font-heading text-base font-bold text-foreground">
+                    {dict.activitiesPage.formatLabel}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-foreground/90">
+                    {format}
+                  </p>
+                  <h3 className="mt-4 font-heading text-sm font-bold text-foreground">
+                    {dict.activitiesPage.outcomesTitle}
+                  </h3>
+                  <ul className="mt-2 space-y-1.5">
+                    {outcomes.map((outcome) => (
+                      <li key={outcome} className="text-xs leading-relaxed text-muted-foreground">
+                        • {outcome}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
 
               <div className="mt-8 grid gap-6 md:grid-cols-[1.35fr_1fr]">
                 <section className="glass rounded-2xl border border-border/60 p-5 sm:p-6">

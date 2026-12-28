@@ -128,6 +128,7 @@ test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", ()
         "Ihyaa Youth Initiative",
         "Ihyaa Morocco",
         "Ihyaa Youth Organization",
+        "is-cool.dev",
         "برنامج إحياء الشبابي",
         "برنامج إحياء",
         "إحياء الشبابي",
@@ -140,6 +141,7 @@ test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", ()
     expect(org.sameAs).toHaveLength(3);
 
     const website = buildWebsiteJsonLd(CANONICAL_SITE_URL, "ar");
+    expect(website.name).toBe("Ihyaa");
     expect(website.alternateName).toEqual(org.alternateName);
     expect(website.description).toBeTruthy();
     expect(website.potentialAction["@type"]).toBe("SearchAction");
@@ -160,6 +162,7 @@ test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", ()
       description:
         "Learn about Ihyaa Youth Program in Morocco, our mission, educational pillars, and youth gatherings across Moroccan cities.",
     });
+    expect(meta.openGraph && "siteName" in meta.openGraph ? meta.openGraph.siteName : undefined).toBe("Ihyaa");
     expect(meta.alternates?.canonical).toBe("/en/about");
     expect(meta.alternates?.languages).toEqual({
       ar: "/about",

@@ -114,7 +114,7 @@ export function About({ branchCount }: { branchCount: number }) {
             <div className="relative size-44 sm:size-52 lg:size-60">
               <SmoothImage
                 src={IMAGES.logoCircle}
-                alt={locale === "ar" ? "شعار برنامج إحياء" : "Ihyaa program logo"}
+                alt={locale === "ar" ? "شعار برنامج إحياء الشبابي" : "Ihyaa Youth Program logo"}
                 fill
                 width={512}
                 height={512}
