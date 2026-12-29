@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import {
-  Amiri_Quran,
+  Amiri,
   IBM_Plex_Sans_Arabic,
   Montserrat,
   Noto_Kufi_Arabic,
@@ -58,15 +58,15 @@ const notoKufiDisplay = Noto_Kufi_Arabic({
   ],
 });
 
-const amiriQuran = Amiri_Quran({
+const amiriQuran = Amiri({
   variable: "--font-quran-base",
   subsets: ["arabic", "latin"],
-  weight: "400",
+  weight: ["400", "700"],
   preload: true,
   display: "swap",
   adjustFontFallback: false,
   fallback: [
-    "Amiri",
+    "Amiri Quran",
     "Scheherazade New",
     "Noto Naskh Arabic",
     "Geeza Pro",
