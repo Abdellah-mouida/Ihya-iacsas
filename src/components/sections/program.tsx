@@ -9,7 +9,7 @@ import { useLocale } from "@/i18n/locale-provider";
 import { isEnglishPrefixedPath, localizePublicHref } from "@/lib/locale-links";
 
 export function Program() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const pathname = usePathname();
   const isEnUrl = isEnglishPrefixedPath(pathname);
 
@@ -32,7 +32,7 @@ export function Program() {
           {t("program.kicker")}
         </span>
 
-        <h2 className="mt-6 font-heading text-4xl font-semibold text-balance sm:text-5xl md:text-6xl">
+        <h2 className="mt-6 font-display text-4xl font-bold text-balance sm:text-5xl md:text-6xl">
           {t("program.title")}
         </h2>
 
@@ -40,7 +40,15 @@ export function Program() {
           <OrnamentDivider />
         </div>
 
-        <p className="text-gradient-brass mt-5 font-heading text-3xl font-semibold sm:text-4xl">
+        <p
+          lang={locale}
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          className={`text-gradient-brass mt-5 ${
+            locale === "ar"
+              ? "font-quran text-3xl leading-[1.9] sm:text-4xl sm:leading-[1.9]"
+              : "font-display text-3xl font-semibold sm:text-4xl"
+          }`}
+        >
           {t("program.quote")}
         </p>
 

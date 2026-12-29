@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Montserrat, Noto_Kufi_Arabic } from "next/font/google";
+import {
+  Amiri_Quran,
+  IBM_Plex_Sans_Arabic,
+  Montserrat,
+  Noto_Kufi_Arabic,
+} from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { RouteHistoryTracker } from "@/components/common/route-history-tracker";
@@ -11,19 +16,62 @@ import { SitePointerGlow } from "@/components/common/site-pointer-glow";
 import { buildPageMetadata, getRequestLocaleState, getSeoCopy } from "@/lib/seo";
 
 const montserrat = Montserrat({
-  variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
+  variable: "--font-latin",
+  subsets: ["latin", "latin-ext"],
   preload: true,
-  display: "optional",
+  display: "swap",
+  fallback: [
+    "system-ui",
+    "-apple-system",
+    "BlinkMacSystemFont",
+    "Segoe UI",
+    "Roboto",
+    "Helvetica Neue",
+    "Arial",
+    "sans-serif",
+  ],
 });
 
-const notoKufi = Noto_Kufi_Arabic({
-  variable: "--font-noto-kufi",
-  subsets: ["arabic"],
-  weight: ["400", "600", "700"],
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-arabic-base",
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
   preload: true,
-  display: "optional",
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Noto Sans Arabic", "Geeza Pro", "Tahoma", "Arial", "sans-serif"],
+});
+
+const notoKufiDisplay = Noto_Kufi_Arabic({
+  variable: "--font-display-arabic",
+  subsets: ["arabic", "latin"],
+  preload: false,
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: [
+    "IBM Plex Sans Arabic",
+    "Noto Sans Arabic",
+    "Geeza Pro",
+    "Tahoma",
+    "Arial",
+    "sans-serif",
+  ],
+});
+
+const amiriQuran = Amiri_Quran({
+  variable: "--font-quran-base",
+  subsets: ["arabic", "latin"],
+  weight: "400",
+  preload: true,
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: [
+    "Amiri",
+    "Scheherazade New",
+    "Noto Naskh Arabic",
+    "Geeza Pro",
+    "serif",
+  ],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -66,7 +114,7 @@ export default async function RootLayout({
       dir={dir}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${montserrat.variable} ${notoKufi.variable} antialiased`}
+      className={`${montserrat.variable} ${ibmPlexArabic.variable} ${notoKufiDisplay.variable} ${amiriQuran.variable} antialiased`}
     >
       <head>
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />

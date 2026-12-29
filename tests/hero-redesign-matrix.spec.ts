@@ -13,7 +13,7 @@ const EXPECTED_HEADLINE = {
   en: "Ihyaa Youth Program in Morocco",
 } as const;
 const EXPECTED_VERSE = {
-  ar: "أَوَمَن كَانَ مَيۡتٗا فَأَحۡيَيۡنَٰهُ",
+  ar: "أَوَمَن كَانَ مَيۡتࣰا فَأَحۡيَيۡنَـٰهُ",
   en: "“And is one who was dead and We gave him life”",
 } as const;
 

@@ -9,11 +9,18 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  /* Typography: Montserrat (Latin) + Noto Kufi Arabic (Arabic), switched by locale */
-  --font-sans: var(--font-montserrat), sans-serif;
-  --font-heading: var(--font-montserrat), sans-serif;
-  --font-arabic: var(--font-noto-kufi), sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Typography tokens:
+     --font-latin: Montserrat (primary English UI, body, and headings)
+     --font-arabic-base: IBM Plex Sans Arabic (primary Arabic UI & body)
+     --font-display-arabic: Noto Kufi Arabic (selective Arabic display headings)
+     --font-quran-base: Amiri Quran (Uthmani Quranic verses) */
+  --font-sans: var(--font-ui);
+  --font-heading: var(--font-heading-family);
+  --font-display: var(--font-display-family);
+  --font-serif: var(--font-serif-family);
+  --font-arabic: var(--font-arabic-base), "Noto Sans Arabic", "Geeza Pro", "Tahoma", Arial, sans-serif;
+  --font-quran: var(--font-quran-base), "Amiri", "Scheherazade New", "Noto Naskh Arabic", "Geeza Pro", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Brand palette */
   --color-brass: var(--brass);
@@ -554,9 +561,26 @@ html[data-theme="ember"],
       var(--gold) 100%
     );
   }
-  /* Locale-driven typography: Arabic copy uses the Arabic font, Latin uses Montserrat */
+  /* Locale-driven typography tokens:
+     Arabic UI & body -> IBM Plex Sans Arabic (with Montserrat fallback for Latin spans)
+     Arabic selective display headings -> Noto Kufi Arabic
+     English UI, body & headings -> Montserrat (with IBM Plex Sans Arabic fallback for Arabic spans)
+     Quranic Uthmani script -> Amiri Quran */
+  :root,
+  html[lang="en"] {
+    --font-ui: var(--font-latin), var(--font-arabic-base);
+    --font-heading-family: var(--font-latin), var(--font-arabic-base);
+    --font-display-family: var(--font-latin), var(--font-display-arabic), var(--font-arabic-base);
+    --font-serif-family: var(--font-latin), var(--font-arabic-base), Georgia, serif;
+    font-family: var(--font-ui);
+  }
   html[lang="ar"] {
-    font-family: var(--font-arabic) !important;
+    --font-ui: var(--font-arabic-base), var(--font-latin);
+    --font-heading-family: var(--font-arabic-base), var(--font-latin);
+    --font-display-family: var(--font-display-arabic), var(--font-arabic-base), var(--font-latin);
+    --font-serif-family: var(--font-arabic-base), var(--font-latin);
+    font-family: var(--font-ui);
+    font-synthesis: style;
   }
   h1,
   h2,
@@ -565,38 +589,21 @@ html[data-theme="ember"],
     color: var(--heading);
   }
 
-  html[lang="ar"] .font-heading,
-  html[lang="ar"] .font-sans,
-  html[lang="ar"] h1,
-  html[lang="ar"] h2,
-  html[lang="ar"] h3,
-  html[lang="ar"] h4,
-  html[lang="ar"] h5,
-  html[lang="ar"] h6,
-  html[lang="ar"] p,
-  html[lang="ar"] span,
-  html[lang="ar"] button,
-  html[lang="ar"] input,
-  html[lang="ar"] select,
-  html[lang="ar"] textarea {
+  /* Prevent English letter-spacing utilities from breaking connected Arabic script */
+  html[lang="ar"] *:not(code):not(pre):not(kbd):not(samp):not(.font-mono):not([dir="ltr"]) {
     letter-spacing: 0 !important;
   }
-  html[lang="ar"] .font-heading,
   html[lang="ar"] h1,
   html[lang="ar"] h2,
   html[lang="ar"] h3,
   html[lang="ar"] h4 {
-    font-family: var(--font-arabic) !important;
+    font-family: var(--font-heading-family);
   }
-  html[lang="en"] {
-    font-family: var(--font-sans) !important;
-  }
-  html[lang="en"] .font-heading,
   html[lang="en"] h1,
   html[lang="en"] h2,
   html[lang="en"] h3,
   html[lang="en"] h4 {
-    font-family: var(--font-heading) !important;
+    font-family: var(--font-heading-family);
   }
 }
 
@@ -612,6 +619,23 @@ html[data-theme="ember"],
 }
 
 @layer components {
+  /* Dedicated Quranic typography utility for authentic Uthmani script */
+  .font-quran {
+    font-family: var(--font-quran) !important;
+    font-weight: 400 !important;
+    font-synthesis: none;
+    letter-spacing: 0 !important;
+    font-feature-settings: "rlig" 1, "calt" 1, "liga" 1, "mark" 1, "mkmk" 1;
+  }
+
+  /* Selective display font utility (Noto Kufi Arabic in AR, Montserrat in EN) */
+  .font-display {
+    font-family: var(--font-display);
+  }
+  html[lang="ar"] .font-display {
+    line-height: 1.32;
+  }
+
   /* Glassmorphism — the baseline surface language for every card/panel on the
      site. Any new card or panel-style component MUST use `.glass` (or
      `.glass-strong`) so translucency, blur, and a soft border stay consistent.
@@ -920,7 +944,7 @@ textarea::-webkit-scrollbar {
   border: 1px solid color-mix(in oklch, var(--brass) 55%, transparent) !important;
   box-shadow: 0 14px 36px -4px rgba(0, 0, 0, 0.12), 0 4px 14px -2px rgba(0, 0, 0, 0.06) !important;
   padding: 0.875rem 1.125rem !important;
-  font-family: var(--font-montserrat), var(--font-arabic), sans-serif !important;
+  font-family: var(--font-sans) !important;
   position: relative !important;
   overflow: visible !important;
   transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
@@ -1016,7 +1040,7 @@ textarea::-webkit-scrollbar {
 
 [data-sonner-toast] [data-title],
 [data-sonner-toast] .cn-toast-title {
-  font-family: var(--font-montserrat), var(--font-arabic), sans-serif !important;
+  font-family: var(--font-sans) !important;
   font-weight: 600 !important;
   font-size: 0.875rem !important;
   line-height: 1.4 !important;
@@ -1030,7 +1054,7 @@ textarea::-webkit-scrollbar {
 
 [data-sonner-toast] [data-description],
 [data-sonner-toast] .cn-toast-description {
-  font-family: var(--font-montserrat), var(--font-arabic), sans-serif !important;
+  font-family: var(--font-sans) !important;
   font-weight: 500 !important;
   font-size: 0.8125rem !important;
   line-height: 1.4 !important;
