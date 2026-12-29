@@ -13,13 +13,13 @@
      --font-latin: Montserrat (primary English UI, body, and headings)
      --font-arabic-base: IBM Plex Sans Arabic (primary Arabic UI & body)
      --font-display-arabic: Noto Kufi Arabic (selective Arabic display headings)
-     --font-quran-base: Amiri Quran (Uthmani Quranic verses) */
+     --font-quran-base: Amiri (Uthmani Quranic verses with true 700 Bold) */
   --font-sans: var(--font-ui);
   --font-heading: var(--font-heading-family);
   --font-display: var(--font-display-family);
   --font-serif: var(--font-serif-family);
   --font-arabic: var(--font-arabic-base), "Noto Sans Arabic", "Geeza Pro", "Tahoma", Arial, sans-serif;
-  --font-quran: var(--font-quran-base), "Amiri", "Scheherazade New", "Noto Naskh Arabic", "Geeza Pro", serif;
+  --font-quran: var(--font-quran-base), "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", "Geeza Pro", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Brand palette */
@@ -622,7 +622,7 @@ html[data-theme="ember"],
   /* Dedicated Quranic typography utility for authentic Uthmani script */
   .font-quran {
     font-family: var(--font-quran) !important;
-    font-weight: 400 !important;
+    font-weight: 700 !important;
     font-synthesis: none;
     letter-spacing: 0 !important;
     font-feature-settings: "rlig" 1, "calt" 1, "liga" 1, "mark" 1, "mkmk" 1;

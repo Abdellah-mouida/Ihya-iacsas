@@ -190,7 +190,7 @@ export function Hero() {
               perspective={700}
               creaseShading={0.55}
               fontSize="inherit"
-              fontWeight={locale === "ar" ? 400 : 800}
+              fontWeight={locale === "ar" ? 700 : 800}
               gradient={["var(--hero-title-start)", "var(--hero-title-end)"]}
               paused={foldPaused}
               onStateChange={handleFoldStateChange}
@@ -200,7 +200,7 @@ export function Hero() {
               dir={locale === "ar" ? "rtl" : "ltr"}
               className={`${styles.heroTitle} block w-full max-w-[34rem] min-h-[8.5rem] sm:min-h-[7.5rem] lg:min-h-[9.5rem] lg:max-w-none ${
                 locale === "ar"
-                  ? "font-quran text-[clamp(1.75rem,7.2vw,2.95rem)] leading-[1.95] lg:text-[clamp(2.55rem,3.6vw,3.45rem)] lg:leading-[1.85]"
+                  ? "font-quran font-bold text-[clamp(1.75rem,7.2vw,2.95rem)] leading-[1.95] lg:text-[clamp(2.55rem,3.6vw,3.45rem)] lg:leading-[1.85]"
                   : "font-display font-extrabold text-[clamp(1.38rem,5.4vw,2.55rem)] leading-[1.2] lg:text-[clamp(2.3rem,3.15vw,3.15rem)]"
               }`}
             />

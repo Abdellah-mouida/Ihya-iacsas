@@ -158,8 +158,8 @@ test.describe("Typography System & Quranic Uthmani Regression", () => {
           });
           assertNoSystemFallback(quranPf.fonts, `${spec.path} Quran text`);
           expect(
-            quranPf.fonts.every((f) => f.familyName.includes("Amiri Quran")),
-            `${spec.path} Quran text must render strictly with Amiri Quran, got ${JSON.stringify(quranPf.fonts)}`,
+            quranPf.fonts.every((f) => f.postScriptName === "Amiri-Bold"),
+            `${spec.path} Quran text must render strictly with Amiri-Bold, got ${JSON.stringify(quranPf.fonts)}`,
           ).toBe(true);
 
           const verseChecks = await page.evaluate(() => {
@@ -180,7 +180,7 @@ test.describe("Typography System & Quranic Uthmani Regression", () => {
 
           expect(verseChecks).not.toBeNull();
           expect(verseChecks!.text).toContain(VERIFIED_VERSE_AR);
-          expect(verseChecks!.fontWeight).toBe("400");
+          expect(verseChecks!.fontWeight).toBe("700");
           expect(verseChecks!.lhRatio, `${spec.path} Quran line-height ratio`).toBeGreaterThanOrEqual(
             1.75,
           );
@@ -267,7 +267,7 @@ test.describe("Typography System & Quranic Uthmani Regression", () => {
         expect(verseNode?.nodeId).toBeTruthy();
         const versePf = await cdp.send("CSS.getPlatformFontsForNode", { nodeId: verseNode.nodeId });
         assertNoSystemFallback(versePf.fonts, `home ${theme} mobile Quran`);
-        expect(versePf.fonts.every((f) => f.familyName.includes("Amiri Quran"))).toBe(true);
+        expect(versePf.fonts.every((f) => f.postScriptName === "Amiri-Bold")).toBe(true);
 
         const noClip = await page.evaluate(() => {
           const v = document.querySelector<HTMLElement>("[data-testid='hero-verse']");
