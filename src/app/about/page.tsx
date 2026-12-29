@@ -98,7 +98,7 @@ export default async function AboutPage() {
                   <span className="size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
                   <span>{dict.aboutPage.kicker}</span>
                 </span>
-                <h1 className="font-heading text-3xl font-extrabold text-balance sm:text-4xl lg:text-5xl">
+                <h1 className="font-display text-3xl font-bold text-balance sm:text-4xl lg:text-5xl">
                   {dict.aboutPage.title}
                 </h1>
                 <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -172,7 +172,13 @@ export default async function AboutPage() {
               <p className="leading-relaxed text-muted-foreground">
                 {dict.aboutPage.missionBody}
               </p>
-              <p className="mt-4 rounded-2xl border border-brass/25 bg-brass/8 px-4 py-3 text-sm font-medium text-foreground/90">
+              <p
+                lang={locale}
+                dir={locale === "ar" ? "rtl" : "ltr"}
+                className={`mt-4 rounded-2xl border border-brass/25 bg-brass/8 px-4 py-3 text-foreground/90 ${
+                  locale === "ar" ? "font-quran text-xl leading-[2]" : "text-sm font-medium"
+                }`}
+              >
                 {dict.hero.title}
               </p>
             </article>

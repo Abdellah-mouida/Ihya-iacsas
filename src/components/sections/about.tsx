@@ -80,7 +80,7 @@ export function About({ branchCount }: { branchCount: number }) {
             <span className="size-1.5 rounded-full bg-brass" />
             {t("about.kicker")}
           </span>
-          <h2 className="font-heading text-balance text-3xl font-semibold sm:text-4xl md:text-5xl">
+          <h2 className="font-display text-balance text-3xl font-semibold sm:text-4xl md:text-5xl">
             {t("about.title")}
           </h2>
           <p className="max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">

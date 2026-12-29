@@ -60,6 +60,8 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
  * @param {(state: string) => void} [props.onStateChange]
  * @param {string} [props.wordTestId]
  * @param {string} [props.pieceTestId]
+ * @param {string} [props.lang]
+ * @param {string} [props.dir]
  * @param {string} [props.className]
  * @param {import('react').CSSProperties} [props.style]
  */

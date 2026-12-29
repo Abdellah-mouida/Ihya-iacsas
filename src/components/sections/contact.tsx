@@ -86,7 +86,7 @@ export function Contact({ embedded = false }: { embedded?: boolean }) {
                   <span className="size-1.5 rounded-full bg-brass" />
                   {t("contact.kicker")}
                 </span>
-                <h2 className="font-heading text-3xl font-semibold sm:text-4xl">
+                <h2 className="font-display text-3xl font-semibold sm:text-4xl">
                   {t("contact.title")}
                 </h2>
                 <p className="text-muted-foreground">{t("contact.desc")}</p>

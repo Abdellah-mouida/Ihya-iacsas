@@ -174,7 +174,7 @@ export default async function BranchDetailPage({
               <MapPin className="size-3.5 text-brass" aria-hidden />
               <span>{regionName}</span>
             </div>
-            <h1 className="mt-4 font-heading text-3xl font-extrabold sm:text-4xl lg:text-5xl">
+            <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl lg:text-5xl">
               {title}
             </h1>
             <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">

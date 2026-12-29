@@ -57,7 +57,7 @@ export function Footer() {
                 height={44}
                 className="size-11 object-contain"
               />
-              <span className="text-gradient-brass font-heading text-2xl font-bold">
+              <span className="font-display text-2xl font-bold text-gradient-brass">
                 {t("nav.brand")}
               </span>
             </Link>

@@ -4,7 +4,7 @@
     color: var(--fold-text-color, currentColor);
     font-size: var(--fold-text-font-size, inherit);
     font-weight: var(--fold-text-font-weight, inherit);
-    line-height: 1.12;
+    line-height: 1.25;
     white-space: pre-wrap;
     user-select: text;
   }
