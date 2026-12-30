@@ -133,19 +133,33 @@ This project integrates Model Context Protocol (MCP) servers to accelerate devel
    - Textures must never be occluded by flat or opaque radial background washes.
    - In dark and AMOLED modes, background fill must remain true black/deep night while the texture pattern renders subtly with sufficient contrast (standard deviation >= 0.3, luminance delta >= 2 in gutter strips).
 
+## Ihyaa development rules
+
+Full specification: `docs/dev-rules.md` (these rules override older instructions on conflict).
+
+- **A1 SEO-first:** Check SEO before/after public route, nav, content, metadata, image, or sitemap edits; run `npm run seo:check` (one `<h1>`, ar/en metadata, canonical/`hreflang`, real `404`, JSON-LD, CLS `<= 0.01`).
+- **A2 Professional commits:** Conventional commits (`feat: add activity filters`, `fix: resolve mobile navbar overflow`, `style: refine hero typography`, `refactor: simplify route metadata`, `perf: optimize image loading`, `chore: update dependencies`, `docs:`, `test:`, `build:`); optional short scope (`fix(chat): ...`); no `[NN-Tx]`/`[T3]` tags, no AI/tool attribution or `Co-authored-by` trailers; no `--no-verify`; map commits to todos only in `.agent/tasks/`.
+- **A3 Design consistency:** Search `src/components`, `docs/reactbits.md`, and theme tokens before creating UI; reuse shared components (`SmoothImage`, `PhotoZoom`, toasts, glass cards), token colors (no hex), 4 themes (Amoled pure black), `320px` responsiveness, RTL/LTR parity, and record reused components in the task file.
+- **A4 Security & privacy:** Every new route/action/endpoint needs auth, authorization/ownership, input validation, rate limiting, safe errors, and an unauthorized-access test; zero secrets, PII, or artifacts in commits/logs.
+- **A5 Sub-agents & hardware:** Check `free -m`, `/proc/meminfo` (`MemAvailable`), and swap first; skip sub-agents if RAM use is ~70–80% or `<3GB` available; max 2 read-only sub-agents, never parallel with `next build` or Playwright; build with `NODE_OPTIONS="--max-old-space-size=2048"`; verify all findings yourself; use `.agent/REVIEWER.md` for PRs; run heavy/long tests on GitHub Actions, not local hardware (small quick checks only locally).
+- **A6 Version management:** Mandatory **one bump per push** on `2.x.x` (`patch` for fixes/docs/tests/chore, `minor` for `feat`, no major without authorization), derived from `package.json` + `package-lock.json`; compare `origin/dev` and `origin/main` (highest base), no downgrade/tags/releases unless asked; run `npm run version:check` and `npm run version:bump -- patch|minor`; optional hook `.githooks/pre-push` (`git config core.hooksPath .githooks`).
+- **A7 Context (DCP):** Write checkpoint to `.agent/STATE.md` (objective, original ordered todos, progress, findings, files, branch/commits, checks, next action) and compress proactively at **~220K tokens** (or **~65%** window; **280K** danger line) and before new independent tasks.
+- **A8 Housekeeping:** Never permanently delete unclear/active files; move only verified obsolete non-core artifacts to gitignored/excluded `trash/` with `trash/MANIFEST.md`.
+- **A9 Definition of done:** Conventional commits, `npm run seo:check` (when public content changes), design reuse, auth tests, `tsc`/`lint`/`check:i18n`, targeted tests, clean `git status`, version bumped + `npm run version:check`, and `.agent/STATE.md` + task file updated.
+
 ## Agent handoff protocol (strict)
 
-1. Start by reading this file, `.agent/STATE.md`, then only the active task file. Run `git status` and `git log -5`. If the tree is dirty, reconcile with `RESUME HERE`: continue that task or stash it with a reason and log the stash.
+1. Start by reading this file, `docs/dev-rules.md`, `.agent/STATE.md`, then only the active task file. Run `git status` and `git log -5`. If the tree is dirty, reconcile with `RESUME HERE`: continue that task or stash it with a reason and log the stash.
 2. For a new instruction set, save its exact prompt in `.agent/prompts/`, split it into small verifiable todos in `.agent/tasks/`, update STATE, then begin.
-3. Mark one todo `[~]` and update STATE before work. Implement, run relevant typecheck/lint/tests and UI screenshots when applicable, scan the diff for secrets, commit as `type(scope): message [NN-Tx]`, then mark `[x]` with hash, push `dev`, and update STATE. Never tick before commit and checks pass; one todo per commit.
+3. Mark one todo `[~]` and update STATE before work. Implement, run relevant typecheck/lint/targeted tests (`npm run seo:check` when public surface changes) and UI screenshots when applicable, scan the diff for secrets, commit using clean conventional messages (`type(scope): message` — never `[NN-Tx]` or AI attribution), then mark `[x]` with the commit hash in the task file and update STATE. Never tick before commit and checks pass; one todo per commit. Push per completed task, with one version bump per push (`npm run version:bump -- patch|minor` + `npm run version:check`).
 - After every test or visual check, delete screenshots, traces, reports and `test-results`; never commit them; keep findings as text in the task file.
-4. Do not end with new uncommitted work. If interrupted mid-todo, make a `wip(NN-Tx): ...` commit and record remaining work and exact resume point. Preserve pre-existing user changes; never fold them into an unrelated commit.
-5. Conserve context: search before reading, use line ranges, and avoid reading the session export, lockfiles, `graphify-out/`, or whole locale files unless necessary. Record useful findings in the task file. At about 60% context, finish the current todo, commit, update RESUME HERE, and ask for a fresh session.
+4. Do not end with new uncommitted work. If interrupted mid-todo, make a `wip: ...` (or `wip(scope): ...`) commit and record remaining work and exact resume point in STATE. Preserve pre-existing user changes; never fold them into an unrelated commit.
+5. Conserve context: search before reading, use line ranges, and avoid reading session exports, lockfiles, `graphify-out/`, or whole locale files unless necessary. Record useful findings in the task file. Write a checkpoint to `.agent/STATE.md` and compress proactively at ~220K tokens (~65% window; never wait until 280K).
 6. Record failures and blockers in STATE and the task file. Never skip a todo silently, falsify a check, or remove a failing test.
 7. On “handoff”, update STATE with the exact file, function, and next command before other work.
 8. Keep `.agent/` ignored and secret-free. Check ignore rules and scan every diff before pushing. If push fails, record the unpushed commit count and keep the work committed locally.
 9. Work on `dev`, or a user-named branch created from `dev`. Never push or merge to `main` without explicit instruction.
-10. A task prompt overrides this file only for that task; record the override in its task file. Resolve conflicts by checking git/code first, `.agent/` second, session export third, memory last.
+10. A task prompt overrides this file only for that task; record the override in its task file. Permanent rules in `docs/dev-rules.md` override older handoff rules on conflict. Resolve conflicts by checking git/code first, `.agent/` second, session export third, memory last.
 11. Templates and examples are in `docs/agent-protocol.md`; read them only when creating a task set. Archive finished task files under `.agent/archive/` and add one line to `.agent/DONE.md`.
 
 
