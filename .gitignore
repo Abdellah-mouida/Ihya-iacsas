@@ -47,6 +47,7 @@ next-env.d.ts
 
 # local agent/session artifacts
 /.playwright-mcp/
+/trash/
 .agent/
 /security/
 session-*.md
