@@ -29,6 +29,7 @@
   position: relative;
   isolation: isolate;
   width: 100%;
+  overflow: visible;
   transform: translateZ(0);
 }
 
@@ -50,6 +51,7 @@
   overflow: visible;
   pointer-events: none;
   opacity: 0;
+  filter: drop-shadow(0 12px 20px color-mix(in oklch, var(--foreground) 26%, transparent));
   transition: opacity 250ms ease-out;
 }
 
@@ -63,22 +65,20 @@
   transform: scale(0.985);
   transform-box: fill-box;
   transform-origin: center;
-  filter: drop-shadow(0 14px 22px color-mix(in oklch, var(--foreground) 32%, transparent));
 }
 
-:global(html[data-theme="amoled"]) .frameShadow path,
-:global(html[data-theme="black"]) .frameShadow path {
-  fill: var(--background);
-  filter: drop-shadow(0 0 20px color-mix(in oklch, var(--main) 34%, transparent));
+:global(html[data-theme="amoled"]) .frameShadow,
+:global(html[data-theme="black"]) .frameShadow {
+  filter: drop-shadow(0 0 18px color-mix(in oklch, var(--main) 28%, transparent));
 }
 
-:global(html[data-perf="low"]) .frameShadow path {
-  filter: drop-shadow(0 10px 12px color-mix(in oklch, var(--foreground) 28%, transparent));
+:global(html[data-perf="low"]) .frameShadow {
+  filter: drop-shadow(0 8px 10px color-mix(in oklch, var(--foreground) 24%, transparent));
 }
 
-:global(html[data-perf="low"][data-theme="amoled"]) .frameShadow path,
-:global(html[data-perf="low"][data-theme="black"]) .frameShadow path {
-  filter: drop-shadow(0 0 10px color-mix(in oklch, var(--main) 30%, transparent));
+:global(html[data-perf="low"][data-theme="amoled"]) .frameShadow,
+:global(html[data-perf="low"][data-theme="black"]) .frameShadow {
+  filter: drop-shadow(0 0 10px color-mix(in oklch, var(--main) 26%, transparent));
 }
 
 .ornamentHost {

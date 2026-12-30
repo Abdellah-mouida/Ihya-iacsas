@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 
 test.describe("19-T4: Ihyaa site icons and web manifest", () => {
   test.describe.configure({ timeout: 60_000 });
@@ -48,6 +49,21 @@ test.describe("19-T4: Ihyaa site icons and web manifest", () => {
       expect(res.status(), assetUrl).toBe(200);
       const body = await res.body();
       expect(body.byteLength, assetUrl).toBeGreaterThan(200);
+
+      if (assetUrl.endsWith(".png") && !assetUrl.includes("maskable")) {
+        const { data, info } = await sharp(body)
+          .ensureAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        expect(info.width, assetUrl).toBe(info.height);
+        const cornerAlphas = [
+          data[3],
+          data[(info.width - 1) * info.channels + 3],
+          data[(info.height - 1) * info.width * info.channels + 3],
+          data[((info.height - 1) * info.width + (info.width - 1)) * info.channels + 3],
+        ];
+        expect(cornerAlphas, `${assetUrl} corners must be transparent`).toEqual([0, 0, 0, 0]);
+      }
     }
 
     const manifestRes = await request.get("/manifest.webmanifest");
@@ -61,8 +77,8 @@ test.describe("19-T4: Ihyaa site icons and web manifest", () => {
       icons: Array<{ src: string; sizes: string; purpose?: string }>;
     };
 
-    expect(manifest.name).toBe("برنامج إحياء الشبابي");
-    expect(manifest.short_name).toBe("إحياء");
+    expect(manifest.name).toBe("برنامج إحياء الشبابي | Ihyaa Youth Program");
+    expect(manifest.short_name).toBe("إحياء | Ihyaa");
     expect(manifest.display).toBe("standalone");
     expect(manifest.theme_color).toBeTruthy();
     expect(manifest.background_color).toBeTruthy();

@@ -99,7 +99,7 @@ export default async function SearchPage({
         <main className="relative z-10 mx-auto max-w-6xl px-4 pt-28 pb-20 sm:px-6 sm:pt-36">
           <Breadcrumbs items={[{ label: dict.breadcrumbs.search }]} />
           <header className="mb-8 max-w-3xl">
-            <h1 className="font-display text-3xl font-bold text-balance sm:text-4xl lg:text-5xl">
+            <h1 className="font-display text-3xl font-bold leading-snug text-balance sm:text-4xl sm:leading-tight lg:text-5xl lg:leading-tight">
               {dict.search.title}
             </h1>
             <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">

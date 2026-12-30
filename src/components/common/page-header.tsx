@@ -37,7 +37,7 @@ export function PageHeader({
           {meta}
         </div>
 
-        <h1 className="max-w-3xl font-display text-3xl font-bold text-balance sm:text-4xl lg:text-5xl">
+        <h1 className="max-w-3xl font-display text-3xl font-bold leading-snug text-balance sm:text-4xl sm:leading-tight lg:text-5xl lg:leading-tight">
           {title}
         </h1>
 

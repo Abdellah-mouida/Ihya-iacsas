@@ -103,7 +103,7 @@ test.describe("Hero image load-gated shadow", () => {
         pathStroke: pathStyle.stroke,
         shadowAnimation: shadowStyle.animationName,
         opacityBeforeLoad: Number.parseFloat(shadowStyle.opacity),
-        filter: pathStyle.filter,
+        filter: shadowStyle.filter,
       };
     });
 
@@ -203,10 +203,9 @@ test.describe("Hero image load-gated shadow", () => {
         const shadow = document.querySelector<SVGSVGElement>(
           "#home [data-testid='hero-frame-shadow']",
         );
-        const path = shadow?.querySelector("path");
         return {
           opacity: shadow ? Number.parseFloat(getComputedStyle(shadow).opacity) : 0,
-          filter: path ? getComputedStyle(path).filter : "",
+          filter: shadow ? getComputedStyle(shadow).filter : "",
         };
       });
       expect(lowStats.opacity).toBe(1);

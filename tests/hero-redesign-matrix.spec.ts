@@ -147,7 +147,7 @@ test.describe("Home hero redesign", () => {
               clipPath: getComputedStyle(photo).clipPath,
               clipPathData: document.querySelector("#home [data-testid='hero-frame'] clipPath path")?.getAttribute("d"),
               shadowPathData: document.querySelector("#home [data-testid='hero-frame-shadow'] path")?.getAttribute("d"),
-              shadowFilter: getComputedStyle(document.querySelector("#home [data-testid='hero-frame-shadow'] path")!).filter,
+              shadowFilter: getComputedStyle(document.querySelector("#home [data-testid='hero-frame-shadow']")!).filter,
               headingLines: new Set([...document.querySelectorAll("#home [data-testid='hero-heading-word']")].map((word) => Math.round(word.getBoundingClientRect().top))).size,
             };
           });

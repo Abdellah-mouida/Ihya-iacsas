@@ -104,6 +104,7 @@ test.describe("Typography System & Quranic Uthmani Regression", () => {
             dir: html.dir,
             overflow,
             errorCount: errors.length,
+            htmlFontFamily: getComputedStyle(html).fontFamily,
             sansFamilies,
           };
         });
@@ -112,11 +113,15 @@ test.describe("Typography System & Quranic Uthmani Regression", () => {
         expect(state.dir, `${spec.path} dir`).toBe("rtl");
         expect(state.overflow, `${spec.path} horizontal overflow`).toBe(false);
         expect(state.errorCount, `${spec.path} font load errors`).toBe(0);
-        for (const ff of state.sansFamilies) {
-          expect(ff, `${spec.path} .font-sans must resolve to IBM Plex Sans Arabic`).toContain(
+        for (const elFf of state.sansFamilies) {
+          expect(elFf, `${spec.path} .font-sans must prioritize Montserrat with IBM Plex Sans Arabic fallback`).toContain(
+            "Montserrat",
+          );
+          expect(elFf, `${spec.path} .font-sans must include IBM Plex Sans Arabic fallback`).toContain(
             "IBM Plex Sans Arabic",
           );
         }
+        expect(state.htmlFontFamily).toContain("Montserrat");
 
         const doc = await cdp.send("DOM.getDocument", { depth: -1 });
         for (const sel of [
@@ -142,8 +147,21 @@ test.describe("Typography System & Quranic Uthmani Regression", () => {
             nodeId: node.nodeId,
           });
           assertNoSystemFallback(pf.fonts, `${spec.path} ${sel}`);
-          if (sel === "h1" && spec.displayH1) {
-            expect(pf.fonts.some((f) => f.familyName.includes("Noto Kufi Arabic"))).toBe(true);
+          if (sel === "h1" && spec.path === "/") {
+            const h1Clip = await page.evaluate(() => {
+              const h1 = document.querySelector<HTMLElement>("#home h1");
+              if (!h1) return null;
+              const inner = h1.querySelector<HTMLElement>("span:last-child") ?? h1;
+              return {
+                h1ScrollH: h1.scrollHeight,
+                h1ClientH: h1.clientHeight,
+                innerScrollH: inner.scrollHeight,
+                innerClientH: inner.clientHeight,
+                overflowY: getComputedStyle(inner).overflowY,
+              };
+            });
+            expect(h1Clip).not.toBeNull();
+            expect(h1Clip!.innerScrollH).toBeLessThanOrEqual(h1Clip!.innerClientH + 1);
           }
         }
 
@@ -217,6 +235,24 @@ test.describe("Typography System & Quranic Uthmani Regression", () => {
         expect(state.lang).toBe("en");
         expect(state.dir).toBe("ltr");
         expect(state.overflow).toBe(false);
+
+        if (path === "/en") {
+          const enHeroClip = await page.evaluate(() => {
+            const h1 = document.querySelector<HTMLElement>("#home h1");
+            if (!h1) return null;
+            const inner = h1.querySelector<HTMLElement>("span:last-child") ?? h1;
+            const cs = getComputedStyle(inner);
+            return {
+              scrollH: inner.scrollHeight,
+              clientH: inner.clientHeight,
+              lineHeight: Number.parseFloat(cs.lineHeight),
+              fontSize: Number.parseFloat(cs.fontSize),
+            };
+          });
+          expect(enHeroClip).not.toBeNull();
+          expect(enHeroClip!.scrollH).toBeLessThanOrEqual(enHeroClip!.clientH + 1);
+          expect(enHeroClip!.lineHeight).toBeGreaterThan(enHeroClip!.fontSize);
+        }
 
         const doc = await cdp.send("DOM.getDocument", { depth: -1 });
         for (const sel of ["h1", "main p"]) {

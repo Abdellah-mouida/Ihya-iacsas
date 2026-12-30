@@ -20,7 +20,6 @@ export const BRAND_ALTERNATE_NAMES = [
   "Ihyaa Youth Initiative",
   "Ihyaa Morocco",
   "Ihyaa Youth Organization",
-  "is-cool.dev",
   "برنامج إحياء الشبابي",
   "برنامج إحياء",
   "إحياء الشبابي",
@@ -185,13 +184,22 @@ export function buildPageMetadata({
   const fullTitle = rawTitle ? title : formatTitle(title, locale);
   const ogLocale = locale === "ar" ? "ar_MA" : "en_US";
   const alternateLocale = locale === "ar" ? ["en_US"] : ["ar_MA"];
-  const siteName = BRAND_NAME_SHORT;
+  const siteName = locale === "ar" ? BRAND_NAME_AR : BRAND_NAME_EN;
   const verification = includeVerification ? getSiteVerification() : undefined;
 
   return {
     metadataBase: new URL(siteUrl),
+    applicationName: siteName,
     title: fullTitle,
     description,
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+        { url: "/icon.png", sizes: "512x512", type: "image/png" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     alternates: robots.index
       ? {
           canonical: canonicalPath,
@@ -251,8 +259,8 @@ export function buildOrganizationJsonLd(
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": `${siteUrl}/#organization`,
-    name: BRAND_NAME_SHORT,
-    alternateName: [...BRAND_ALTERNATE_NAMES],
+    name: BRAND_NAME_EN,
+    alternateName: [BRAND_NAME_SHORT, ...BRAND_ALTERNATE_NAMES],
     description:
       "Ihyaa Youth Program (برنامج إحياء الشبابي) — a youth initiative in Morocco promoting Islamic values through educational gatherings, workshops, outings, and purposeful activities.",
     url: siteUrl,
@@ -277,13 +285,14 @@ export function buildWebsiteJsonLd(siteUrl: string, locale: SiteLocale) {
       ? `${siteUrl}/en/search?q={search_term_string}`
       : `${siteUrl}/search?q={search_term_string}`;
 
+  const localizedBrandName = locale === "ar" ? BRAND_NAME_AR : BRAND_NAME_EN;
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${siteUrl}/#website`,
     url: siteUrl,
-    name: BRAND_NAME_SHORT,
-    alternateName: [...BRAND_ALTERNATE_NAMES],
+    name: localizedBrandName,
+    alternateName: [BRAND_NAME_SHORT, ...BRAND_ALTERNATE_NAMES],
     description: getSeoCopy(locale).homeDesc,
     inLanguage: locale === "ar" ? "ar-MA" : "en-US",
     publisher: {

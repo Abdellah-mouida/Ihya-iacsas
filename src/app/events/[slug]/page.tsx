@@ -195,7 +195,7 @@ export default async function EventDetailPage({
                     : dict.eventDetail.statusClosed}
               </span>
 
-              <h1 className="font-display text-3xl font-bold text-balance sm:text-4xl">
+              <h1 className="font-display text-3xl font-bold leading-snug text-balance sm:text-4xl sm:leading-tight">
                 {title}
               </h1>
 

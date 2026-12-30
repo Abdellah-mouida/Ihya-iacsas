@@ -87,7 +87,7 @@ export function Hero() {
       id="home"
       className={`${styles.heroSection} relative z-10 mb-[-3.5rem] overflow-visible px-4 pb-0 text-foreground sm:px-6`}
     >
-      <div className={`${styles.heroInner} mx-auto grid max-w-6xl items-center gap-4 sm:gap-7 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12`}>
+      <div className={`${styles.heroInner} mx-auto grid max-w-6xl items-center gap-6 sm:gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12`}>
         <div
           data-testid="hero-frame"
           className={`${styles.frameWrap} order-1 mx-auto w-full max-w-[760px] lg:order-2`}
@@ -158,15 +158,15 @@ export function Hero() {
           data-testid="hero-copy"
           className="relative z-10 order-2 flex flex-col items-start text-start lg:order-1"
         >
-          <h1 className="inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-border/60 bg-card/65 px-3 text-xs font-semibold leading-none tracking-wide text-foreground/90 backdrop-blur-sm sm:h-10 sm:px-3.5 sm:text-sm">
+          <h1 className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-border/60 bg-card/65 px-3 py-1.5 text-xs font-semibold leading-normal tracking-wide text-foreground/90 backdrop-blur-sm sm:min-h-10 sm:px-3.5 sm:py-2 sm:text-sm">
             <span className="size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
-            <span className="truncate">{headline}</span>
+            <span className="min-w-0 whitespace-normal text-pretty sm:whitespace-nowrap">{headline}</span>
           </h1>
 
-          <div className="relative mt-3 w-full sm:mt-4">
+          <div className="relative mt-2.5 w-full sm:mt-3.5">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-4 -inset-y-3 -z-10 rounded-3xl bg-[radial-gradient(ellipse_70%_65%_at_35%_50%,color-mix(in_oklch,var(--main)_13%,transparent)_0%,transparent_75%)]"
+              className="pointer-events-none absolute inset-x-0 -inset-y-1 -z-10 rounded-3xl bg-[radial-gradient(ellipse_62%_58%_at_35%_50%,color-mix(in_oklch,var(--main)_10%,transparent)_0%,transparent_72%)]"
             />
             <FoldText
               key={locale}
@@ -198,15 +198,15 @@ export function Hero() {
               pieceTestId="hero-fold-piece"
               lang={locale}
               dir={locale === "ar" ? "rtl" : "ltr"}
-              className={`${styles.heroTitle} block w-full max-w-[34rem] min-h-[8.5rem] sm:min-h-[7.5rem] lg:min-h-[9.5rem] lg:max-w-none ${
+              className={`${styles.heroTitle} block w-full max-w-[34rem] min-h-[4.75rem] sm:min-h-[5.5rem] lg:min-h-[7.75rem] lg:max-w-none ${
                 locale === "ar"
-                  ? "font-quran font-bold text-[clamp(1.75rem,7.2vw,2.95rem)] leading-[1.95] lg:text-[clamp(2.55rem,3.6vw,3.45rem)] lg:leading-[1.85]"
-                  : "font-display font-extrabold text-[clamp(1.38rem,5.4vw,2.55rem)] leading-[1.2] lg:text-[clamp(2.3rem,3.15vw,3.15rem)]"
+                  ? "font-quran font-bold text-[clamp(2rem,8.4vw,2.95rem)] leading-[1.82] lg:text-[clamp(2.55rem,3.6vw,3.45rem)] lg:leading-[1.82]"
+                  : "font-display font-extrabold text-[clamp(1.38rem,5.4vw,2.55rem)] leading-[1.24] lg:text-[clamp(2.3rem,3.15vw,3.15rem)] lg:leading-[1.22]"
               }`}
             />
           </div>
 
-          <p className="mt-3 sm:mt-4 min-h-[10rem] sm:min-h-[6rem] lg:min-h-[6.5rem] w-full max-w-[34rem] text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="mt-2 sm:mt-2.5 min-h-[8.25rem] sm:min-h-[5.5rem] lg:min-h-[6rem] w-full max-w-[34rem] text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
             {t("hero.supportingDesc")}
           </p>
           <div className="mt-4 sm:mt-7 flex w-full flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">

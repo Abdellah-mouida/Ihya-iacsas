@@ -119,16 +119,16 @@ test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", ()
     const org = buildOrganizationJsonLd(CANONICAL_SITE_URL, [
       { nameAr: "مراكش", nameEn: "Marrakech" },
     ]);
-    expect(org.name).toBe("Ihyaa");
+    expect(org.name).toBe("Ihyaa Youth Program");
     expect(org.alternateName).toEqual(
       expect.arrayContaining([
+        "Ihyaa",
         "Ihyaa Youth Program",
         "Ihyaa Program",
         "Ihyaa Chababi",
         "Ihyaa Youth Initiative",
         "Ihyaa Morocco",
         "Ihyaa Youth Organization",
-        "is-cool.dev",
         "برنامج إحياء الشبابي",
         "برنامج إحياء",
         "إحياء الشبابي",
@@ -137,17 +137,21 @@ test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", ()
         "برنامج إحياء الشبابي بالمغرب",
       ]),
     );
+    expect(org.alternateName).not.toContain("is-cool.dev");
     expect(org.url).toBe(CANONICAL_SITE_URL);
     expect(org.sameAs).toHaveLength(3);
 
     const website = buildWebsiteJsonLd(CANONICAL_SITE_URL, "ar");
-    expect(website.name).toBe("Ihyaa");
+    expect(website.name).toBe("برنامج إحياء الشبابي");
     expect(website.alternateName).toEqual(org.alternateName);
     expect(website.description).toBeTruthy();
     expect(website.potentialAction["@type"]).toBe("SearchAction");
     expect(website.potentialAction.target.urlTemplate).toBe(
       `${CANONICAL_SITE_URL}/search?q={search_term_string}`,
     );
+
+    const websiteEn = buildWebsiteJsonLd(CANONICAL_SITE_URL, "en");
+    expect(websiteEn.name).toBe("Ihyaa Youth Program");
 
     expect(expandBrandSearchTerms("Ihyaa Morocco")).toContain("ihyaa");
     expect(expandBrandSearchTerms("Ihyaa Youth Initiative")).toContain("ihyaa");
@@ -162,7 +166,8 @@ test.describe("T1: SEO foundation, localizable routes, catalog & Schema.org", ()
       description:
         "Learn about Ihyaa Youth Program in Morocco, our mission, educational pillars, and youth gatherings across Moroccan cities.",
     });
-    expect(meta.openGraph && "siteName" in meta.openGraph ? meta.openGraph.siteName : undefined).toBe("Ihyaa");
+    expect(meta.applicationName).toBe("Ihyaa Youth Program");
+    expect(meta.openGraph && "siteName" in meta.openGraph ? meta.openGraph.siteName : undefined).toBe("Ihyaa Youth Program");
     expect(meta.alternates?.canonical).toBe("/en/about");
     expect(meta.alternates?.languages).toEqual({
       ar: "/about",
