@@ -4,7 +4,6 @@ import {
   Amiri,
   IBM_Plex_Sans_Arabic,
   Montserrat,
-  Noto_Kufi_Arabic,
 } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -20,16 +19,7 @@ const montserrat = Montserrat({
   subsets: ["latin", "latin-ext"],
   preload: true,
   display: "swap",
-  fallback: [
-    "system-ui",
-    "-apple-system",
-    "BlinkMacSystemFont",
-    "Segoe UI",
-    "Roboto",
-    "Helvetica Neue",
-    "Arial",
-    "sans-serif",
-  ],
+  fallback: [],
 });
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
@@ -40,22 +30,6 @@ const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
   adjustFontFallback: false,
   fallback: ["Noto Sans Arabic", "Geeza Pro", "Tahoma", "Arial", "sans-serif"],
-});
-
-const notoKufiDisplay = Noto_Kufi_Arabic({
-  variable: "--font-display-arabic",
-  subsets: ["arabic", "latin"],
-  preload: false,
-  display: "swap",
-  adjustFontFallback: false,
-  fallback: [
-    "IBM Plex Sans Arabic",
-    "Noto Sans Arabic",
-    "Geeza Pro",
-    "Tahoma",
-    "Arial",
-    "sans-serif",
-  ],
 });
 
 const amiriQuran = Amiri({
@@ -114,7 +88,7 @@ export default async function RootLayout({
       dir={dir}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${montserrat.variable} ${ibmPlexArabic.variable} ${notoKufiDisplay.variable} ${amiriQuran.variable} antialiased`}
+      className={`${montserrat.variable} ${ibmPlexArabic.variable} ${amiriQuran.variable} antialiased`}
     >
       <head>
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />

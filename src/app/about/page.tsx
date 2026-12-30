@@ -98,7 +98,7 @@ export default async function AboutPage() {
                   <span className="size-1.5 shrink-0 rounded-full bg-brass" aria-hidden="true" />
                   <span>{dict.aboutPage.kicker}</span>
                 </span>
-                <h1 className="font-display text-3xl font-bold text-balance sm:text-4xl lg:text-5xl">
+                <h1 className="font-display text-3xl font-bold leading-snug text-balance sm:text-4xl sm:leading-tight lg:text-5xl lg:leading-tight">
                   {dict.aboutPage.title}
                 </h1>
                 <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">

@@ -10,15 +10,14 @@
   --color-foreground: var(--foreground);
 
   /* Typography tokens:
-     --font-latin: Montserrat (primary English UI, body, and headings)
-     --font-arabic-base: IBM Plex Sans Arabic (primary Arabic UI & body)
-     --font-display-arabic: Noto Kufi Arabic (selective Arabic display headings)
+     --font-latin: Montserrat (primary global font across UI, headings, body, cards, nav, footer)
+     --font-arabic-base: IBM Plex Sans Arabic (webfont fallback for Arabic glyphs absent in Montserrat)
      --font-quran-base: Amiri (Uthmani Quranic verses with true 700 Bold) */
   --font-sans: var(--font-ui);
   --font-heading: var(--font-heading-family);
   --font-display: var(--font-display-family);
   --font-serif: var(--font-serif-family);
-  --font-arabic: var(--font-arabic-base), "Noto Sans Arabic", "Geeza Pro", "Tahoma", Arial, sans-serif;
+  --font-arabic: var(--font-latin), var(--font-arabic-base), "Noto Sans Arabic", "Geeza Pro", "Tahoma", Arial, sans-serif;
   --font-quran: var(--font-quran-base), "Amiri Quran", "Scheherazade New", "Noto Naskh Arabic", "Geeza Pro", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -561,25 +560,20 @@ html[data-theme="ember"],
       var(--gold) 100%
     );
   }
-  /* Locale-driven typography tokens:
-     Arabic UI & body -> IBM Plex Sans Arabic (with Montserrat fallback for Latin spans)
-     Arabic selective display headings -> Noto Kufi Arabic
-     English UI, body & headings -> Montserrat (with IBM Plex Sans Arabic fallback for Arabic spans)
-     Quranic Uthmani script -> Amiri Quran */
+  /* Centralized global typography tokens:
+     Montserrat first everywhere for consistent UI, headings, body, nav, cards & footer;
+     IBM Plex Sans Arabic immediately follows as the webfont glyph fallback for Arabic script;
+     Quranic Uthmani script retains Amiri (.font-quran). */
   :root,
-  html[lang="en"] {
-    --font-ui: var(--font-latin), var(--font-arabic-base);
-    --font-heading-family: var(--font-latin), var(--font-arabic-base);
-    --font-display-family: var(--font-latin), var(--font-display-arabic), var(--font-arabic-base);
-    --font-serif-family: var(--font-latin), var(--font-arabic-base), Georgia, serif;
+  html[lang="en"],
+  html[lang="ar"] {
+    --font-ui: var(--font-latin), var(--font-arabic-base), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-heading-family: var(--font-ui);
+    --font-display-family: var(--font-ui);
+    --font-serif-family: var(--font-ui);
     font-family: var(--font-ui);
   }
   html[lang="ar"] {
-    --font-ui: var(--font-arabic-base), var(--font-latin);
-    --font-heading-family: var(--font-arabic-base), var(--font-latin);
-    --font-display-family: var(--font-display-arabic), var(--font-arabic-base), var(--font-latin);
-    --font-serif-family: var(--font-arabic-base), var(--font-latin);
-    font-family: var(--font-ui);
     font-synthesis: style;
   }
   h1,
@@ -628,12 +622,13 @@ html[data-theme="ember"],
     font-feature-settings: "rlig" 1, "calt" 1, "liga" 1, "mark" 1, "mkmk" 1;
   }
 
-  /* Selective display font utility (Noto Kufi Arabic in AR, Montserrat in EN) */
+  /* Display font utility aligned with global Montserrat typography */
   .font-display {
     font-family: var(--font-display);
+    line-height: 1.24;
   }
   html[lang="ar"] .font-display {
-    line-height: 1.32;
+    line-height: 1.38;
   }
 
   /* Glassmorphism — the baseline surface language for every card/panel on the

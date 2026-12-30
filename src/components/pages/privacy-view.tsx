@@ -67,7 +67,7 @@ export function PrivacyView() {
               {t("nav.brand")}
             </span>
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <h1 className="font-display text-3xl font-bold leading-snug tracking-tight text-foreground sm:text-4xl sm:leading-tight lg:text-5xl lg:leading-tight">
             {t("privacy.title")}
           </h1>
           <p className="mt-3 max-w-3xl text-base text-muted-foreground sm:text-lg">

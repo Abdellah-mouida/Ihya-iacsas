@@ -39,7 +39,7 @@ export function SectionHeading({
         </span>
       ) : null}
 
-      <HeadingTag className="font-display text-3xl font-bold text-balance sm:text-4xl md:text-5xl">
+      <HeadingTag className="font-display text-3xl font-bold leading-snug text-balance sm:text-4xl sm:leading-tight md:text-5xl md:leading-tight">
         {title}
       </HeadingTag>
 

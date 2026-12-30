@@ -2,11 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "برنامج إحياء الشبابي",
-    short_name: "إحياء",
+    id: "/",
+    name: "برنامج إحياء الشبابي | Ihyaa Youth Program",
+    short_name: "إحياء | Ihyaa",
     description:
       "برنامج إحياء الشبابي: لقاءات، أنشطة، ومحتوى هادف يجمع الشباب في مدن المغرب.",
     start_url: "/",
+    scope: "/",
     display: "standalone",
     dir: "rtl",
     lang: "ar",

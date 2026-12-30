@@ -144,7 +144,9 @@ test.describe("19-T6: Whole-site SEO, sitemap, robots, metadata, JSON-LD, and he
       expect(llmsFullRes.status()).toBe(200);
       expect(llmsFullRes.headers()["content-type"]).toContain("text/plain");
       const llmsFullText = await llmsFullRes.text();
-      expect(llmsFullText).toContain("is-cool.dev");
+      expect(llmsFullText).toContain("Ihyaa Youth Program");
+      expect(llmsFullText).toContain("https://ihyaa.is-cool.dev");
+      expect(llmsFullText).not.toContain("Alternate Names & Aliases: is-cool.dev");
       expect(llmsFullText).toContain("0615789337");
 
       // 2b. /ar redirect check (no duplicate Arabic URLs)
