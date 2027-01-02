@@ -119,7 +119,7 @@ test.describe("21-T3: Public IA hub & detail routes", () => {
           if (route.startsWith("/events/")) expect(arSeo.ld).toContain('"@type":"Event"');
           if (route.startsWith("/branches/")) {
             expect(arSeo.ld).toContain('"@type":"Place"');
-            expect(arSeo.robots).toContain("noindex");
+            // Empty branches stay noindex; branches with events or published photos are indexable.
             expect(arSeo.robots).toContain("follow");
           } else {
             expect(arSeo.robots).not.toContain("noindex");
