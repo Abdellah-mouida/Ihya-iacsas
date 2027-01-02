@@ -1291,6 +1291,8 @@
     "branchesTitle": "Ihyaa Branches Across Morocco",
     "branchesDesc": "Browse active Ihyaa Youth Program branches across Moroccan cities and regions and discover local youth gatherings and workshops near you.",
     "branchDetailDesc": "Discover the {name} branch of Ihyaa Youth Program in the {region} region of Morocco, including local youth activities and events.",
+    "branchGalleryTitle": "{name} Branch Photo Gallery",
+    "branchGalleryDesc": "Explore photos and community moments from the {name} branch of Ihyaa Youth Program in Morocco's {region} region.",
     "contactTitle": "Contact Ihyaa",
     "contactDesc": "Contact the Ihyaa Youth Program team in Morocco for inquiries about upcoming youth gatherings, activities, local branches, and registrations.",
     "searchTitle": "Search Ihyaa",
@@ -1399,7 +1401,12 @@
     "exploreEvents": "Browse all events",
     "contactBranch": "Inquire about this branch",
     "directoryHeading": "Active City Branches & Map",
-    "hubHint": "Use the national directory and interactive map on the main Branches page to filter by region, compare cities, and access upcoming gatherings."
+    "hubHint": "Use the national directory and interactive map on the main Branches page to filter by region, compare cities, and access upcoming gatherings.",
+    "galleryHeading": "{name} Branch Gallery",
+    "galleryLead": "Documented moments from activities and gatherings at the {name} branch.",
+    "viewBranchGallery": "View branch gallery",
+    "backToBranch": "Back to branch",
+    "noPhotosInBranch": "No published photos are available for this branch yet."
   },
   "contactPage": {
     "kicker": "Get in touch",

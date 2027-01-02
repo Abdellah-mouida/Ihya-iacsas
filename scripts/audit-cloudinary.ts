@@ -10,7 +10,9 @@ async function runAudit() {
 
   // 1. Gather all active image URLs from database
   const events = await prisma.event.findMany({ select: { id: true, titleEn: true, posterUrl: true } });
-  const gallery = await prisma.galleryPhoto.findMany({ select: { id: true, imageUrl: true } });
+  const gallery = await prisma.galleryPhoto.findMany({
+    select: { id: true, imageUrl: true, cloudinaryPublicId: true },
+  });
   const carousel = await prisma.carouselPost.findMany({ select: { id: true, imageUrl: true } });
 
   const activePublicIds = new Set<string>();
@@ -20,6 +22,7 @@ async function runAudit() {
     if (pid) activePublicIds.add(pid);
   }
   for (const photo of gallery) {
+    if (photo.cloudinaryPublicId) activePublicIds.add(photo.cloudinaryPublicId);
     const pid = extractCloudinaryPublicId(photo.imageUrl);
     if (pid) activePublicIds.add(pid);
   }
@@ -34,7 +37,7 @@ async function runAudit() {
   }
 
   // 2. Fetch resources from Cloudinary for our app folders
-  const folders = ["ihyaa-events", "ihyaa-gallery", "ihyaa-carousel", "ihyaa-uploads"];
+  const folders = ["ihyaa-events", "ihyaa-gallery", "ihyaa-carousel", "ihyaa-uploads", "ihyaa/branches"];
   const orphanedAssets: string[] = [];
 
   for (const folder of folders) {

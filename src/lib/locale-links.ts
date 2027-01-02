@@ -12,7 +12,7 @@ const LOCALIZABLE_STATIC_PATHS = new Set([
 ]);
 
 export const PUBLIC_LOCALIZABLE_PATTERN =
-  /^\/(?:about|activities(?:\/[^/]+)?|events(?:\/(?!book$)[^/]+)?|gallery(?:\/albums\/[^/]+)?|branches(?:\/[^/]+)?|contact|search|terms|privacy)?$/;
+  /^\/(?:about|activities(?:\/[^/]+)?|events(?:\/(?!book$)[^/]+)?|gallery(?:\/albums\/[^/]+)?|branches(?:\/[^/]+(?:\/gallery)?)?|contact|search|terms|privacy)?$/;
 
 export function isLocalizablePublicPath(pathname: string | null | undefined): boolean {
   if (!pathname) return false;

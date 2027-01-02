@@ -1,6 +1,6 @@
 {
   "name": "ihyaa-community-website",
-  "version": "2.3.0",
+  "version": "2.9.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -17,6 +17,9 @@
     "test:ui": "node scripts/run-test-suite.mjs ui",
     "test:visual": "node scripts/run-test-suite.mjs visual",
     "check:i18n": "node scripts/check-i18n.js",
+    "seo:check": "npx playwright test tests/seo-foundation.unit.spec.ts tests/seo-ia-pages.spec.ts tests/seo-sitemap-robots-t6.spec.ts tests/site-icons-manifest-t4.spec.ts tests/footer-mdx.spec.ts tests/search-experience.spec.ts --project=chromium",
+    "version:check": "node scripts/version-check.mjs",
+    "version:bump": "node scripts/version-bump.mjs",
     "audit:cloudinary": "tsx --env-file=.env.local scripts/audit-cloudinary.ts",
     "postinstall": "prisma generate",
     "seed:branches": "node scripts/seed-branches.mjs",

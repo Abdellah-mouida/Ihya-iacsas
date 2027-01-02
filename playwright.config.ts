@@ -28,6 +28,7 @@ const chromiumExecutablePath =
 
 export default defineConfig({
   testDir: "./tests",
+  testIgnore: ["**/trash/**"],
   outputDir,
   globalTeardown: "./tests/global-teardown.mjs",
   timeout: 30_000,

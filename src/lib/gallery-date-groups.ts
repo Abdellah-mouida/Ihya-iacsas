@@ -3,8 +3,16 @@ export interface GalleryPhotoEntry {
   imageUrl: string;
   imageWidth: number | null;
   imageHeight: number | null;
+  titleAr?: string | null;
+  titleEn?: string | null;
   captionAr: string | null;
   captionEn: string | null;
+  altAr?: string | null;
+  altEn?: string | null;
+  category?: string | null;
+  sortOrder?: number;
+  published?: boolean;
+  branchId?: string | null;
   createdAt: string;
   position?: number;
 }

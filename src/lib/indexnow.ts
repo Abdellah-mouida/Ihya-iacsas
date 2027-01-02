@@ -57,6 +57,7 @@ export function isAllowlistedPublicPath(rawPath: string): boolean {
   if (/^\/activities\/[^/?#]+$/.test(normalized)) return true;
   if (/^\/events\/[^/?#]+$/.test(normalized)) return true;
   if (/^\/branches\/[^/?#]+$/.test(normalized)) return true;
+  if (/^\/branches\/[^/?#]+\/gallery$/.test(normalized)) return true;
   return false;
 }
 

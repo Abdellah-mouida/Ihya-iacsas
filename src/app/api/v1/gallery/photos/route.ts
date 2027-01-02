@@ -20,13 +20,18 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const cursor = url.searchParams.get("cursor");
+    const branchId = url.searchParams.get("branchId")?.trim() || null;
     const rawLimit = Number(url.searchParams.get("limit") ?? "60");
     const limit = Number.isFinite(rawLimit)
       ? Math.min(60, Math.max(1, Math.trunc(rawLimit)))
       : 60;
 
     try {
-      const result = await listPublicGalleryPhotosByCursor({ cursor, limit });
+      const result = await listPublicGalleryPhotosByCursor({
+        cursor,
+        limit,
+        branchId,
+      });
       return jsonOk(
         {
           photos: result.photos,

@@ -86,19 +86,31 @@ model CarouselPost {
 }
 
 model GalleryPhoto {
-  id             String       @id @default(cuid())
-  imageUrl       String
-  imageWidth     Int?
-  imageHeight    Int?
-  captionAr      String?
-  captionEn      String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  albums         AlbumPhoto[]
-  coverForAlbums Album[]      @relation("AlbumCoverPhoto")
+  id                 String       @id @default(cuid())
+  imageUrl           String
+  imageWidth         Int?
+  imageHeight        Int?
+  titleAr            String?
+  titleEn            String?
+  captionAr          String?
+  captionEn          String?
+  altAr              String?
+  altEn              String?
+  category           String?
+  sortOrder          Int          @default(0)
+  published          Boolean      @default(true)
+  cloudinaryPublicId String?      @unique
+  branchId           String?
+  branch             Branch?      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  albums             AlbumPhoto[]
+  coverForAlbums     Album[]      @relation("AlbumCoverPhoto")
 
   @@index([createdAt])
   @@index([createdAt, id])
+  @@index([branchId, published, sortOrder, createdAt])
+  @@index([published, branchId, createdAt])
 }
 
 model Album {
@@ -298,10 +310,11 @@ model Branch {
   longitude   Float
   active      Boolean    @default(true)
   sortOrder   Int        @default(0)
-  createdById String
-  createdBy   User       @relation(fields: [createdById], references: [id], onDelete: Restrict)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdById    String
+  createdBy      User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  galleryPhotos  GalleryPhoto[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   @@index([active, sortOrder])
   @@index([regionId, active])

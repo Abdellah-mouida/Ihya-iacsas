@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
-import { getPublicBranchesWithSlugs } from "@/lib/branches/public-data";
+import {
+  getBranchPublishedPhotoCounts,
+  getPublicBranchesWithSlugs,
+} from "@/lib/branches/public-data";
 import { doesEventMatchBranch, getActivityCatalog } from "@/lib/public-catalog";
 import { getCachedPublicEventsSummary } from "@/lib/public-home-data";
 import {
@@ -98,7 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   try {
-    const [publishedAlbums, events, branches, allEvents] = await Promise.all([
+    const [publishedAlbums, events, branches, allEvents, branchPhotoCounts] = await Promise.all([
       prisma.album.findMany({
         where: { published: true },
         select: { slug: true, updatedAt: true },
@@ -112,6 +115,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
       getPublicBranchesWithSlugs(),
       getCachedPublicEventsSummary().catch(() => []),
+      getBranchPublishedPhotoCounts().catch(() => new Map<string, number>()),
     ]);
 
     const albumEntries: MetadataRoute.Sitemap = publishedAlbums.flatMap((album) =>
@@ -135,16 +139,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
 
     const branchEntries: MetadataRoute.Sitemap = branches
-      .filter((branch) => allEvents.some((ev) => doesEventMatchBranch(ev.location, branch)))
-      .flatMap((branch) =>
-        buildBilingualEntries({
-          siteUrl,
-          basePath: `/branches/${encodeURIComponent(branch.slug)}`,
-          lastModified: now,
-          changeFrequency: "monthly",
-          priority: 0.75,
-        }),
-      );
+      .filter((branch) => {
+        const hasEvents = allEvents.some((ev) => doesEventMatchBranch(ev.location, branch));
+        const hasPhotos = (branchPhotoCounts.get(branch.id) ?? 0) > 0;
+        return hasEvents || hasPhotos;
+      })
+      .flatMap((branch) => {
+        const encodedSlug = encodeURIComponent(branch.slug);
+        const hasPhotos = (branchPhotoCounts.get(branch.id) ?? 0) > 0;
+        return [
+          ...buildBilingualEntries({
+            siteUrl,
+            basePath: `/branches/${encodedSlug}`,
+            lastModified: now,
+            changeFrequency: "monthly",
+            priority: 0.75,
+          }),
+          ...(hasPhotos
+            ? buildBilingualEntries({
+                siteUrl,
+                basePath: `/branches/${encodedSlug}/gallery`,
+                lastModified: now,
+                changeFrequency: "weekly",
+                priority: 0.7,
+              })
+            : []),
+        ];
+      });
 
     return [
       ...staticEntries,
