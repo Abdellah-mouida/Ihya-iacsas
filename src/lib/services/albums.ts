@@ -18,8 +18,16 @@ export interface GalleryPhotoItem {
   imageUrl: string;
   imageWidth: number | null;
   imageHeight: number | null;
+  titleAr?: string | null;
+  titleEn?: string | null;
   captionAr: string | null;
   captionEn: string | null;
+  altAr?: string | null;
+  altEn?: string | null;
+  category?: string | null;
+  sortOrder?: number;
+  published?: boolean;
+  branchId?: string | null;
   createdAt: string;
 }
 
@@ -171,8 +179,16 @@ function mapPhotoItem(photo: {
   imageUrl: string;
   imageWidth: number | null;
   imageHeight: number | null;
+  titleAr?: string | null;
+  titleEn?: string | null;
   captionAr: string | null;
   captionEn: string | null;
+  altAr?: string | null;
+  altEn?: string | null;
+  category?: string | null;
+  sortOrder?: number;
+  published?: boolean;
+  branchId?: string | null;
   createdAt: Date;
 }): GalleryPhotoItem {
   return {
@@ -180,8 +196,16 @@ function mapPhotoItem(photo: {
     imageUrl: resolveImageUrl(photo.imageUrl) ?? photo.imageUrl,
     imageWidth: photo.imageWidth,
     imageHeight: photo.imageHeight,
+    titleAr: photo.titleAr ?? null,
+    titleEn: photo.titleEn ?? null,
     captionAr: photo.captionAr,
     captionEn: photo.captionEn,
+    altAr: photo.altAr ?? null,
+    altEn: photo.altEn ?? null,
+    category: photo.category ?? null,
+    sortOrder: photo.sortOrder ?? 0,
+    published: photo.published ?? true,
+    branchId: photo.branchId ?? null,
     createdAt: photo.createdAt.toISOString(),
   };
 }
@@ -269,20 +293,26 @@ function mapAlbumSummary(album: {
 export async function listPublicGalleryPhotosByCursor(params?: {
   cursor?: string | null;
   limit?: number;
+  branchId?: string | null;
 }) {
   const limit = Number.isFinite(params?.limit)
     ? Math.min(60, Math.max(1, Math.trunc(params!.limit!)))
     : 60;
   const decoded = decodePhotoCursor(params?.cursor);
+  const scopeWhere: Prisma.GalleryPhotoWhereInput = {
+    branchId: params?.branchId ? params.branchId : null,
+    published: true,
+  };
 
   const where: Prisma.GalleryPhotoWhereInput = decoded
     ? {
+        ...scopeWhere,
         OR: [
           { createdAt: { lt: decoded.createdAt } },
           { createdAt: decoded.createdAt, id: { lt: decoded.id } },
         ],
       }
-    : {};
+    : scopeWhere;
 
   const [rows, total] = await Promise.all([
     prisma.galleryPhoto.findMany({
@@ -294,12 +324,20 @@ export async function listPublicGalleryPhotosByCursor(params?: {
         imageUrl: true,
         imageWidth: true,
         imageHeight: true,
+        titleAr: true,
+        titleEn: true,
         captionAr: true,
         captionEn: true,
+        altAr: true,
+        altEn: true,
+        category: true,
+        sortOrder: true,
+        published: true,
+        branchId: true,
         createdAt: true,
       },
     }),
-    prisma.galleryPhoto.count(),
+    prisma.galleryPhoto.count({ where: scopeWhere }),
   ]);
 
   const hasMore = rows.length > limit;
@@ -431,8 +469,16 @@ export async function getAlbumBySlug(params: {
           imageUrl: true,
           imageWidth: true,
           imageHeight: true,
+          titleAr: true,
+          titleEn: true,
           captionAr: true,
           captionEn: true,
+          altAr: true,
+          altEn: true,
+          category: true,
+          sortOrder: true,
+          published: true,
+          branchId: true,
           createdAt: true,
         },
       },
@@ -836,8 +882,16 @@ export async function searchAdminGalleryPhotosForActor(
       imageUrl: true,
       imageWidth: true,
       imageHeight: true,
+      titleAr: true,
+      titleEn: true,
       captionAr: true,
       captionEn: true,
+      altAr: true,
+      altEn: true,
+      category: true,
+      sortOrder: true,
+      published: true,
+      branchId: true,
       createdAt: true,
     },
   });

@@ -22,6 +22,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const cursor = url.searchParams.get("cursor");
     const mode = url.searchParams.get("mode");
+    const branchId = url.searchParams.get("branchId")?.trim() || null;
 
     if (cursor !== null || mode === "cursor") {
       const rawLimit = Number(url.searchParams.get("limit") ?? "60");
@@ -29,7 +30,11 @@ export async function GET(request: Request) {
         ? Math.min(60, Math.max(1, Math.trunc(rawLimit)))
         : 60;
       try {
-        const result = await listPublicGalleryPhotosByCursor({ cursor, limit });
+        const result = await listPublicGalleryPhotosByCursor({
+          cursor,
+          limit,
+          branchId,
+        });
         return jsonOk(
           {
             photos: result.photos,
@@ -51,7 +56,7 @@ export async function GET(request: Request) {
       defaultLimit: 12,
       maxLimit: 48,
     });
-    const result = await listPublicGalleryPhotos(skip, limit);
+    const result = await listPublicGalleryPhotos(skip, limit, { branchId });
 
     return jsonOk(
       {

@@ -15,22 +15,33 @@ export function toZoomItems(
   photos: GalleryPhotoEntry[],
   locale: string,
 ): PhotoZoomItem[] {
-  return photos.map((photo) => ({
-    id: photo.id,
-    src: photo.imageUrl,
-    alt:
-      (locale === "ar"
+  return photos.map((photo) => {
+    const title =
+      locale === "ar"
+        ? photo.titleAr || photo.titleEn
+        : photo.titleEn || photo.titleAr;
+    const desc =
+      locale === "ar"
         ? photo.captionAr || photo.captionEn
-        : photo.captionEn || photo.captionAr) ||
-      (locale === "ar" ? "صورة من إحياء" : "Ihyaa moment"),
-    caption:
+        : photo.captionEn || photo.captionAr;
+    const alt =
       (locale === "ar"
-        ? photo.captionAr || photo.captionEn
-        : photo.captionEn || photo.captionAr) || undefined,
-    date: formatPhotoDateLabel(photo.createdAt, locale) || undefined,
-    width: photo.imageWidth,
-    height: photo.imageHeight,
-  }));
+        ? photo.altAr || photo.altEn || desc || title
+        : photo.altEn || photo.altAr || desc || title) ||
+      (locale === "ar" ? "صورة من إحياء" : "Ihyaa moment");
+    const caption =
+      title && desc && title !== desc ? `${title} — ${desc}` : desc || title || undefined;
+
+    return {
+      id: photo.id,
+      src: photo.imageUrl,
+      alt,
+      caption,
+      date: formatPhotoDateLabel(photo.createdAt, locale) || undefined,
+      width: photo.imageWidth,
+      height: photo.imageHeight,
+    };
+  });
 }
 
 export function PhoneGalleryGrid({

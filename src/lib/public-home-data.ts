@@ -85,14 +85,19 @@ export const getCachedPublicEventsSummary = unstable_cache(
 export const getCachedHomeGalleryPhotos = unstable_cache(
   async (limit = 10) => {
     const photos = await prisma.galleryPhoto.findMany({
+      where: { branchId: null, published: true },
       orderBy: { createdAt: "desc" },
       take: limit,
       select: {
         imageUrl: true,
         imageWidth: true,
         imageHeight: true,
+        titleAr: true,
+        titleEn: true,
         captionAr: true,
         captionEn: true,
+        altAr: true,
+        altEn: true,
         createdAt: true,
       },
     });

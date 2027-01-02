@@ -47,12 +47,22 @@ function assertBranchPermission(actor: BranchActor | null | undefined) {
   if (!can(actor.role, "branches:manage")) throw new ForbiddenError();
 }
 
-function refreshBranchViews() {
+function refreshBranchViews(slug?: string | null) {
   safeRevalidateTag(BRANCHES_TAG);
   safeRevalidatePath("/", "page");
   safeRevalidatePath("/en", "page");
+  safeRevalidatePath("/branches", "page");
+  safeRevalidatePath("/en/branches", "page");
   safeRevalidatePath("/admin/branches", "page");
-  void submitPublicUrlsToIndexNow(["/"]);
+  const urls = ["/", "/branches"];
+  if (slug) {
+    safeRevalidatePath(`/branches/${slug}`, "page");
+    safeRevalidatePath(`/en/branches/${slug}`, "page");
+    safeRevalidatePath(`/branches/${slug}/gallery`, "page");
+    safeRevalidatePath(`/en/branches/${slug}/gallery`, "page");
+    urls.push(`/branches/${slug}`);
+  }
+  void submitPublicUrlsToIndexNow(urls);
 }
 
 function toBranchDto(row: {
@@ -339,6 +349,15 @@ export async function deleteAdminBranchService(
   const existing = await prisma.branch.findUnique({ where: { id } });
   if (!existing) {
     throw new ApiError(404, "NOT_FOUND", "Branch not found");
+  }
+
+  const photoCount = await prisma.galleryPhoto.count({ where: { branchId: id } });
+  if (photoCount > 0) {
+    throw new ApiError(
+      409,
+      "BRANCH_HAS_PHOTOS",
+      "Cannot delete a branch that still has gallery photos attached. Move or remove its photos first.",
+    );
   }
 
   await prisma.$transaction(async (tx) => {

@@ -8,16 +8,36 @@ import {
 } from "@/lib/services/gallery-carousel";
 import { MAX_ADMIN_IMAGE_BYTES } from "@/lib/services/media-upload";
 
+const optionalNullableText = (max: number) =>
+  z.preprocess(
+    (v) => (v === undefined ? undefined : typeof v === "string" ? v.trim() || null : v),
+    z.string().max(max).nullable().optional(),
+  );
+
 const updatePhotoJsonSchema = z
   .object({
+    titleAr: optionalNullableText(160),
+    titleEn: optionalNullableText(160),
     captionAr: z.string().trim().min(1).max(500).optional(),
     captionEn: z.string().trim().min(1).max(500).optional(),
+    altAr: optionalNullableText(240),
+    altEn: optionalNullableText(240),
+    category: optionalNullableText(80),
+    sortOrder: z.coerce.number().int().min(0).max(10_000).optional(),
+    published: z.boolean().optional(),
+    branchId: optionalNullableText(128),
     imageUrl: z.string().trim().min(1).max(2000).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, "At least one field is required");
 
 export function OPTIONS(request: Request) {
   return handleCorsPreflight(request);
+}
+
+function getPatchFormText(formData: FormData, key: string): string | null | undefined {
+  if (!formData.has(key)) return undefined;
+  const val = formData.get(key);
+  return typeof val === "string" ? val.trim() || null : null;
 }
 
 export async function PATCH(
@@ -45,12 +65,25 @@ export async function PATCH(
       const imageUrl = formData.get("imageUrl");
       const captionAr = formData.get("captionAr");
       const captionEn = formData.get("captionEn");
+      const sortRaw = getPatchFormText(formData, "sortOrder");
+      const publishedRaw = getPatchFormText(formData, "published");
 
       const photo = await updateGalleryPhotoService(actor, id, {
         file: file instanceof File ? file : null,
         imageUrl: typeof imageUrl === "string" ? imageUrl : null,
+        titleAr: getPatchFormText(formData, "titleAr"),
+        titleEn: getPatchFormText(formData, "titleEn"),
         captionAr: typeof captionAr === "string" ? captionAr : undefined,
         captionEn: typeof captionEn === "string" ? captionEn : undefined,
+        altAr: getPatchFormText(formData, "altAr"),
+        altEn: getPatchFormText(formData, "altEn"),
+        category: getPatchFormText(formData, "category"),
+        sortOrder: sortRaw !== undefined && sortRaw !== null ? Number(sortRaw) : undefined,
+        published:
+          publishedRaw !== undefined && publishedRaw !== null
+            ? publishedRaw === "true" || publishedRaw === "1"
+            : undefined,
+        branchId: getPatchFormText(formData, "branchId"),
       });
       return jsonOk({ photo });
     }

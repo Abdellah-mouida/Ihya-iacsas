@@ -1,10 +1,18 @@
 import sharp from "sharp";
 import { ApiError } from "@/lib/api/v1/errors";
 import { detectAllowedChatImageMime } from "@/lib/chat/attachments";
-import { uploadImageToCloudinary } from "@/lib/cloudinary";
+import {
+  findCloudinaryResource,
+  uploadImageToCloudinaryDetailed,
+} from "@/lib/cloudinary";
 
 export const MAX_ADMIN_IMAGE_BYTES = 8 * 1024 * 1024;
 const ADMIN_IMAGE_LONG_SIDE = 1920;
+
+export type AdminMediaFolder =
+  | "ihyaa-gallery"
+  | "ihyaa-carousel"
+  | `ihyaa/branches/${string}`;
 
 export class MediaUploadError extends ApiError {
   constructor(status: number, code: string, message: string) {
@@ -15,8 +23,14 @@ export class MediaUploadError extends ApiError {
 
 export async function processAndUploadAdminImage(
   file: File,
-  folder: "ihyaa-gallery" | "ihyaa-carousel",
-): Promise<{ imageUrl: string; imageWidth: number; imageHeight: number }> {
+  folder: AdminMediaFolder,
+  options?: { publicId?: string; overwrite?: boolean },
+): Promise<{
+  imageUrl: string;
+  publicId: string;
+  imageWidth: number;
+  imageHeight: number;
+}> {
   if (file.size === 0) {
     throw new MediaUploadError(400, "INVALID_IMAGE", "Image file is empty.");
   }
@@ -66,9 +80,33 @@ export async function processAndUploadAdminImage(
     );
   }
 
-  const imageUrl = await uploadImageToCloudinary(processed.data, folder);
+  const deterministicPublicId = options?.publicId?.trim() || undefined;
+  const overwrite = options?.overwrite ?? false;
+
+  if (deterministicPublicId && !overwrite) {
+    const cleanFolder = folder.replace(/\/+$/, "");
+    const fullId = deterministicPublicId.startsWith(`${cleanFolder}/`)
+      ? deterministicPublicId
+      : `${cleanFolder}/${deterministicPublicId}`;
+    const existing = await findCloudinaryResource(fullId).catch(() => null);
+    if (existing) {
+      return {
+        imageUrl: existing.secure_url,
+        publicId: existing.public_id,
+        imageWidth: existing.width ?? processed.width,
+        imageHeight: existing.height ?? processed.height,
+      };
+    }
+  }
+
+  const uploaded = await uploadImageToCloudinaryDetailed(processed.data, folder, {
+    publicId: deterministicPublicId,
+    overwrite,
+    mimeType: "image/webp",
+  });
   return {
-    imageUrl,
+    imageUrl: uploaded.secure_url,
+    publicId: uploaded.public_id,
     imageWidth: processed.width,
     imageHeight: processed.height,
   };

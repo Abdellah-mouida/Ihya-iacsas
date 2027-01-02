@@ -208,6 +208,10 @@ export async function deleteBranch(id: string) {
     if (!id || typeof id !== "string") return { success: false, error: "Invalid branch id" };
     await prisma.$transaction(async (tx) => {
       const row = await tx.branch.findUniqueOrThrow({ where: { id } });
+      const photoCount = await tx.galleryPhoto.count({ where: { branchId: id } });
+      if (photoCount > 0) {
+        throw new Error("BRANCH_HAS_PHOTOS");
+      }
       await tx.branch.delete({ where: { id } });
       await logActivity({
         client: tx,
@@ -226,6 +230,12 @@ export async function deleteBranch(id: string) {
     refreshBranchViews();
     return { success: true };
   } catch (error) {
+    if (error instanceof Error && error.message === "BRANCH_HAS_PHOTOS") {
+      return {
+        success: false,
+        error: "Cannot delete a branch that still has gallery photos attached.",
+      };
+    }
     console.error("[branches] Failed to delete branch:", error);
     return { success: false, error: "Failed to delete branch" };
   }

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { getGalleryPhotos } from "@/app/actions/gallery";
+import { getPublicGalleryPhotos } from "@/app/actions/gallery";
 import { useLowPower } from "@/hooks/use-low-power";
 import { useLocale } from "@/i18n/locale-provider";
 import { GALLERY } from "@/lib/content";
@@ -70,7 +70,7 @@ export function HomeGallerySlider({
   useEffect(() => {
     if (initialPhotos) return;
     let active = true;
-    getGalleryPhotos().then((res) => {
+    getPublicGalleryPhotos(0, limit).then((res) => {
       if (!active || !res.success || !res.photos || res.photos.length === 0) return;
       setDbPhotos(res.photos.slice(0, limit));
     });
