@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { getPublicBranchesWithSlugs } from "@/lib/branches/public-data";
+import {
+  getBranchPublishedPhotoCounts,
+  getPublicBranchesWithSlugs,
+} from "@/lib/branches/public-data";
 import { SOCIAL_LINKS } from "@/config/social";
 import { EVENT } from "@/lib/content";
 import { getActivityCatalog, getBranchGeoNames } from "@/lib/public-catalog";
@@ -21,10 +24,11 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const siteUrl = getSiteUrl();
-  const [branches, events, albumsPage] = await Promise.all([
+  const [branches, events, albumsPage, branchPhotoCounts] = await Promise.all([
     getPublicBranchesWithSlugs().catch(() => []),
     getCachedPublicEventsSummary().catch(() => []),
     listAlbums({ actor: null, includeDrafts: false }).catch(() => ({ albums: [] })),
+    getBranchPublishedPhotoCounts().catch(() => new Map<string, number>()),
   ]);
 
   const activities = getActivityCatalog();
@@ -86,7 +90,10 @@ export async function GET() {
     ...(branches.length > 0
       ? branches.map((b) => {
           const geo = getBranchGeoNames(b);
-          return `- **${b.nameEn || b.nameAr}** (${b.nameAr}) | Region: ${geo.regionEn} (${geo.regionAr}) | Coordinates: ${b.latitude.toFixed(4)}, ${b.longitude.toFixed(4)} | Directory: ${siteUrl}/branches`;
+          const photoCount = branchPhotoCounts.get(b.id) ?? 0;
+          const galleryPart =
+            photoCount > 0 ? ` | Gallery (${photoCount} photos): ${siteUrl}/branches/${b.slug}/gallery` : "";
+          return `- **${b.nameEn || b.nameAr}** (${b.nameAr}) | Region: ${geo.regionEn} (${geo.regionAr}) | Coordinates: ${b.latitude.toFixed(4)}, ${b.longitude.toFixed(4)} | Page: ${siteUrl}/branches/${b.slug}${galleryPart}`;
         })
       : ["- No active branches currently listed."]),
     "",

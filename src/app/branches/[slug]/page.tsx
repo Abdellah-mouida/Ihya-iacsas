@@ -10,7 +10,12 @@ import { Footer } from "@/components/sections/footer";
 import { GlassNavbar } from "@/components/sections/glass-navbar";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
-import { getPublicBranchBySlug } from "@/lib/branches/public-data";
+import { BranchGallerySection } from "@/components/sections/branch-gallery";
+import { BRANCH_GALLERY_PREVIEW_LIMIT } from "@/lib/branch-gallery";
+import {
+  getPublicBranchBySlug,
+  getPublicBranchGalleryPhotos,
+} from "@/lib/branches/public-data";
 import {
   doesEventMatchBranch,
   getActivityCatalog,
@@ -57,6 +62,10 @@ export async function generateMetadata({
     });
   }
 
+  const branchGallery = await getPublicBranchGalleryPhotos(branch.id, {
+    limit: 1,
+  }).catch(() => ({ photos: [], total: 0 }));
+
   const geo = getBranchGeoNames(branch);
   const name = locale === "ar" ? branch.nameAr : branch.nameEn || branch.nameAr;
   const region = locale === "ar" ? geo.regionAr : geo.regionEn;
@@ -70,13 +79,15 @@ export async function generateMetadata({
     .replace("{region}", region);
 
   const hasCityEvents = allEvents.some((ev) => doesEventMatchBranch(ev.location, branch));
+  const hasBranchPhotos = branchGallery.total > 0;
+  const isIndexable = hasCityEvents || hasBranchPhotos;
   return buildPageMetadata({
     locale,
     urlLocale,
     path: `/branches/${branch.slug}`,
     title,
     description: description.slice(0, 160),
-    robots: hasCityEvents ? { index: true, follow: true } : { index: false, follow: true },
+    robots: isIndexable ? { index: true, follow: true } : { index: false, follow: true },
   });
 }
 
@@ -96,6 +107,10 @@ export default async function BranchDetailPage({
   if (!branch) {
     notFound();
   }
+
+  const branchGallery = await getPublicBranchGalleryPhotos(branch.id, {
+    limit: BRANCH_GALLERY_PREVIEW_LIMIT,
+  }).catch(() => ({ photos: [], total: 0 }));
 
   const dict = locale === "en" ? en : ar;
   const geo = getBranchGeoNames(branch);
@@ -147,6 +162,29 @@ export default async function BranchDetailPage({
             branch,
             regionName,
           }),
+          ...(branchGallery.photos.length > 0
+            ? [
+                {
+                  "@context": "https://schema.org",
+                  "@type": "ImageGallery",
+                  name: dict.branchesPage.galleryHeading.replace("{name}", name),
+                  description: dict.branchesPage.galleryLead.replace("{name}", name),
+                  inLanguage: locale === "ar" ? "ar-MA" : "en-US",
+                  url: `${siteUrl}${getLocalizedPath(`${basePath}/gallery`, urlLocale)}`,
+                  numberOfItems: branchGallery.total,
+                  image: branchGallery.photos.slice(0, 6).map((p) => ({
+                    "@type": "ImageObject",
+                    contentUrl: p.imageUrl.startsWith("http")
+                      ? p.imageUrl
+                      : `${siteUrl}${p.imageUrl}`,
+                    caption:
+                      (locale === "ar"
+                        ? p.captionAr || p.captionEn || p.titleAr
+                        : p.captionEn || p.captionAr || p.titleEn) || name,
+                  })),
+                },
+              ]
+            : []),
         ]}
       />
       <GlassNavbar initialSession={session} />
@@ -279,6 +317,13 @@ export default async function BranchDetailPage({
               </div>
             </div>
           </section>
+
+          <BranchGallerySection
+            branchName={name}
+            branchGalleryHref={getLocalizedPath(`${basePath}/gallery`, urlLocale)}
+            initialPhotos={branchGallery.photos}
+            totalCount={branchGallery.total}
+          />
         </main>
         <Footer />
       </PageBackground>
